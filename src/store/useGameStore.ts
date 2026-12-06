@@ -1,0 +1,1944 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { BADGE_MAP, PET_LEVEL_MILESTONES } from '../data/badges';
+import {
+  DECOR_ITEM_MAP,
+  DEFAULT_OWNED_DECOR_IDS,
+  GIFT_BOX_POOL,
+  getDecorItemById,
+} from '../data/decorations';
+import {
+  GEAR_SETS,
+  RARITY_META,
+  SET_PASSIVE_MAP,
+  rollRandomSetPassiveId,
+} from '../data/gears';
+import {
+  MAX_PET_LEVEL,
+  PET_GROWTH_THRESHOLDS,
+  getNextPetLevelExp,
+  getPetSpeciesById,
+} from '../data/pets';
+import {
+  isAdultCapeRestricted,
+  isCapeAccessory,
+} from '../components/room/PetIllustration';
+import { MAX_INTERNAL_STAGE } from '../data/stages';
+import type {
+  AttendanceBonusNotice,
+  BadgeUnlockNotice,
+  CombatEquipment,
+  DailyRecord,
+  DecorCategory,
+  EquipmentSlot,
+  FeedResult,
+  FoodType,
+  GameState,
+  GiftBoxResult,
+  MainTab,
+  OwnedPet,
+  ParentSettings,
+  PetGrowthStage,
+  PetSpeciesId,
+  PetSpeciesMeta,
+  PlacedDecor,
+  RoomPlacement,
+  StageProgress,
+  StageThemeId,
+  StatUpgrades,
+  StudyGradeLevel,
+  StudySubject,
+  TrophyTier,
+} from '../types/game';
+
+export { MAX_PET_LEVEL, PET_GROWTH_THRESHOLDS, getNextPetLevelExp };
+
+/** V5 보수적 학습 경제 상수 */
+export const DAILY_ATTENDANCE_BONUS = 15;
+export const STUDY_STARS_PER_CORRECT = 5;
+export const STUDY_SET_COMPLETE_BONUS = 10;
+export const STUDY_PET_EXP_PER_CORRECT = 8;
+export const PET_LEVELUP_BONUS_STARS = 5;
+
+export const FOOD_CATALOG: Record<
+  FoodType,
+  { name: string; price: number; exp: number; description: string }
+> = {
+  normalSnack: {
+    name: '일반 간식',
+    price: 30,
+    exp: 15,
+    description: '바삭바삭 맛있는 별빛 비스킷! (경험치 +15)',
+  },
+  specialMeal: {
+    name: '특제 영양식',
+    price: 75,
+    exp: 40,
+    description: '쑥쑥 크는 프리미엄 특제 한 끼! (경험치 +40)',
+  },
+};
+
+export const GIFT_BOX_PRICE = 100;
+export const GIFT_BOX_DUPLICATE_REFUND = 30;
+export const NEW_PET_EGG_PRICE = 200;
+export const ADVENTURE_TICKET_PRICE = 100;
+
+export const MAX_STAT_LEVEL = 999;
+export const MAX_MOVE_SPEED_LEVEL = 200;
+
+export function getMaxStatLevel(stat: keyof StatUpgrades): number {
+  return stat === 'moveSpeed' ? MAX_MOVE_SPEED_LEVEL : MAX_STAT_LEVEL;
+}
+
+/** V5 Phase 4 지수+다항식 영구 강화 비용 곡선 (초반 30별 → 고레벨 가파른 상승) */
+export function getStatUpgradeCost(currentLevel: number): number {
+  const lv = Math.max(0, currentLevel);
+  const expPart = 30 * Math.pow(1.18, Math.min(85, lv));
+  const extraPart = lv > 85 ? (lv - 85) * 150000 : 0;
+  return Math.floor(expPart + 20 * lv + extraPart);
+}
+
+export const MAX_SKILL_LEVEL = 100;
+
+/** V5 Phase 4 펫별 개별 스킬 강화 비용 곡선 (Lv.1->2 50별 시작, 가파른 증가) */
+export function getSkillUpgradeCost(currentLevel: number): number {
+  const idx = Math.max(0, currentLevel - 1);
+  const expPart = 50 * Math.pow(1.22, Math.min(70, idx));
+  const extraPart = idx > 70 ? (idx - 70) * 500000 : 0;
+  return Math.floor(expPart + 35 * idx + extraPart);
+}
+
+export function getTrophyTierForClears(clearCount: number): TrophyTier {
+  if (clearCount >= 5) return 'gold';
+  if (clearCount >= 3) return 'silver';
+  if (clearCount >= 1) return 'bronze';
+  return 'none';
+}
+
+export function calculatePetStage(exp: number): PetGrowthStage {
+  if (exp >= PET_GROWTH_THRESHOLDS.adult) return 'adult';
+  if (exp >= PET_GROWTH_THRESHOLDS.child) return 'child';
+  if (exp >= PET_GROWTH_THRESHOLDS.baby) return 'baby';
+  return 'egg';
+}
+
+export function getPetStageLabel(stage: PetGrowthStage): string {
+  switch (stage) {
+    case 'egg':
+      return '알';
+    case 'baby':
+      return '아기';
+    case 'child':
+      return '어린이';
+    case 'adult':
+      return '성체';
+  }
+}
+
+export function getPetGrowthProgress(exp: number, level = 1, levelExp = 0) {
+  const stage = calculatePetStage(exp);
+  const stageLabel = getPetStageLabel(stage);
+
+  if (stage === 'adult') {
+    const safeLv = Math.max(1, Math.min(MAX_PET_LEVEL, level));
+    const isMaxLv = safeLv >= MAX_PET_LEVEL;
+    const needed = getNextPetLevelExp(safeLv);
+    const percent = isMaxLv
+      ? 100
+      : Math.min(100, Math.round((levelExp / Math.max(1, needed)) * 100));
+    return {
+      stage,
+      stageLabel: `성체 Lv.${safeLv}`,
+      currentInStage: isMaxLv ? needed : levelExp,
+      nextThreshold: needed,
+      percent,
+      isMax: isMaxLv,
+      isAdult: true,
+      level: safeLv,
+    };
+  }
+
+  const nextThreshold =
+    stage === 'egg'
+      ? PET_GROWTH_THRESHOLDS.baby
+      : stage === 'baby'
+        ? PET_GROWTH_THRESHOLDS.child
+        : PET_GROWTH_THRESHOLDS.adult;
+  const prevThreshold =
+    stage === 'egg'
+      ? PET_GROWTH_THRESHOLDS.egg
+      : stage === 'baby'
+        ? PET_GROWTH_THRESHOLDS.baby
+        : PET_GROWTH_THRESHOLDS.child;
+  const span = nextThreshold - prevThreshold;
+  const currentInStage = Math.max(0, exp - prevThreshold);
+  const percent = Math.min(100, Math.round((currentInStage / span) * 100));
+
+  return {
+    stage,
+    stageLabel,
+    currentInStage: exp,
+    nextThreshold,
+    percent,
+    isMax: false,
+    isAdult: false,
+    level: 1,
+  };
+}
+
+export function getTodayDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateString(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** 가구 드래그 영역 클램핑 (벽면 y: 12~44%, 바닥 y: 52~88%, x: 10~90%) */
+export function clampDecorPosition(
+  category: 'bed' | 'window' | 'rug' | 'toy' | 'wall',
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  const isWall = category === 'window' || category === 'wall';
+  return {
+    x: Math.round(Math.max(10, Math.min(90, x)) * 10) / 10,
+    y: Math.round(
+      (isWall ? Math.max(12, Math.min(44, y)) : Math.max(52, Math.min(88, y))) * 10,
+    ) / 10,
+  };
+}
+
+function makeDefaultPlaced(id: string): PlacedDecor {
+  const item = getDecorItemById(id);
+  return { id, x: item?.x ?? 50, y: item?.y ?? 70 };
+}
+
+function getThemeForStage(stage: number): StageThemeId {
+  const slot = ((Math.max(1, stage) - 1) % 10) + 1;
+  if (slot <= 2) return 'meadow';
+  if (slot <= 4) return 'toy_castle';
+  if (slot <= 6) return 'candy_forest';
+  if (slot <= 8) return 'volcano_canyon';
+  return 'space_station';
+}
+
+function createInitialStageProgress(): Record<number, StageProgress> {
+  const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const progress: Record<number, StageProgress> = {};
+  for (const level of levels) {
+    progress[level] = {
+      stage: level,
+      theme: getThemeForStage(level),
+      unlocked: level === 1,
+      clearCount: 0,
+      bossFigureUnlocked: false,
+      trophyTier: 'none' as TrophyTier,
+    };
+  }
+  return progress;
+}
+
+export function createEmptyDailyRecord(date: string): DailyRecord {
+  return {
+    date,
+    study: {
+      english: { solved: 0, correct: 0 },
+      math: { solved: 0, correct: 0 },
+      korean: { solved: 0, correct: 0 },
+    },
+    adventuresPlayed: 0,
+  };
+}
+
+function createInitialPet(): OwnedPet {
+  return {
+    id: 'pet-initial-corgi',
+    speciesId: 'corgi',
+    nickname: '코기',
+    exp: 0,
+    stage: 'egg',
+    level: 1,
+    levelExp: 0,
+    equippedAccessoryId: null,
+    adoptedAt: getTodayDateString(),
+  };
+}
+
+/** 구버전(string) 및 신규(PlacedDecor + 다중 슬롯) RoomPlacement 안전 마이그레이션 */
+function sanitizePersistedState(state: Partial<GameState>) {
+  const validOwned = new Set<string>(DEFAULT_OWNED_DECOR_IDS);
+  if (Array.isArray(state.ownedDecorIds)) {
+    for (const id of state.ownedDecorIds) {
+      if (DECOR_ITEM_MAP[id]) validOwned.add(id);
+    }
+  }
+
+  const rawPlace = state.roomPlacement as Record<string, unknown> | undefined;
+
+  const parseSingle = (
+    val: unknown,
+    cat: 'bed' | 'window' | 'rug',
+    fallbackId: string | null,
+  ): PlacedDecor | null => {
+    if (typeof val === 'string' && DECOR_ITEM_MAP[val] && validOwned.has(val)) {
+      return makeDefaultPlaced(val);
+    }
+    if (
+      val &&
+      typeof val === 'object' &&
+      'id' in val &&
+      typeof (val as PlacedDecor).id === 'string'
+    ) {
+      const p = val as PlacedDecor;
+      if (DECOR_ITEM_MAP[p.id] && validOwned.has(p.id)) {
+        const clamped = clampDecorPosition(cat, Number(p.x) || 50, Number(p.y) || 70);
+        return { id: p.id, ...clamped };
+      }
+    }
+    return fallbackId ? makeDefaultPlaced(fallbackId) : null;
+  };
+
+  const parseMulti = (
+    arrVal: unknown,
+    legacyVal: unknown,
+    cat: 'toy' | 'wall',
+  ): PlacedDecor[] => {
+    const seen = new Set<string>();
+    const out: PlacedDecor[] = [];
+    if (Array.isArray(arrVal)) {
+      for (const entry of arrVal) {
+        if (entry && typeof entry === 'object' && typeof (entry as PlacedDecor).id === 'string') {
+          const p = entry as PlacedDecor;
+          if (DECOR_ITEM_MAP[p.id] && validOwned.has(p.id) && !seen.has(p.id)) {
+            seen.add(p.id);
+            const clamped = clampDecorPosition(cat, Number(p.x) || 50, Number(p.y) || 70);
+            out.push({ id: p.id, ...clamped });
+          }
+        }
+      }
+    } else if (
+      typeof legacyVal === 'string' &&
+      DECOR_ITEM_MAP[legacyVal] &&
+      validOwned.has(legacyVal)
+    ) {
+      out.push(makeDefaultPlaced(legacyVal));
+    }
+    return out;
+  };
+
+  const themeId =
+    typeof rawPlace?.theme === 'string' &&
+    DECOR_ITEM_MAP[rawPlace.theme] &&
+    validOwned.has(rawPlace.theme)
+      ? rawPlace.theme
+      : 'theme-sunny-room';
+
+  const roomPlacement: RoomPlacement = {
+    theme: themeId,
+    bed: parseSingle(rawPlace?.bed, 'bed', 'bed-cloud-sofa'),
+    window: parseSingle(rawPlace?.window, 'window', 'window-sunny-wood'),
+    rug: parseSingle(rawPlace?.rug, 'rug', 'rug-star-yellow'),
+    toys: parseMulti(rawPlace?.toys, rawPlace?.toy, 'toy'),
+    wallDecos: parseMulti(rawPlace?.wallDecos, rawPlace?.wall, 'wall'),
+  };
+
+  const pets = (Array.isArray(state.pets) && state.pets.length > 0
+    ? state.pets
+    : [createInitialPet()]
+  ).map((pet) => {
+    const wasAdult = pet.stage === 'adult';
+    const safeExp = wasAdult
+      ? Math.max(PET_GROWTH_THRESHOLDS.adult, pet.exp ?? 0)
+      : Math.max(0, pet.exp ?? 0);
+    const safeStage = wasAdult ? 'adult' : calculatePetStage(safeExp);
+    const rawAcc =
+      (state.petAccessories && pet.id in state.petAccessories
+        ? state.petAccessories[pet.id]
+        : pet.equippedAccessoryId) ?? null;
+    const validAcc =
+      rawAcc &&
+      DECOR_ITEM_MAP[rawAcc] &&
+      validOwned.has(rawAcc) &&
+      !(isCapeAccessory(rawAcc) && isAdultCapeRestricted(pet.speciesId, safeStage))
+        ? rawAcc
+        : null;
+
+    return {
+      ...pet,
+      exp: safeExp,
+      stage: safeStage,
+      level: Math.max(1, Math.min(MAX_PET_LEVEL, pet.level ?? 1)),
+      levelExp: Math.max(0, pet.levelExp ?? 0),
+      equippedAccessoryId: validAcc,
+    };
+  });
+
+  const hatchedIds = pets.filter((p) => p.stage !== 'egg').map((p) => p.id);
+  const rawActive = Array.isArray(state.activeRoomPetIds)
+    ? state.activeRoomPetIds.filter((id) => hatchedIds.includes(id))
+    : [];
+  const activeRoomPetIds =
+    rawActive.length > 0 ? rawActive.slice(0, 6) : hatchedIds.slice(0, 6);
+
+  // 모험 출전 펫 유효성 검사 (부화한 펫만 허용, 없으면 첫 부화 펫 자동 지정)
+  const rawAdvPetId =
+    typeof state.selectedAdventurePetId === 'string' &&
+    hatchedIds.includes(state.selectedAdventurePetId)
+      ? state.selectedAdventurePetId
+      : hatchedIds[0] ?? null;
+
+  // 무한 스테이지 안전 마이그레이션 (기존 highestStageCleared 기반)
+  const legacyHighest = Math.max(0, Number(state.highestStageCleared ?? 0) || 0);
+  const rawCurrentStage =
+    typeof state.currentStage === 'number' && state.currentStage >= 1
+      ? Math.min(MAX_INTERNAL_STAGE, Math.floor(state.currentStage))
+      : Math.min(MAX_INTERNAL_STAGE, Math.max(1, legacyHighest + 1));
+
+  const petAccessories: Record<string, string | null> = {};
+  const petSkillLevels: Record<string, number> = {};
+  const fallbackSkillLv = Math.max(1, Math.min(MAX_SKILL_LEVEL, Number(state.petSkillLevel ?? 1) || 1));
+  for (const p of pets) {
+    petAccessories[p.id] = p.equippedAccessoryId ?? null;
+    const rawLv = state.petSkillLevels?.[p.id];
+    petSkillLevels[p.id] = Math.max(
+      1,
+      Math.min(MAX_SKILL_LEVEL, typeof rawLv === 'number' ? Math.floor(rawLv) : fallbackSkillLv),
+    );
+  }
+
+  return {
+    ownedDecorIds: [...validOwned],
+    roomPlacement,
+    pets,
+    petAccessories,
+    petSkillLevels,
+    activeRoomPetIds,
+    selectedAdventurePetId: rawAdvPetId,
+    currentStage: rawCurrentStage,
+  };
+}
+
+function createInitialGameState(): GameState {
+  const initialPet = createInitialPet();
+  return {
+    stars: 0,
+    activeTab: 'room',
+    soundEnabled: true,
+
+    pets: [initialPet],
+    currentPetId: initialPet.id,
+    activeRoomPetIds: [],
+    adultPetFigures: [],
+
+    foodInventory: { normalSnack: 0, specialMeal: 0 },
+
+    petAccessories: { [initialPet.id]: null },
+    ownedDecorIds: [...DEFAULT_OWNED_DECOR_IDS],
+    roomPlacement: {
+      theme: 'theme-sunny-room',
+      bed: makeDefaultPlaced('bed-cloud-sofa'),
+      window: makeDefaultPlaced('window-sunny-wood'),
+      rug: makeDefaultPlaced('rug-star-yellow'),
+      toys: [],
+      wallDecos: [],
+    },
+
+    equipmentInventory: [],
+    equippedGear: { hat: null, cape: null, charm: null },
+
+    statUpgrades: { moveSpeed: 0, attackSpeed: 0, attackPower: 0, maxHp: 0 },
+    petSkillLevel: 1,
+    petSkillLevels: { [initialPet.id]: 1 },
+
+    selectedAdventurePetId: null,
+    currentStage: 1,
+    stageProgress: createInitialStageProgress(),
+
+    solvedQuestionIds: {},
+    totalProblemsSolved: 0,
+    perfectSetCount: 0,
+    subjectSolvedCounts: { english: 0, math: 0, korean: 0 },
+    subjectPerfectCounts: { english: 0, math: 0, korean: 0 },
+    highScoreStreakByKey: {},
+    masteredStageKeys: [],
+    allRounderDates: [],
+    reviewCorrectCount: 0,
+    currentCorrectCombo: 0,
+    maxCorrectCombo: 0,
+    earlyBirdCount: 0,
+    weekendStudyDates: [],
+    totalBossClears: 0,
+    highestStageCleared: 0,
+    unlockedBadgeIds: [],
+    unlockedBadgeDates: {},
+    badgeToastQueue: [],
+
+    lastAttendanceDate: null,
+    attendanceStreak: 0,
+    maxAttendanceStreak: 0,
+    totalAttendanceDays: 0,
+    pendingAttendanceBonus: null,
+
+    parentSettings: {
+      fixedGradeBySubject: { english: null, math: null, korean: null },
+      dailyAdventureLimit: null,
+    },
+    dailyRecords: {},
+  };
+}
+
+/** 신규 뱃지 잠금 해제 + 획득 날짜 기록 + 소량 보너스 별 정산 */
+function unlockBadgesInternal(
+  candidateIds: string[],
+  currentUnlocked: string[],
+  currentDates: Record<string, string>,
+): {
+  nextUnlocked: string[];
+  nextDates: Record<string, string>;
+  bonusStars: number;
+  notices: BadgeUnlockNotice[];
+} {
+  const set = new Set(currentUnlocked);
+  const dates = { ...currentDates };
+  const today = getTodayDateString();
+  let bonusStars = 0;
+  const notices: BadgeUnlockNotice[] = [];
+
+  for (const id of candidateIds) {
+    if (set.has(id)) continue;
+    const meta = BADGE_MAP[id];
+    if (!meta) continue;
+    set.add(id);
+    dates[id] = today;
+    bonusStars += meta.rewardStars;
+    notices.push({
+      badgeId: meta.id,
+      title: meta.title,
+      icon: meta.icon,
+      rewardStars: meta.rewardStars,
+    });
+  }
+
+  return { nextUnlocked: [...set], nextDates: dates, bonusStars, notices };
+}
+
+export interface StudySessionCommitResult {
+  recommendNextGrade: boolean;
+  newlyMastered: boolean;
+  newBadges: BadgeUnlockNotice[];
+}
+
+export interface GameStore extends GameState {
+  setActiveTab: (tab: MainTab) => void;
+  toggleSound: () => void;
+  checkDailyAttendance: () => AttendanceBonusNotice | null;
+  dismissAttendanceBonus: () => void;
+  dismissNextBadgeToast: () => void;
+  addStars: (amount: number) => void;
+  spendStars: (amount: number) => boolean;
+  addPetExp: (amount: number) => FeedResult;
+  buyFood: (foodType: FoodType) => boolean;
+  feedCurrentPet: (foodType: FoodType) => FeedResult;
+  buyDecorItem: (itemId: string) => boolean;
+  toggleEquipDecorItem: (itemId: string, targetPetId?: string) => void;
+  /** 특정 펫에게만 개별 액세서리 착용/해제 (성체 망토 중복 차단 포함) */
+  togglePetAccessory: (petId: string, itemId: string) => boolean;
+  equipDecorItem: (itemId: string) => void;
+  unequipDecorSlot: (category: DecorCategory) => void;
+  /** Phase 2 가구 드래그 자유 이동 / 위치 초기화 / 제거 */
+  movePlacedDecor: (
+    category: 'bed' | 'window' | 'rug' | 'toy' | 'wall',
+    itemId: string,
+    x: number,
+    y: number,
+  ) => void;
+  resetPlacedDecorPosition: (
+    category: 'bed' | 'window' | 'rug' | 'toy' | 'wall',
+    itemId: string,
+  ) => void;
+  removePlacedDecor: (
+    category: 'bed' | 'window' | 'rug' | 'toy' | 'wall',
+    itemId: string,
+  ) => void;
+  /** 내 방 함께 놀 펫 켜기/끄기 (최대 6마리) */
+  toggleRoomPet: (petId: string) => void;
+  openGiftBox: () => GiftBoxResult;
+  adoptPetEgg: (speciesId: PetSpeciesId) => boolean;
+  /** 문제 1개 정답/오답 시 콤보·오답복습 뱃지 기록 */
+  recordQuizAnswer: (isCorrect: boolean, isReview: boolean) => void;
+  recordStudySession: (
+    subject: StudySubject,
+    grade: StudyGradeLevel,
+    solvedQuestionIdsInSet: string[],
+    firstTryCorrect: number,
+    starsEarned: number,
+  ) => StudySessionCommitResult;
+  upgradeStat: (stat: keyof StatUpgrades) => boolean;
+  /** 펫별 개별 스킬 레벨 조회 및 강화 (Lv.1 ~ Lv.100) */
+  getPetSkillLevel: (petId?: string) => number;
+  upgradePetSkill: (petId?: string) => boolean;
+  /** 전투 장비 착용/해제 + 세트 3부위 최초 1회 고정 랜덤 패시브 각인 */
+  toggleEquipCombatGear: (gearId: string) => {
+    engravedSetName?: string;
+    engravedPassiveName?: string;
+  };
+  /** 개별 장비 삭제 (장착 중 장비 보호) */
+  deleteCombatGear: (gearId: string) => boolean;
+  /** 부위·등급별 일괄 삭제 (장착 중 장비 보호, 삭제 개수 반환) */
+  bulkDeleteCombatGears: (
+    slotFilter: EquipmentSlot | 'all',
+    maxRarityOrder: number,
+  ) => number;
+  /** 모험 출전 펫 선택 (부화 완료 펫만 허용) */
+  setSelectedAdventurePet: (petId: string) => void;
+  /** 현재 모험 출전 펫 조회 */
+  getAdventurePet: () => OwnedPet;
+  startAdventureRun: () => boolean;
+  completeAdventureVictory: (
+    stage: number,
+    droppedGears: CombatEquipment[],
+  ) => {
+    clearCount: number;
+    trophyTier: TrophyTier;
+    isNewFigure: boolean;
+    isTrophyUpgraded: boolean;
+    nextStage: number;
+  };
+  completeAdventureDefeat: (droppedGears: CombatEquipment[]) => void;
+  unlockAllStages: () => void;
+  exportSaveJson: () => string;
+  importSaveJson: (rawJson: string) => boolean;
+  setCurrentPet: (petId: string) => void;
+  updateParentSettings: (partial: Partial<ParentSettings>) => void;
+  setFixedGrade: (subject: StudySubject, grade: StudyGradeLevel | null) => void;
+  resetAllData: () => void;
+  getCurrentPet: () => OwnedPet;
+  getTodayRecord: () => DailyRecord;
+  isCurrentPetAdult: () => boolean;
+  getPetSpeciesMeta: (speciesId: PetSpeciesId) => PetSpeciesMeta;
+}
+
+export const useGameStore = create<GameStore>()(
+  persist(
+    (set, get) => ({
+      ...createInitialGameState(),
+
+      setActiveTab: (tab) => set({ activeTab: tab }),
+
+      toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
+
+      checkDailyAttendance: () => {
+        const today = getTodayDateString();
+        const state = get();
+        if (state.lastAttendanceDate === today) return null;
+
+        const yesterday = getYesterdayDateString();
+        const nextStreak =
+          state.lastAttendanceDate === yesterday ? state.attendanceStreak + 1 : 1;
+        const nextMaxStreak = Math.max(state.maxAttendanceStreak, nextStreak);
+        const nextTotalDays = state.totalAttendanceDays + 1;
+
+        const candidates: string[] = [];
+        for (const d of [3, 7, 14, 20, 30, 60, 100, 200, 365]) {
+          if (nextMaxStreak >= d) candidates.push(`att_streak_${d}`);
+        }
+        for (const d of [10, 30, 50, 100, 365]) {
+          if (nextTotalDays >= d) candidates.push(`att_total_${d}`);
+        }
+
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        const notice: AttendanceBonusNotice = {
+          date: today,
+          amount: DAILY_ATTENDANCE_BONUS,
+          streak: nextStreak,
+        };
+
+        set({
+          stars: state.stars + DAILY_ATTENDANCE_BONUS + bonusStars,
+          lastAttendanceDate: today,
+          attendanceStreak: nextStreak,
+          maxAttendanceStreak: nextMaxStreak,
+          totalAttendanceDays: nextTotalDays,
+          pendingAttendanceBonus: notice,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+          dailyRecords: state.dailyRecords[today]
+            ? state.dailyRecords
+            : {
+                ...state.dailyRecords,
+                [today]: createEmptyDailyRecord(today),
+              },
+        });
+
+        return notice;
+      },
+
+      dismissAttendanceBonus: () => set({ pendingAttendanceBonus: null }),
+
+      dismissNextBadgeToast: () =>
+        set((state) => ({
+          badgeToastQueue: state.badgeToastQueue.slice(1),
+        })),
+
+      addStars: (amount) => {
+        if (amount <= 0) return;
+        set((state) => ({ stars: state.stars + amount }));
+      },
+
+      spendStars: (amount) => {
+        if (amount <= 0) return true;
+        const { stars } = get();
+        if (stars < amount) return false;
+        set({ stars: stars - amount });
+        return true;
+      },
+
+      addPetExp: (amount) => {
+        const currentPet = get().getCurrentPet();
+        const prevStage = currentPet.stage;
+        const prevLevel = currentPet.level ?? 1;
+
+        if (amount <= 0 || (prevStage === 'adult' && prevLevel >= MAX_PET_LEVEL)) {
+          return {
+            success: false,
+            expGained: 0,
+            prevStage,
+            nextStage: prevStage,
+            evolved: false,
+            becameAdult: false,
+            levelsGained: 0,
+            newLevel: prevLevel,
+          };
+        }
+
+        let nextExp = currentPet.exp;
+        let nextStage: PetGrowthStage = prevStage;
+        let nextLevel = prevLevel;
+        let nextLevelExp = currentPet.levelExp ?? 0;
+        let levelsGained = 0;
+
+        if (prevStage !== 'adult') {
+          const totalExp = currentPet.exp + amount;
+          if (totalExp >= PET_GROWTH_THRESHOLDS.adult) {
+            const overflow = totalExp - PET_GROWTH_THRESHOLDS.adult;
+            nextExp = PET_GROWTH_THRESHOLDS.adult;
+            nextStage = 'adult';
+            nextLevel = 1;
+            nextLevelExp = overflow;
+          } else {
+            nextExp = totalExp;
+            nextStage = calculatePetStage(nextExp);
+          }
+        } else {
+          nextLevelExp += amount;
+        }
+
+        if (nextStage === 'adult') {
+          while (nextLevel < MAX_PET_LEVEL) {
+            const needed = getNextPetLevelExp(nextLevel);
+            if (nextLevelExp >= needed) {
+              nextLevelExp -= needed;
+              nextLevel += 1;
+              levelsGained += 1;
+            } else {
+              break;
+            }
+          }
+          if (nextLevel >= MAX_PET_LEVEL) {
+            nextLevel = MAX_PET_LEVEL;
+            nextLevelExp = 0;
+          }
+        }
+
+        const evolved = prevStage !== nextStage;
+        const becameAdult = prevStage !== 'adult' && nextStage === 'adult';
+        const justHatched = prevStage === 'egg' && nextStage !== 'egg';
+        const today = getTodayDateString();
+
+        set((state) => {
+          const updatedPets = state.pets.map((pet) => {
+            if (pet.id !== state.currentPetId) return pet;
+            const autoStripCape =
+              nextStage === 'adult' &&
+              isCapeAccessory(pet.equippedAccessoryId) &&
+              isAdultCapeRestricted(pet.speciesId, nextStage);
+            return {
+              ...pet,
+              exp: nextExp,
+              stage: nextStage,
+              level: nextLevel,
+              levelExp: nextLevelExp,
+              equippedAccessoryId: autoStripCape ? null : pet.equippedAccessoryId,
+              adultAchievedAt: becameAdult ? today : pet.adultAchievedAt,
+            };
+          });
+          const nextPetAccessories: Record<string, string | null> = { ...state.petAccessories };
+          for (const p of updatedPets) {
+            nextPetAccessories[p.id] = p.equippedAccessoryId ?? null;
+          }
+
+          const nextFigures =
+            becameAdult && !state.adultPetFigures.includes(currentPet.speciesId)
+              ? [...state.adultPetFigures, currentPet.speciesId]
+              : state.adultPetFigures;
+
+          const nextActiveRoomPets =
+            justHatched &&
+            !state.activeRoomPetIds.includes(currentPet.id) &&
+            state.activeRoomPetIds.length < 6
+              ? [...state.activeRoomPetIds, currentPet.id]
+              : state.activeRoomPetIds;
+
+          const hatchedCount = updatedPets.filter((p) => p.stage !== 'egg').length;
+          const badgeCandidates: string[] = [];
+          for (const n of [2, 4, 6]) {
+            if (hatchedCount >= n) badgeCandidates.push(`pet_hatch_${n}`);
+            if (nextFigures.length >= n) badgeCandidates.push(`pet_adult_${n}`);
+          }
+          if (nextStage === 'adult') {
+            for (const m of PET_LEVEL_MILESTONES) {
+              if (nextLevel >= m.level) badgeCandidates.push(`pet_lv_${m.level}`);
+            }
+          }
+
+          const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+            badgeCandidates,
+            state.unlockedBadgeIds,
+            state.unlockedBadgeDates,
+          );
+          const levelUpStars = levelsGained * PET_LEVELUP_BONUS_STARS;
+
+          const nextAdventurePetId =
+            justHatched && !state.selectedAdventurePetId
+              ? currentPet.id
+              : state.selectedAdventurePetId;
+
+          return {
+            stars: state.stars + levelUpStars + bonusStars,
+            pets: updatedPets,
+            petAccessories: nextPetAccessories,
+            selectedAdventurePetId: nextAdventurePetId,
+            activeRoomPetIds: nextActiveRoomPets,
+            adultPetFigures: nextFigures,
+            unlockedBadgeIds: nextUnlocked,
+            unlockedBadgeDates: nextDates,
+            badgeToastQueue:
+              notices.length > 0
+                ? [...state.badgeToastQueue, ...notices]
+                : state.badgeToastQueue,
+          };
+        });
+
+        return {
+          success: true,
+          expGained: amount,
+          prevStage,
+          nextStage,
+          evolved,
+          becameAdult,
+          levelsGained,
+          newLevel: nextLevel,
+        };
+      },
+
+      buyFood: (foodType) => {
+        const info = FOOD_CATALOG[foodType];
+        const { stars, foodInventory } = get();
+        if (stars < info.price) return false;
+        set({
+          stars: stars - info.price,
+          foodInventory: {
+            ...foodInventory,
+            [foodType]: foodInventory[foodType] + 1,
+          },
+        });
+        return true;
+      },
+
+      feedCurrentPet: (foodType) => {
+        const { foodInventory } = get();
+        const currentPet = get().getCurrentPet();
+        if (
+          foodInventory[foodType] <= 0 ||
+          (currentPet.stage === 'adult' && (currentPet.level ?? 1) >= MAX_PET_LEVEL)
+        ) {
+          return {
+            success: false,
+            expGained: 0,
+            prevStage: currentPet.stage,
+            nextStage: currentPet.stage,
+            evolved: false,
+            becameAdult: false,
+            levelsGained: 0,
+            newLevel: currentPet.level ?? 1,
+          };
+        }
+        const info = FOOD_CATALOG[foodType];
+        set((state) => ({
+          foodInventory: {
+            ...state.foodInventory,
+            [foodType]: Math.max(0, state.foodInventory[foodType] - 1),
+          },
+        }));
+        return get().addPetExp(info.exp);
+      },
+
+      buyDecorItem: (itemId) => {
+        const item = getDecorItemById(itemId);
+        if (!item || item.giftBoxExclusive) return false;
+
+        const state = get();
+        if (state.ownedDecorIds.includes(itemId)) return false;
+        if (state.stars < item.price) return false;
+
+        const nextOwned = [...state.ownedDecorIds, itemId];
+        const candidates: string[] = [];
+        for (const n of [10, 20, 40]) {
+          if (nextOwned.length >= n) candidates.push(`decor_own_${n}`);
+        }
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        set({
+          stars: state.stars - item.price + bonusStars,
+          ownedDecorIds: nextOwned,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+        });
+        return true;
+      },
+
+      equipDecorItem: (itemId) => {
+        const item = getDecorItemById(itemId);
+        const state = get();
+        if (!item || !state.ownedDecorIds.includes(itemId)) return;
+
+        if (item.category === 'accessory') {
+          set({
+            pets: state.pets.map((pet) =>
+              pet.id === state.currentPetId
+                ? { ...pet, equippedAccessoryId: itemId }
+                : pet,
+            ),
+          });
+          return;
+        }
+
+        if (item.category === 'theme') {
+          set({ roomPlacement: { ...state.roomPlacement, theme: itemId } });
+          return;
+        }
+
+        if (item.category === 'toy') {
+          if (state.roomPlacement.toys.some((t) => t.id === itemId)) return;
+          const nextToys = [...state.roomPlacement.toys, makeDefaultPlaced(itemId)];
+          const candidates: string[] = [];
+          if (nextToys.length >= 3) candidates.push('decor_toys_3');
+          if (nextToys.length >= 5) candidates.push('decor_toys_5');
+          const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+            candidates,
+            state.unlockedBadgeIds,
+            state.unlockedBadgeDates,
+          );
+          set({
+            stars: state.stars + bonusStars,
+            roomPlacement: { ...state.roomPlacement, toys: nextToys },
+            unlockedBadgeIds: nextUnlocked,
+            unlockedBadgeDates: nextDates,
+            badgeToastQueue:
+              notices.length > 0
+                ? [...state.badgeToastQueue, ...notices]
+                : state.badgeToastQueue,
+          });
+          return;
+        }
+
+        if (item.category === 'wall') {
+          if (state.roomPlacement.wallDecos.some((w) => w.id === itemId)) return;
+          set({
+            roomPlacement: {
+              ...state.roomPlacement,
+              wallDecos: [...state.roomPlacement.wallDecos, makeDefaultPlaced(itemId)],
+            },
+          });
+          return;
+        }
+
+        // bed / window / rug (단일 슬롯, 기존 좌표가 있으면 유지)
+        const existing = state.roomPlacement[item.category];
+        const placed: PlacedDecor = existing
+          ? { id: itemId, x: existing.x, y: existing.y }
+          : makeDefaultPlaced(itemId);
+        set({
+          roomPlacement: {
+            ...state.roomPlacement,
+            [item.category]: placed,
+          },
+        });
+      },
+
+      togglePetAccessory: (petId, itemId) => {
+        const item = getDecorItemById(itemId);
+        const state = get();
+        if (!item || item.category !== 'accessory' || !state.ownedDecorIds.includes(itemId)) {
+          return false;
+        }
+        const targetPet = state.pets.find((p) => p.id === petId);
+        if (!targetPet) return false;
+
+        // 성체 기본 망토가 있는 펫에게는 망토류 중복 착용 차단
+        if (isCapeAccessory(itemId) && isAdultCapeRestricted(targetPet.speciesId, targetPet.stage)) {
+          return false;
+        }
+
+        const curAcc = state.petAccessories[petId] ?? targetPet.equippedAccessoryId ?? null;
+        const nextAcc = curAcc === itemId ? null : itemId;
+        set({
+          petAccessories: { ...state.petAccessories, [petId]: nextAcc },
+          pets: state.pets.map((pet) =>
+            pet.id === petId ? { ...pet, equippedAccessoryId: nextAcc } : pet,
+          ),
+        });
+        return true;
+      },
+
+      toggleEquipDecorItem: (itemId, targetPetId) => {
+        const item = getDecorItemById(itemId);
+        const state = get();
+        if (!item || !state.ownedDecorIds.includes(itemId)) return;
+
+        if (item.category === 'accessory') {
+          state.togglePetAccessory(targetPetId ?? state.currentPetId, itemId);
+          return;
+        }
+
+        if (item.category === 'theme') {
+          set({ roomPlacement: { ...state.roomPlacement, theme: itemId } });
+          return;
+        }
+
+        if (item.category === 'toy') {
+          const exists = state.roomPlacement.toys.some((t) => t.id === itemId);
+          if (exists) {
+            set({
+              roomPlacement: {
+                ...state.roomPlacement,
+                toys: state.roomPlacement.toys.filter((t) => t.id !== itemId),
+              },
+            });
+          } else {
+            state.equipDecorItem(itemId);
+          }
+          return;
+        }
+
+        if (item.category === 'wall') {
+          const exists = state.roomPlacement.wallDecos.some((w) => w.id === itemId);
+          if (exists) {
+            set({
+              roomPlacement: {
+                ...state.roomPlacement,
+                wallDecos: state.roomPlacement.wallDecos.filter((w) => w.id !== itemId),
+              },
+            });
+          } else {
+            state.equipDecorItem(itemId);
+          }
+          return;
+        }
+
+        const currentSlot = state.roomPlacement[item.category];
+        if (currentSlot?.id === itemId) {
+          set({
+            roomPlacement: { ...state.roomPlacement, [item.category]: null },
+          });
+        } else {
+          state.equipDecorItem(itemId);
+        }
+      },
+
+      unequipDecorSlot: (category) => {
+        set((state) => {
+          if (category === 'theme') {
+            return { roomPlacement: { ...state.roomPlacement, theme: 'theme-sunny-room' } };
+          }
+          if (category === 'accessory') {
+            return {
+              petAccessories: {
+                ...state.petAccessories,
+                [state.currentPetId]: null,
+              },
+              pets: state.pets.map((pet) =>
+                pet.id === state.currentPetId
+                  ? { ...pet, equippedAccessoryId: null }
+                  : pet,
+              ),
+            };
+          }
+          if (category === 'toy') {
+            return { roomPlacement: { ...state.roomPlacement, toys: [] } };
+          }
+          if (category === 'wall') {
+            return { roomPlacement: { ...state.roomPlacement, wallDecos: [] } };
+          }
+          return { roomPlacement: { ...state.roomPlacement, [category]: null } };
+        });
+      },
+
+      movePlacedDecor: (category, itemId, x, y) => {
+        const clamped = clampDecorPosition(category, x, y);
+        set((state) => {
+          if (category === 'toy') {
+            return {
+              roomPlacement: {
+                ...state.roomPlacement,
+                toys: state.roomPlacement.toys.map((t) =>
+                  t.id === itemId ? { ...t, ...clamped } : t,
+                ),
+              },
+            };
+          }
+          if (category === 'wall') {
+            return {
+              roomPlacement: {
+                ...state.roomPlacement,
+                wallDecos: state.roomPlacement.wallDecos.map((w) =>
+                  w.id === itemId ? { ...w, ...clamped } : w,
+                ),
+              },
+            };
+          }
+          const slot = state.roomPlacement[category];
+          if (!slot || slot.id !== itemId) return state;
+          return {
+            roomPlacement: {
+              ...state.roomPlacement,
+              [category]: { ...slot, ...clamped },
+            },
+          };
+        });
+      },
+
+      resetPlacedDecorPosition: (category, itemId) => {
+        const item = getDecorItemById(itemId);
+        if (!item) return;
+        get().movePlacedDecor(category, itemId, item.x, item.y);
+      },
+
+      removePlacedDecor: (category, itemId) => {
+        set((state) => {
+          if (category === 'toy') {
+            return {
+              roomPlacement: {
+                ...state.roomPlacement,
+                toys: state.roomPlacement.toys.filter((t) => t.id !== itemId),
+              },
+            };
+          }
+          if (category === 'wall') {
+            return {
+              roomPlacement: {
+                ...state.roomPlacement,
+                wallDecos: state.roomPlacement.wallDecos.filter((w) => w.id !== itemId),
+              },
+            };
+          }
+          return {
+            roomPlacement: { ...state.roomPlacement, [category]: null },
+          };
+        });
+      },
+
+      toggleRoomPet: (petId) => {
+        set((state) => {
+          const pet = state.pets.find((p) => p.id === petId);
+          if (!pet || pet.stage === 'egg') return state;
+          if (state.activeRoomPetIds.includes(petId)) {
+            return {
+              activeRoomPetIds: state.activeRoomPetIds.filter((id) => id !== petId),
+            };
+          }
+          if (state.activeRoomPetIds.length >= 6) return state;
+          return { activeRoomPetIds: [...state.activeRoomPetIds, petId] };
+        });
+      },
+
+      openGiftBox: () => {
+        const state = get();
+        if (state.stars < GIFT_BOX_PRICE || GIFT_BOX_POOL.length === 0) {
+          return { success: false };
+        }
+        const picked =
+          GIFT_BOX_POOL[Math.floor(Math.random() * GIFT_BOX_POOL.length)];
+        const isDuplicate = state.ownedDecorIds.includes(picked.id);
+
+        if (isDuplicate) {
+          set({ stars: state.stars - GIFT_BOX_PRICE + GIFT_BOX_DUPLICATE_REFUND });
+          return {
+            success: true,
+            item: picked,
+            isDuplicate: true,
+            refund: GIFT_BOX_DUPLICATE_REFUND,
+          };
+        }
+
+        const nextOwned = [...state.ownedDecorIds, picked.id];
+        const candidates: string[] = [];
+        for (const n of [10, 20, 40]) {
+          if (nextOwned.length >= n) candidates.push(`decor_own_${n}`);
+        }
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        set({
+          stars: state.stars - GIFT_BOX_PRICE + bonusStars,
+          ownedDecorIds: nextOwned,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+        });
+        return { success: true, item: picked, isDuplicate: false, refund: 0 };
+      },
+
+      adoptPetEgg: (speciesId) => {
+        const { stars, pets } = get();
+        if (!get().isCurrentPetAdult()) return false;
+        if (stars < NEW_PET_EGG_PRICE) return false;
+        if (pets.some((p) => p.speciesId === speciesId)) return false;
+
+        const meta = getPetSpeciesById(speciesId);
+        const newPet: OwnedPet = {
+          id: `pet-${speciesId}-${Date.now()}`,
+          speciesId,
+          nickname: meta.defaultNickname,
+          exp: 0,
+          stage: 'egg',
+          level: 1,
+          levelExp: 0,
+          equippedAccessoryId: null,
+          adoptedAt: getTodayDateString(),
+        };
+
+        set((state) => {
+          const nextPets = [...pets, newPet];
+          const hasDinoTrio = ['tyranno', 'triceratops', 'spino'].every((sid) =>
+            nextPets.some((p) => p.speciesId === sid),
+          );
+          const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+            hasDinoTrio ? ['pet_dino_trio'] : [],
+            state.unlockedBadgeIds,
+            state.unlockedBadgeDates,
+          );
+          return {
+            stars: stars - NEW_PET_EGG_PRICE + bonusStars,
+            pets: nextPets,
+            petAccessories: { ...state.petAccessories, [newPet.id]: null },
+            petSkillLevels: { ...state.petSkillLevels, [newPet.id]: 1 },
+            currentPetId: newPet.id,
+            unlockedBadgeIds: nextUnlocked,
+            unlockedBadgeDates: nextDates,
+            badgeToastQueue:
+              notices.length > 0
+                ? [...state.badgeToastQueue, ...notices]
+                : state.badgeToastQueue,
+          };
+        });
+        return true;
+      },
+
+      recordQuizAnswer: (isCorrect, isReview) => {
+        set((state) => {
+          const nextCombo = isCorrect ? state.currentCorrectCombo + 1 : 0;
+          const nextMaxCombo = Math.max(state.maxCorrectCombo, nextCombo);
+          const nextReview =
+            isCorrect && isReview
+              ? state.reviewCorrectCount + 1
+              : state.reviewCorrectCount;
+
+          const candidates: string[] = [];
+          for (const n of [20, 50, 100]) {
+            if (nextMaxCombo >= n) candidates.push(`habit_combo_${n}`);
+          }
+          for (const n of [10, 50, 150]) {
+            if (nextReview >= n) candidates.push(`habit_review_${n}`);
+          }
+
+          const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+            candidates,
+            state.unlockedBadgeIds,
+            state.unlockedBadgeDates,
+          );
+
+          return {
+            stars: state.stars + bonusStars,
+            currentCorrectCombo: nextCombo,
+            maxCorrectCombo: nextMaxCombo,
+            reviewCorrectCount: nextReview,
+            unlockedBadgeIds: nextUnlocked,
+            unlockedBadgeDates: nextDates,
+            badgeToastQueue:
+              notices.length > 0
+                ? [...state.badgeToastQueue, ...notices]
+                : state.badgeToastQueue,
+          };
+        });
+      },
+
+      recordStudySession: (
+        subject,
+        grade,
+        solvedQuestionIdsInSet,
+        firstTryCorrect,
+        starsEarned,
+      ) => {
+        const now = new Date();
+        const today = getTodayDateString();
+        const setCount = solvedQuestionIdsInSet.length;
+        const stageKey = `${subject}_${grade}`;
+        const isHighScore = setCount > 0 && firstTryCorrect / setCount >= 0.9;
+        const isPerfect = setCount > 0 && firstTryCorrect === setCount;
+
+        const state = get();
+        const nextSolvedMap: Record<string, true> = { ...state.solvedQuestionIds };
+        for (const qid of solvedQuestionIdsInSet) nextSolvedMap[qid] = true;
+
+        const nextTotalSolved = state.totalProblemsSolved + setCount;
+        const nextPerfectCount = state.perfectSetCount + (isPerfect ? 1 : 0);
+        const nextSubjSolved = {
+          ...state.subjectSolvedCounts,
+          [subject]: (state.subjectSolvedCounts[subject] ?? 0) + setCount,
+        };
+        const nextSubjPerfect = {
+          ...state.subjectPerfectCounts,
+          [subject]: (state.subjectPerfectCounts[subject] ?? 0) + (isPerfect ? 1 : 0),
+        };
+
+        const prevStreak = state.highScoreStreakByKey[stageKey] ?? 0;
+        const nextStreak = isHighScore ? prevStreak + 1 : 0;
+        const reachedMastery = nextStreak >= 3;
+        const alreadyMastered = state.masteredStageKeys.includes(stageKey);
+        const newlyMastered = reachedMastery && !alreadyMastered;
+        const recommendNextGrade = reachedMastery && grade < 6;
+
+        const prevDay = state.dailyRecords[today] ?? createEmptyDailyRecord(today);
+        const nextDayStudy = {
+          ...prevDay.study,
+          [subject]: {
+            solved: prevDay.study[subject].solved + setCount,
+            correct: prevDay.study[subject].correct + firstTryCorrect,
+          },
+        };
+
+        // 3과목 올라운더 / 부지런한 별 / 주말 학자 체크
+        const all3Today =
+          nextDayStudy.english.solved > 0 &&
+          nextDayStudy.math.solved > 0 &&
+          nextDayStudy.korean.solved > 0;
+        const nextAllRounder =
+          all3Today && !state.allRounderDates.includes(today)
+            ? [...state.allRounderDates, today]
+            : state.allRounderDates;
+
+        const isEarly = now.getHours() < 9;
+        const nextEarlyBird = state.earlyBirdCount + (isEarly ? 1 : 0);
+
+        const dayOfWeek = now.getDay(); // 0=일, 6=토
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        const nextWeekendDates =
+          isWeekend && !state.weekendStudyDates.includes(today)
+            ? [...state.weekendStudyDates, today]
+            : state.weekendStudyDates;
+
+        const prefix =
+          subject === 'english'
+            ? `eng_${grade}_`
+            : subject === 'math'
+              ? `math_${grade}_`
+              : `kor_${grade}_`;
+        const uniqueSolvedInStage = Object.keys(nextSolvedMap).filter((id) =>
+          id.startsWith(prefix),
+        ).length;
+
+        const badgeCandidates: string[] = [];
+        for (const n of [50, 150, 300, 500, 1000, 2000]) {
+          if (nextSubjSolved[subject] >= n) {
+            badgeCandidates.push(`subj_solve_${subject}_${n}`);
+          }
+        }
+        for (const n of [1, 5, 15, 30, 50, 100]) {
+          if (nextSubjPerfect[subject] >= n) {
+            badgeCandidates.push(`subj_perfect_${subject}_${n}`);
+          }
+        }
+        if (uniqueSolvedInStage >= 100) {
+          badgeCandidates.push(`clear_${subject}_${grade}`);
+        }
+        if (reachedMastery) {
+          badgeCandidates.push(`master_${subject}_${grade}`);
+        }
+        for (const n of [1, 7, 30]) {
+          if (nextAllRounder.length >= n) badgeCandidates.push(`habit_allround_${n}`);
+        }
+        if (nextEarlyBird >= 1) badgeCandidates.push('habit_early_bird');
+        for (const n of [5, 20]) {
+          if (nextWeekendDates.length >= n) badgeCandidates.push(`habit_weekend_${n}`);
+        }
+
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          badgeCandidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        set({
+          stars: state.stars + Math.max(0, starsEarned) + bonusStars,
+          solvedQuestionIds: nextSolvedMap,
+          totalProblemsSolved: nextTotalSolved,
+          perfectSetCount: nextPerfectCount,
+          subjectSolvedCounts: nextSubjSolved,
+          subjectPerfectCounts: nextSubjPerfect,
+          highScoreStreakByKey: {
+            ...state.highScoreStreakByKey,
+            [stageKey]: reachedMastery ? 0 : nextStreak,
+          },
+          masteredStageKeys: newlyMastered
+            ? [...state.masteredStageKeys, stageKey]
+            : state.masteredStageKeys,
+          allRounderDates: nextAllRounder,
+          earlyBirdCount: nextEarlyBird,
+          weekendStudyDates: nextWeekendDates,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+          dailyRecords: {
+            ...state.dailyRecords,
+            [today]: { ...prevDay, study: nextDayStudy },
+          },
+        });
+
+        return { recommendNextGrade, newlyMastered, newBadges: notices };
+      },
+
+      upgradeStat: (stat) => {
+        const { statUpgrades, stars } = get();
+        const curLv = statUpgrades[stat];
+        if (curLv >= getMaxStatLevel(stat)) return false;
+        const cost = getStatUpgradeCost(curLv);
+        if (stars < cost) return false;
+        set({
+          stars: stars - cost,
+          statUpgrades: { ...statUpgrades, [stat]: curLv + 1 },
+        });
+        return true;
+      },
+
+      getPetSkillLevel: (petId) => {
+        const state = get();
+        const targetId = petId ?? state.getAdventurePet().id;
+        return Math.max(
+          1,
+          Math.min(
+            MAX_SKILL_LEVEL,
+            state.petSkillLevels?.[targetId] ?? state.petSkillLevel ?? 1,
+          ),
+        );
+      },
+
+      upgradePetSkill: (petId) => {
+        const state = get();
+        const targetId = petId ?? state.getAdventurePet().id;
+        const curLv = state.getPetSkillLevel(targetId);
+        if (curLv >= MAX_SKILL_LEVEL) return false;
+        const cost = getSkillUpgradeCost(curLv);
+        if (state.stars < cost) return false;
+        const nextLv = curLv + 1;
+        set({
+          stars: state.stars - cost,
+          petSkillLevel: Math.max(state.petSkillLevel, nextLv),
+          petSkillLevels: {
+            ...state.petSkillLevels,
+            [targetId]: nextLv,
+          },
+        });
+        return true;
+      },
+
+      toggleEquipCombatGear: (gearId) => {
+        const state = get();
+        const gear = state.equipmentInventory.find((g) => g.id === gearId);
+        if (!gear) return {};
+        const slot: EquipmentSlot = gear.slot;
+        const nextGear = {
+          ...state.equippedGear,
+          [slot]: state.equippedGear[slot] === gearId ? null : gearId,
+        };
+
+        // 3부위 동일 세트 장착 여부 확인 및 '최초 1회 고정 랜덤 패시브' 각인
+        let nextInventory = state.equipmentInventory;
+        let engravedSetName: string | undefined;
+        let engravedPassiveName: string | undefined;
+
+        const hat = nextInventory.find((g) => g.id === nextGear.hat) ?? null;
+        const cape = nextInventory.find((g) => g.id === nextGear.cape) ?? null;
+        const charm = nextInventory.find((g) => g.id === nextGear.charm) ?? null;
+
+        if (
+          hat?.setId &&
+          cape?.setId &&
+          charm?.setId &&
+          hat.setId === cape.setId &&
+          cape.setId === charm.setId
+        ) {
+          const existingLocked =
+            hat.lockedSetPassiveId ||
+            cape.lockedSetPassiveId ||
+            charm.lockedSetPassiveId ||
+            null;
+
+          // 아직 3부위 모두 미감정(null)인 새 세트 조합일 때만 무작위 1회 추첨 후 3부위 인스턴스에 영구 고정!
+          if (!existingLocked) {
+            const rolledId = rollRandomSetPassiveId();
+            const targetIds = new Set([hat.id, cape.id, charm.id]);
+            nextInventory = nextInventory.map((item) =>
+              targetIds.has(item.id)
+                ? { ...item, lockedSetPassiveId: rolledId }
+                : item,
+            );
+            engravedSetName = GEAR_SETS[hat.setId]?.name ?? '세트 장비';
+            engravedPassiveName = SET_PASSIVE_MAP[rolledId]?.name ?? '고정 패시브';
+          }
+        }
+
+        const candidates: string[] = [];
+        if (nextGear.hat && nextGear.cape && nextGear.charm) {
+          candidates.push('adv_set_gear');
+        }
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+        set({
+          stars: state.stars + bonusStars,
+          equipmentInventory: nextInventory,
+          equippedGear: nextGear,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+        });
+
+        return { engravedSetName, engravedPassiveName };
+      },
+
+      deleteCombatGear: (gearId) => {
+        const state = get();
+        const isEquipped =
+          state.equippedGear.hat === gearId ||
+          state.equippedGear.cape === gearId ||
+          state.equippedGear.charm === gearId;
+        if (isEquipped) return false;
+        const before = state.equipmentInventory.length;
+        const nextInv = state.equipmentInventory.filter((g) => g.id !== gearId);
+        if (nextInv.length === before) return false;
+        set({ equipmentInventory: nextInv });
+        return true;
+      },
+
+      bulkDeleteCombatGears: (slotFilter, maxRarityOrder) => {
+        const state = get();
+        const equippedSet = new Set(
+          [
+            state.equippedGear.hat,
+            state.equippedGear.cape,
+            state.equippedGear.charm,
+          ].filter(Boolean),
+        );
+        let removed = 0;
+        const nextInv = state.equipmentInventory.filter((g) => {
+          if (equippedSet.has(g.id)) return true; // 장착 중 장비 절대 보호
+          const slotMatch = slotFilter === 'all' || g.slot === slotFilter;
+          const rarityOrder = RARITY_META[g.rarity]?.order ?? 1;
+          if (slotMatch && rarityOrder <= maxRarityOrder) {
+            removed += 1;
+            return false;
+          }
+          return true;
+        });
+        if (removed > 0) {
+          set({ equipmentInventory: nextInv });
+        }
+        return removed;
+      },
+
+      setSelectedAdventurePet: (petId) => {
+        const target = get().pets.find((p) => p.id === petId);
+        if (target && target.stage !== 'egg') {
+          set({ selectedAdventurePetId: petId });
+        }
+      },
+
+      getAdventurePet: () => {
+        const { pets, selectedAdventurePetId, currentPetId } = get();
+        if (selectedAdventurePetId) {
+          const found = pets.find(
+            (p) => p.id === selectedAdventurePetId && p.stage !== 'egg',
+          );
+          if (found) return found;
+        }
+        const firstHatched = pets.find((p) => p.stage !== 'egg');
+        if (firstHatched) return firstHatched;
+        return pets.find((p) => p.id === currentPetId) ?? pets[0] ?? createInitialPet();
+      },
+
+      startAdventureRun: () => {
+        const { stars, parentSettings, dailyRecords } = get();
+        const advPet = get().getAdventurePet();
+        if (advPet.stage === 'egg') return false;
+
+        const today = getTodayDateString();
+        const todayRec = dailyRecords[today] ?? createEmptyDailyRecord(today);
+
+        if (
+          parentSettings.dailyAdventureLimit !== null &&
+          todayRec.adventuresPlayed >= parentSettings.dailyAdventureLimit
+        ) {
+          return false;
+        }
+        if (stars < ADVENTURE_TICKET_PRICE) return false;
+
+        set({
+          stars: stars - ADVENTURE_TICKET_PRICE,
+          dailyRecords: {
+            ...dailyRecords,
+            [today]: {
+              ...todayRec,
+              adventuresPlayed: todayRec.adventuresPlayed + 1,
+            },
+          },
+        });
+        return true;
+      },
+
+      completeAdventureVictory: (stage, droppedGears) => {
+        const state = get();
+        const bossSlot = ((Math.max(1, stage) - 1) % 10) + 1;
+        const prev = state.stageProgress[bossSlot] ?? {
+          stage: bossSlot,
+          theme: getThemeForStage(bossSlot),
+          unlocked: true,
+          clearCount: 0,
+          bossFigureUnlocked: false,
+          trophyTier: 'none' as TrophyTier,
+        };
+        const nextClearCount = prev.clearCount + 1;
+        const nextTier = getTrophyTierForClears(nextClearCount);
+        const isNewFigure = !prev.bossFigureUnlocked;
+        const isTrophyUpgraded = nextTier !== prev.trophyTier;
+
+        const nextStageProgress = {
+          ...state.stageProgress,
+          [bossSlot]: {
+            ...prev,
+            unlocked: true,
+            clearCount: nextClearCount,
+            bossFigureUnlocked: true,
+            trophyTier: nextTier,
+          },
+        };
+        if (bossSlot < 10 && nextStageProgress[bossSlot + 1]) {
+          nextStageProgress[bossSlot + 1] = {
+            ...nextStageProgress[bossSlot + 1],
+            unlocked: true,
+          };
+        }
+
+        const nextStage = Math.min(
+          MAX_INTERNAL_STAGE,
+          Math.max(state.currentStage, stage + 1),
+        );
+        const nextTotalBoss = state.totalBossClears + 1;
+        const nextHighest = Math.max(state.highestStageCleared, stage);
+        const candidates: string[] = [];
+        for (const s of [5, 10, 25, 50, 100, 500, 1000]) {
+          if (nextHighest >= s) candidates.push(`adv_stage_${s}`);
+        }
+        for (const b of [10, 50, 100]) {
+          if (nextTotalBoss >= b) candidates.push(`adv_boss_${b}`);
+        }
+        if (droppedGears.some((g) => g.rarity === 'legendary')) {
+          candidates.push('adv_legend_gear');
+        }
+
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        set({
+          stars: state.stars + bonusStars,
+          currentStage: nextStage,
+          stageProgress: nextStageProgress,
+          totalBossClears: nextTotalBoss,
+          highestStageCleared: nextHighest,
+          equipmentInventory: [...droppedGears, ...state.equipmentInventory].slice(0, 200),
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+        });
+
+        return {
+          clearCount: nextClearCount,
+          trophyTier: nextTier,
+          isNewFigure,
+          isTrophyUpgraded,
+          nextStage,
+        };
+      },
+
+      completeAdventureDefeat: (droppedGears) => {
+        if (droppedGears.length === 0) return;
+        set((state) => ({
+          equipmentInventory: [...droppedGears, ...state.equipmentInventory].slice(0, 200),
+        }));
+      },
+
+      unlockAllStages: () => {
+        set((state) => {
+          const next = { ...state.stageProgress };
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((lv) => {
+            if (next[lv]) next[lv] = { ...next[lv], unlocked: true };
+          });
+          return {
+            stageProgress: next,
+            currentStage: Math.min(MAX_INTERNAL_STAGE, state.currentStage + 5),
+          };
+        });
+      },
+
+      exportSaveJson: () => {
+        const s = get();
+        return JSON.stringify(
+          {
+            version: 6,
+            exportedAt: new Date().toISOString(),
+            data: {
+              stars: s.stars,
+              soundEnabled: s.soundEnabled,
+              pets: s.pets,
+              currentPetId: s.currentPetId,
+              selectedAdventurePetId: s.selectedAdventurePetId,
+              currentStage: s.currentStage,
+              activeRoomPetIds: s.activeRoomPetIds,
+              adultPetFigures: s.adultPetFigures,
+              foodInventory: s.foodInventory,
+              petAccessories: s.petAccessories,
+              ownedDecorIds: s.ownedDecorIds,
+              roomPlacement: s.roomPlacement,
+              equipmentInventory: s.equipmentInventory,
+              equippedGear: s.equippedGear,
+              statUpgrades: s.statUpgrades,
+              petSkillLevel: s.petSkillLevel,
+              petSkillLevels: s.petSkillLevels,
+              stageProgress: s.stageProgress,
+              solvedQuestionIds: s.solvedQuestionIds,
+              totalProblemsSolved: s.totalProblemsSolved,
+              perfectSetCount: s.perfectSetCount,
+              subjectSolvedCounts: s.subjectSolvedCounts,
+              subjectPerfectCounts: s.subjectPerfectCounts,
+              highScoreStreakByKey: s.highScoreStreakByKey,
+              masteredStageKeys: s.masteredStageKeys,
+              allRounderDates: s.allRounderDates,
+              reviewCorrectCount: s.reviewCorrectCount,
+              currentCorrectCombo: s.currentCorrectCombo,
+              maxCorrectCombo: s.maxCorrectCombo,
+              earlyBirdCount: s.earlyBirdCount,
+              weekendStudyDates: s.weekendStudyDates,
+              totalBossClears: s.totalBossClears,
+              highestStageCleared: s.highestStageCleared,
+              unlockedBadgeIds: s.unlockedBadgeIds,
+              unlockedBadgeDates: s.unlockedBadgeDates,
+              lastAttendanceDate: s.lastAttendanceDate,
+              attendanceStreak: s.attendanceStreak,
+              maxAttendanceStreak: s.maxAttendanceStreak,
+              totalAttendanceDays: s.totalAttendanceDays,
+              parentSettings: s.parentSettings,
+              dailyRecords: s.dailyRecords,
+            },
+          },
+          null,
+          2,
+        );
+      },
+
+      importSaveJson: (rawJson) => {
+        try {
+          const parsed = JSON.parse(rawJson) as { data?: Partial<GameState> };
+          const payload = parsed?.data ?? (parsed as Partial<GameState>);
+          if (!payload || typeof payload.stars !== 'number' || !Array.isArray(payload.pets)) {
+            return false;
+          }
+          const sanitized = sanitizePersistedState(payload);
+          set({ ...createInitialGameState(), ...payload, ...sanitized });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
+      setCurrentPet: (petId) => {
+        const exists = get().pets.some((p) => p.id === petId);
+        if (exists) set({ currentPetId: petId });
+      },
+
+      updateParentSettings: (partial) =>
+        set((state) => ({
+          parentSettings: { ...state.parentSettings, ...partial },
+        })),
+
+      setFixedGrade: (subject, grade) =>
+        set((state) => ({
+          parentSettings: {
+            ...state.parentSettings,
+            fixedGradeBySubject: {
+              ...state.parentSettings.fixedGradeBySubject,
+              [subject]: grade,
+            },
+          },
+        })),
+
+      resetAllData: () => {
+        set(createInitialGameState());
+        get().checkDailyAttendance();
+      },
+
+      getCurrentPet: () => {
+        const { pets, currentPetId } = get();
+        return pets.find((p) => p.id === currentPetId) ?? pets[0] ?? createInitialPet();
+      },
+
+      getTodayRecord: () => {
+        const today = getTodayDateString();
+        return get().dailyRecords[today] ?? createEmptyDailyRecord(today);
+      },
+
+      isCurrentPetAdult: () => get().getCurrentPet().stage === 'adult',
+
+      getPetSpeciesMeta: (speciesId) => getPetSpeciesById(speciesId),
+    }),
+    {
+      name: 'starry-pets-storage-v4',
+      version: 8,
+      migrate: (persistedState) => {
+        const state = persistedState as Partial<GameState> | undefined;
+        if (!state) return createInitialGameState();
+        const sanitized = sanitizePersistedState(state);
+        return {
+          ...createInitialGameState(),
+          ...state,
+          ...sanitized,
+          foodInventory: state.foodInventory ?? { normalSnack: 0, specialMeal: 0 },
+          subjectSolvedCounts: state.subjectSolvedCounts ?? { english: 0, math: 0, korean: 0 },
+          subjectPerfectCounts: state.subjectPerfectCounts ?? { english: 0, math: 0, korean: 0 },
+          allRounderDates: state.allRounderDates ?? [],
+          reviewCorrectCount: state.reviewCorrectCount ?? 0,
+          currentCorrectCombo: state.currentCorrectCombo ?? 0,
+          maxCorrectCombo: state.maxCorrectCombo ?? 0,
+          earlyBirdCount: state.earlyBirdCount ?? 0,
+          weekendStudyDates: state.weekendStudyDates ?? [],
+          totalBossClears: state.totalBossClears ?? 0,
+          highestStageCleared: state.highestStageCleared ?? 0,
+          unlockedBadgeIds: state.unlockedBadgeIds ?? [],
+          unlockedBadgeDates: state.unlockedBadgeDates ?? {},
+          maxAttendanceStreak: state.maxAttendanceStreak ?? state.attendanceStreak ?? 0,
+          totalAttendanceDays: state.totalAttendanceDays ?? (state.lastAttendanceDate ? 1 : 0),
+          badgeToastQueue: [],
+        };
+      },
+      partialize: (state) => ({
+        stars: state.stars,
+        soundEnabled: state.soundEnabled,
+        pets: state.pets,
+        currentPetId: state.currentPetId,
+        selectedAdventurePetId: state.selectedAdventurePetId,
+        currentStage: state.currentStage,
+        activeRoomPetIds: state.activeRoomPetIds,
+        adultPetFigures: state.adultPetFigures,
+        foodInventory: state.foodInventory,
+        petAccessories: state.petAccessories,
+        ownedDecorIds: state.ownedDecorIds,
+        roomPlacement: state.roomPlacement,
+        equipmentInventory: state.equipmentInventory,
+        equippedGear: state.equippedGear,
+        statUpgrades: state.statUpgrades,
+        petSkillLevel: state.petSkillLevel,
+        petSkillLevels: state.petSkillLevels,
+        stageProgress: state.stageProgress,
+        solvedQuestionIds: state.solvedQuestionIds,
+        totalProblemsSolved: state.totalProblemsSolved,
+        perfectSetCount: state.perfectSetCount,
+        subjectSolvedCounts: state.subjectSolvedCounts,
+        subjectPerfectCounts: state.subjectPerfectCounts,
+        highScoreStreakByKey: state.highScoreStreakByKey,
+        masteredStageKeys: state.masteredStageKeys,
+        allRounderDates: state.allRounderDates,
+        reviewCorrectCount: state.reviewCorrectCount,
+        currentCorrectCombo: state.currentCorrectCombo,
+        maxCorrectCombo: state.maxCorrectCombo,
+        earlyBirdCount: state.earlyBirdCount,
+        weekendStudyDates: state.weekendStudyDates,
+        totalBossClears: state.totalBossClears,
+        highestStageCleared: state.highestStageCleared,
+        unlockedBadgeIds: state.unlockedBadgeIds,
+        unlockedBadgeDates: state.unlockedBadgeDates,
+        lastAttendanceDate: state.lastAttendanceDate,
+        attendanceStreak: state.attendanceStreak,
+        maxAttendanceStreak: state.maxAttendanceStreak,
+        totalAttendanceDays: state.totalAttendanceDays,
+        parentSettings: state.parentSettings,
+        dailyRecords: state.dailyRecords,
+      }),
+    },
+  ),
+);

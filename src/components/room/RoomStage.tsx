@@ -1,0 +1,603 @@
+import { useEffect, useRef, useState } from 'react';
+import { Heart, Medal, Move, RotateCcw, X } from 'lucide-react';
+import { ALL_BADGES } from '../../data/badges';
+import { getDecorItemById } from '../../data/decorations';
+import { getPetSpeciesById } from '../../data/pets';
+import { useGameStore } from '../../store/useGameStore';
+import type { OwnedPet, PlacedDecor } from '../../types/game';
+import { playClickSound, playPetBounceSound } from '../../utils/sound';
+import { DecorIllustration } from './DecorIllustration';
+import { PetIllustration } from './PetIllustration';
+
+interface RoomStageProps {
+  isEditMode: boolean;
+  onToggleEditMode: () => void;
+  onOpenShowcase: () => void;
+  onOpenBadges: () => void;
+}
+
+type PetAiBehavior = 'walk' | 'idle' | 'lie' | 'sleep' | 'play';
+
+interface RoamingPetState {
+  petId: string;
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  facingLeft: boolean;
+  behavior: PetAiBehavior;
+  nextDecisionAt: number;
+  speech: string | null;
+  speechUntil: number;
+  bounceUntil: number;
+}
+
+interface FloatingHeart {
+  id: number;
+  x: number;
+  y: number;
+}
+
+type DraggableCategory = 'bed' | 'window' | 'rug' | 'toy' | 'wall';
+
+interface SelectedDecor {
+  category: DraggableCategory;
+  id: string;
+}
+
+const ROOM_SPEECH_LINES = [
+  '오늘 영어 풀었어?',
+  '별 모으러 같이 가자!',
+  '내 방이 너무 포근해~',
+  '같이 놀자! 신난다!',
+  '퀴즈 풀고 간식 먹자!',
+  '여기가 세상에서 제일 좋아!',
+];
+
+/**
+ * V5 Phase 2 내 방 4:3 스테이지
+ * - 펫 55~60% / 가구 70~75% 컴팩트 비율로 넓고 쾌적한 공간감 확보
+ * - 편집 모드 시 포인터 드래그 자유 이동(벽/바닥 클램핑) + 선택 해제/위치초기화
+ * - 다중 펫 자율 행동 AI (walk, idle, lie, sleep+Zzz, play+✨, 말풍선, Y축 원근 정렬)
+ */
+export function RoomStage({
+  isEditMode,
+  onToggleEditMode,
+  onOpenShowcase,
+  onOpenBadges,
+}: RoomStageProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const roomPlacement = useGameStore((s) => s.roomPlacement);
+  const pets = useGameStore((s) => s.pets);
+  const petAccessories = useGameStore((s) => s.petAccessories);
+  const currentPet = useGameStore((s) => s.getCurrentPet());
+  const activeRoomPetIds = useGameStore((s) => s.activeRoomPetIds);
+  const adultPetFigures = useGameStore((s) => s.adultPetFigures);
+  const unlockedBadgeIds = useGameStore((s) => s.unlockedBadgeIds);
+  const movePlacedDecor = useGameStore((s) => s.movePlacedDecor);
+  const resetPlacedDecorPosition = useGameStore((s) => s.resetPlacedDecorPosition);
+  const removePlacedDecor = useGameStore((s) => s.removePlacedDecor);
+
+  const themeItem =
+    getDecorItemById(roomPlacement.theme) ?? getDecorItemById('theme-sunny-room')!;
+
+  const [selectedDecor, setSelectedDecor] = useState<SelectedDecor | null>(null);
+  const [hearts, setHearts] = useState<FloatingHeart[]>([]);
+  const heartIdRef = useRef(0);
+
+  // 드래그 상태
+  const dragRef = useRef<{
+    category: DraggableCategory;
+    id: string;
+    pointerId: number;
+  } | null>(null);
+
+  // 방에 표시할 펫 목록:
+  // 1) 부화 완료되어 방에 켜 둔 activeRoomPetIds (최대 6마리)
+  // 2) 보유 중인 모든 알(egg) 단계 펫(특히 모찌 알 등 새로 입양한 알이 방에 반드시 보이도록!)
+  const hatchedActivePets: OwnedPet[] = pets
+    .filter((p) => p.stage !== 'egg' && activeRoomPetIds.includes(p.id))
+    .slice(0, 6);
+  const eggPets: OwnedPet[] = pets.filter((p) => p.stage === 'egg');
+  const displayPets: OwnedPet[] = [
+    ...hatchedActivePets,
+    ...eggPets.filter((e) => !hatchedActivePets.some((h) => h.id === e.id)),
+  ];
+  if (displayPets.length === 0) {
+    displayPets.push(currentPet);
+  }
+
+  // 멀티 펫 자율 행동 상태 (FSM)
+  const [aiStates, setAiStates] = useState<Record<string, RoamingPetState>>({});
+  const placementRef = useRef(roomPlacement);
+  placementRef.current = roomPlacement;
+
+  useEffect(() => {
+    if (!isEditMode) setSelectedDecor(null);
+  }, [isEditMode]);
+
+  // displayPets 변경 시 초기 위치 부여
+  useEffect(() => {
+    const now = performance.now();
+    setAiStates((prev) => {
+      const next: Record<string, RoamingPetState> = {};
+      displayPets.forEach((pet, idx) => {
+        if (prev[pet.id]) {
+          next[pet.id] = prev[pet.id];
+        } else {
+          const startX =
+            pet.stage === 'egg'
+              ? Math.min(82, 46 + (idx % 3) * 14)
+              : displayPets.length === 1
+                ? 50
+                : 24 + ((idx * 17) % 54);
+          const startY =
+            pet.stage === 'egg' ? 76 : 64 + ((idx * 9) % 20);
+          next[pet.id] = {
+            petId: pet.id,
+            x: startX,
+            y: startY,
+            tx: startX,
+            ty: startY,
+            facingLeft: false,
+            behavior: 'idle',
+            nextDecisionAt: now + 1800 + idx * 700,
+            speech: null,
+            speechUntil: 0,
+            bounceUntil: 0,
+          };
+        }
+      });
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayPets.map((p) => `${p.id}:${p.stage}`).join(',')]);
+
+  // 펫 자율 AI 루프 (20fps 부드러운 이동 및 3~7초 행동 상태 전환)
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const now = performance.now();
+      const rp = placementRef.current;
+
+      setAiStates((prev) => {
+        const next: Record<string, RoamingPetState> = {};
+        const entries = Object.values(prev);
+
+        for (const st of entries) {
+          const pet = displayPets.find((p) => p.id === st.petId);
+          if (!pet) continue;
+
+          // 알 단계는 제자리 대기
+          if (pet.stage === 'egg') {
+            next[st.petId] = {
+              ...st,
+              speech: st.speechUntil > now ? st.speech : null,
+            };
+            continue;
+          }
+
+          let { x, y, tx, ty, facingLeft, behavior, nextDecisionAt, speech, speechUntil } = st;
+          if (speechUntil <= now) speech = null;
+
+          // 목표 지점으로 부드럽게 이동
+          const dx = tx - x;
+          const dy = ty - y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.8) {
+            const step = behavior === 'walk' ? 0.65 : 0.5;
+            x += (dx / dist) * Math.min(step, dist);
+            y += (dy / dist) * Math.min(step, dist);
+            if (Math.abs(dx) > 0.2) facingLeft = dx < 0;
+          }
+
+          // 3~7초마다 독립적으로 다음 행동 결정
+          if (now >= nextDecisionAt) {
+            const roll = Math.random();
+            const dur = 3200 + Math.random() * 3800;
+            nextDecisionAt = now + dur;
+
+            if (roll < 0.38) {
+              behavior = 'walk';
+              tx = 14 + Math.random() * 72;
+              ty = 58 + Math.random() * 28;
+            } else if (roll < 0.56) {
+              behavior = 'idle';
+              tx = x;
+              ty = y;
+            } else if (roll < 0.7) {
+              behavior = 'lie';
+              tx = x;
+              ty = y;
+            } else if (roll < 0.85) {
+              behavior = 'sleep';
+              const sleepTarget = rp.bed ?? rp.rug;
+              if (sleepTarget) {
+                tx = Math.max(14, Math.min(86, sleepTarget.x + (Math.random() - 0.5) * 6));
+                ty = Math.max(58, Math.min(86, sleepTarget.y + 2));
+              }
+            } else {
+              behavior = 'play';
+              if (rp.toys.length > 0) {
+                const toy = rp.toys[Math.floor(Math.random() * rp.toys.length)];
+                tx = Math.max(14, Math.min(86, toy.x + (Math.random() - 0.5) * 8));
+                ty = Math.max(58, Math.min(86, toy.y + 3));
+              }
+            }
+
+            // 가끔 귀여운 말풍선 (22% 확률)
+            if (!speech && Math.random() < 0.22) {
+              const meta = getPetSpeciesById(pet.speciesId);
+              const nearOther = entries.some(
+                (other) => other.petId !== st.petId && Math.hypot(other.x - x, other.y - y) < 18,
+              );
+              if (nearOther) {
+                speech = '안녕! 같이 놀자~!';
+              } else if (behavior === 'sleep' && rp.bed) {
+                speech = '침대가 너무 폭신해~';
+              } else if (behavior === 'play' && rp.toys.length > 0) {
+                speech = '장난감 최고야! 🎵';
+              } else {
+                const pool = [...ROOM_SPEECH_LINES, ...meta.speechLines];
+                speech = pool[Math.floor(Math.random() * pool.length)];
+              }
+              speechUntil = now + 2600;
+            }
+          }
+
+          next[st.petId] = {
+            ...st,
+            x,
+            y,
+            tx,
+            ty,
+            facingLeft,
+            behavior,
+            nextDecisionAt,
+            speech,
+            speechUntil,
+          };
+        }
+        return next;
+      });
+    }, 50);
+
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayPets.map((p) => p.id).join(',')]);
+
+  const handlePetTouch = (pet: OwnedPet) => {
+    if (isEditMode) return;
+    playPetBounceSound();
+    const now = performance.now();
+    const meta = getPetSpeciesById(pet.speciesId);
+    const lines =
+      pet.stage === 'egg'
+        ? ['똑똑! 곧 부화할 것 같아!', '퀴즈 풀면 쑥쑥 자라요!']
+        : meta.speechLines;
+    const pickedLine = lines[Math.floor(Math.random() * lines.length)];
+
+    const cur = aiStates[pet.id];
+    const hx = cur?.x ?? 50;
+    const hy = cur?.y ?? 72;
+    const hid = ++heartIdRef.current;
+    setHearts((prev) => [...prev.slice(-5), { id: hid, x: hx, y: hy - 12 }]);
+    window.setTimeout(() => {
+      setHearts((prev) => prev.filter((h) => h.id !== hid));
+    }, 950);
+
+    setAiStates((prev) => {
+      const target = prev[pet.id];
+      if (!target) return prev;
+      return {
+        ...prev,
+        [pet.id]: {
+          ...target,
+          speech: pickedLine,
+          speechUntil: now + 2500,
+          bounceUntil: now + 540,
+        },
+      };
+    });
+  };
+
+  // 포인터 드래그 핸들러 (모바일 터치 스크롤 충돌 방지)
+  const startDecorDrag = (
+    e: React.PointerEvent,
+    category: DraggableCategory,
+    id: string,
+  ) => {
+    if (!isEditMode) return;
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setSelectedDecor({ category, id });
+    dragRef.current = { category, id, pointerId: e.pointerId };
+  };
+
+  const handleContainerPointerMove = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const pctX = ((e.clientX - rect.left) / rect.width) * 100;
+    const pctY = ((e.clientY - rect.top) / rect.height) * 100;
+    movePlacedDecor(drag.category, drag.id, pctX, pctY);
+  };
+
+  const endDecorDrag = (e: React.PointerEvent) => {
+    if (dragRef.current?.pointerId === e.pointerId) {
+      dragRef.current = null;
+    }
+  };
+
+  /** 드래그 가능한 가구 아이템 공통 렌더러 */
+  const renderPlacedItem = (
+    placed: PlacedDecor,
+    category: DraggableCategory,
+    zIndex: number,
+  ) => {
+    const item = getDecorItemById(placed.id);
+    if (!item) return null;
+    const isSelected =
+      isEditMode &&
+      selectedDecor?.category === category &&
+      selectedDecor?.id === placed.id;
+
+    return (
+      <div
+        key={`${category}-${placed.id}`}
+        onPointerDown={(e) => startDecorDrag(e, category, placed.id)}
+        className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+          isEditMode ? 'cursor-grab active:cursor-grabbing touch-none' : 'pointer-events-none'
+        } ${
+          isSelected
+            ? 'ring-2 ring-dashed ring-[#3D2314] bg-[#FFCF33]/20 rounded-xl'
+            : ''
+        }`}
+        style={{
+          left: `${placed.x}%`,
+          top: `${placed.y}%`,
+          width: `${item.width}%`,
+          height: `${item.height}%`,
+          zIndex: isSelected ? 140 : zIndex,
+        }}
+      >
+        <DecorIllustration item={item} className="w-full h-full" />
+
+        {isSelected && (
+          <>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                playClickSound();
+                resetPlacedDecorPosition(category, placed.id);
+              }}
+              aria-label="기본 위치로 초기화"
+              className="absolute -top-3 -left-3 w-6 h-6 rounded-full bg-[#4CC9F0] border-2 border-[#3D2314] flex items-center justify-center text-[#3D2314] z-50 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3 stroke-[3]" />
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                playClickSound();
+                removePlacedDecor(category, placed.id);
+                setSelectedDecor(null);
+              }}
+              aria-label="가구 제거"
+              className="absolute -top-3 -right-3 w-6 h-6 rounded-full bg-[#FF6B9D] border-2 border-[#3D2314] flex items-center justify-center text-white z-50 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5 stroke-[3]" />
+            </button>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const nowTs = performance.now();
+
+  return (
+    <div className="cartoon-card overflow-hidden bg-[#FFFDF7] shrink-0">
+      <div
+        ref={containerRef}
+        onPointerMove={handleContainerPointerMove}
+        onPointerUp={endDecorDrag}
+        onPointerCancel={endDecorDrag}
+        onClick={() => {
+          if (isEditMode) setSelectedDecor(null);
+        }}
+        className="relative w-full aspect-[4/3] overflow-hidden select-none"
+      >
+        {/* Layer 1: 방 테마 배경 */}
+        <div className="absolute inset-0 z-0">
+          <DecorIllustration item={themeItem} className="w-full h-full" />
+        </div>
+
+        {/* 편집 모드 안내 띠 */}
+        {isEditMode && (
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[150] pointer-events-none">
+            <span className="cartoon-badge bg-[#FFCF33] px-3 py-0.5 text-[10px] font-extrabold text-[#3D2314] whitespace-nowrap">
+              가구를 드래그해서 자유롭게 옮겨보세요!
+            </span>
+          </div>
+        )}
+
+        {/* 상단 좌측: 배치 편집 토글 버튼 */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            playClickSound();
+            onToggleEditMode();
+          }}
+          className={`absolute top-[4.5%] left-[3%] z-[150] cartoon-btn px-2.5 py-1 flex items-center gap-1 text-[11px] font-extrabold ${
+            isEditMode
+              ? 'bg-[#FFCF33] text-[#3D2314]'
+              : 'bg-[#FFFDF7]/95 text-[#3D2314]'
+          }`}
+        >
+          <Move className="w-3.5 h-3.5 stroke-[2.6]" />
+          <span>{isEditMode ? '배치 완료' : '배치 편집'}</span>
+        </button>
+
+        {/* 상단 우측: 뱃지 도감 + 명예 진열장 버튼 */}
+        <div className="absolute top-[4.5%] right-[3%] z-[150] flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              playClickSound();
+              onOpenBadges();
+            }}
+            aria-label="뱃지 도감 열기"
+            className="cartoon-btn bg-[#FF6B9D] px-2 py-1 flex items-center gap-1 text-[#FFFDF7]"
+          >
+            <Medal className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span className="font-num text-[10px] font-extrabold leading-none">
+              {unlockedBadgeIds.length}/{ALL_BADGES.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              playClickSound();
+              onOpenShowcase();
+            }}
+            aria-label="명예 진열장 열기"
+            className="cartoon-btn bg-[#FFCF33] px-2 py-1 flex items-center gap-1 text-[#3D2314]"
+          >
+            <img
+              src="/assets/furniture/shelf_trophy.png"
+              alt="진열장"
+              className="w-4 h-4 object-contain"
+            />
+            <span className="text-[10px] font-extrabold leading-none">
+              진열장 {adultPetFigures.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Layer 2: 러그 (항상 바닥 가장 아래 고정 z=8) */}
+        {roomPlacement.rug && renderPlacedItem(roomPlacement.rug, 'rug', 8)}
+
+        {/* Layer 3: 벽면 가구 (창문 + 벽장식 다중 배치 z=12) */}
+        {roomPlacement.window && renderPlacedItem(roomPlacement.window, 'window', 12)}
+        {roomPlacement.wallDecos.map((w) => renderPlacedItem(w, 'wall', 13))}
+
+        {/* Layer 4: 바닥 가구 (침대 + 장난감 다중 배치, Y좌표 기반 동적 원근 z-index) */}
+        {roomPlacement.bed &&
+          renderPlacedItem(
+            roomPlacement.bed,
+            'bed',
+            Math.round(20 + roomPlacement.bed.y),
+          )}
+        {roomPlacement.toys.map((t) =>
+          renderPlacedItem(t, 'toy', Math.round(20 + t.y)),
+        )}
+
+        {/* Layer 5: 다중 펫 자율 AI 배회 (기존 대비 55~60% 컴팩트 크기 + Y축 동적 z-index) */}
+        {displayPets.map((pet) => {
+          const st = aiStates[pet.id];
+          const px = st?.x ?? 50;
+          const py = st?.y ?? 74;
+          const behavior = st?.behavior ?? 'idle';
+          const isBouncing = (st?.bounceUntil ?? 0) > nowTs;
+          const isMoving = st ? Math.hypot(st.tx - st.x, st.ty - st.y) > 1.2 : false;
+
+          const bodyTransform =
+            behavior === 'lie'
+              ? 'rotate(-10deg) translateY(6%)'
+              : behavior === 'sleep'
+                ? 'scale(0.95, 0.9) translateY(5%)'
+                : behavior === 'play'
+                  ? 'translateY(-6%)'
+                  : '';
+
+          return (
+            <div
+              key={pet.id}
+              className="absolute -translate-x-1/2 -translate-y-full transition-[left,top] duration-75"
+              style={{
+                left: `${px}%`,
+                top: `${py + 8}%`,
+                width: '22%',
+                height: '29%',
+                zIndex: Math.round(20 + py),
+                pointerEvents: isEditMode ? 'none' : 'auto',
+              }}
+            >
+              {/* 말풍선 */}
+              {st?.speech && (
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap z-40 animate-pop-in pointer-events-none">
+                  <div className="bg-[#FFFDF7] border-2 border-[#3D2314] rounded-2xl px-2 py-0.5 text-[10px] font-extrabold text-[#3D2314] shadow-[0_2px_0_#3D2314]">
+                    {st.speech}
+                  </div>
+                </div>
+              )}
+
+              {/* 자기 상태 'Zzz' */}
+              {behavior === 'sleep' && !isMoving && (
+                <div className="absolute -top-5 right-0 text-[11px] font-extrabold text-[#6D28D9] animate-bounce pointer-events-none z-30">
+                  Zzz
+                </div>
+              )}
+
+              {/* 장난치기 상태 음표/반짝이 */}
+              {behavior === 'play' && !isMoving && (
+                <div className="absolute -top-5 left-1 text-xs animate-bounce pointer-events-none z-30">
+                  🎵✨
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handlePetTouch(pet)}
+                aria-label={`${pet.nickname} 쓰다듬기`}
+                className={`w-full h-full cursor-pointer focus:outline-none transition-transform ${
+                  pet.stage === 'egg'
+                    ? 'animate-egg-wobble'
+                    : isBouncing
+                      ? 'animate-bounce'
+                      : isMoving
+                        ? 'animate-bounce'
+                        : ''
+                }`}
+              >
+                {/* 펫 이미지와 착용 액세서리만 좌우 반전 (말풍선·Zzz는 상위 래퍼에 있어 반전되지 않음) */}
+                <div
+                  className="w-full h-full transition-transform duration-300"
+                  style={{
+                    transform: `${st?.facingLeft ? 'scaleX(-1)' : ''} ${bodyTransform}`,
+                  }}
+                >
+                  <PetIllustration
+                    speciesId={pet.speciesId}
+                    stage={pet.stage}
+                    equippedAccessoryId={petAccessories[pet.id] ?? pet.equippedAccessoryId}
+                  />
+                </div>
+              </button>
+            </div>
+          );
+        })}
+
+        {/* 터치 하트 파티클 */}
+        {hearts.map((h) => (
+          <div
+            key={h.id}
+            className="absolute pointer-events-none z-[160] animate-float-heart"
+            style={{ left: `${h.x}%`, top: `${h.y}%` }}
+          >
+            <Heart className="w-5 h-5 fill-[#FF6B9D] text-[#3D2314] stroke-[2.5]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

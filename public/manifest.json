@@ -1,0 +1,24 @@
+{
+  "name": "Starry Pets",
+  "short_name": "Starry Pets",
+  "description": "학습과 펫 육성, 방 꾸미기, 탑뷰 액션 모험을 함께 즐기는 2D 카툰 교육 게임",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF9EC",
+  "theme_color": "#FFD15C",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

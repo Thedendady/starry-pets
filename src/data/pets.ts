@@ -1,0 +1,241 @@
+import type { PetGrowthStage, PetSpeciesId, PetSpeciesMeta } from '../types/game';
+
+/** V5 4단계 성장 필요 경험치 기준 (밥 한 번에 진화 불가, 꾸준한 학습·육성 설계) */
+export const PET_GROWTH_THRESHOLDS: Record<PetGrowthStage, number> = {
+  egg: 0,
+  baby: 150,
+  child: 600,
+  adult: 1800,
+};
+
+/** 성체 이후 최대 무한 레벨 */
+export const MAX_PET_LEVEL = 9999;
+
+/** 성체 달성 시 기본 모험 전투 능력치 보너스 (+35%) */
+export const ADULT_COMBAT_STAT_BONUS = 0.35;
+
+/** 성체 이후 레벨업 필요 경험치 지수 곡선 (초반엔 빠르게, 후반엔 가파르게 상승) */
+export function getNextPetLevelExp(level: number): number {
+  const safeLv = Math.max(1, Math.min(MAX_PET_LEVEL, level));
+  return Math.floor(120 * Math.pow(safeLv, 1.35) + 40 * safeLv);
+}
+
+/** 성체 레벨 비례 추가 전투력 보너스 (0 ~ 2.00, 즉 0% ~ +200%) */
+export function getPetLevelCombatBonus(level: number): number {
+  if (level <= 1) return 0;
+  const extra = Math.min(200, (level - 1) * 1.2 + Math.sqrt(level - 1) * 2.2);
+  return Math.round(extra) / 100;
+}
+
+/**
+ * V5 펫 6종 마스터 데이터 배열 (초기 4종 + 신규 2종 모찌·구름이)
+ */
+export const PET_SPECIES_LIST: PetSpeciesMeta[] = [
+  {
+    id: 'corgi',
+    name: '웰시코기',
+    speciesLabel: '강아지',
+    defaultNickname: '코기',
+    skillName: '물어오기',
+    skillDescription: '빠르게 달려가 주변 적에게 강력한 박치기 공격을 합니다.',
+    awakenedSkillName: '황금빛 물어오기',
+    awakenedSkillDescription:
+      '성체 각성: 황금 오라를 두르고 더 넓은 범위로 초고속 돌진 공격을 합니다. (전투 능력치 +35%)',
+    adultAuraColor: '#FFCE31',
+    assetBase: '/assets/pets/corgi',
+    themeColor: '#FF924C',
+    accentColor: '#FFF3D6',
+    eggPatternColor: '#FF924C',
+    speechLines: [
+      '멍멍! 오늘도 별 모으러 가자!',
+      '쓰다듬어 줘서 기분 최고야!',
+      '간식 냄새가 나는 것 같아!',
+      '내 방이 점점 더 예뻐지고 있어!',
+    ],
+  },
+  {
+    id: 'cat',
+    name: '치즈 고양이',
+    speciesLabel: '고양이',
+    defaultNickname: '치즈냥',
+    skillName: '사뿐사뿐',
+    skillDescription: '민첩하게 3연속 할퀴기 발톱 파동을 날립니다.',
+    awakenedSkillName: '별빛 사뿐사뿐',
+    awakenedSkillDescription:
+      '성체 각성: 별빛 발톱이 5방향으로 퍼지며 적을 관통합니다. (전투 능력치 +35%)',
+    adultAuraColor: '#FF6B9D',
+    assetBase: '/assets/pets/cat',
+    themeColor: '#FFB703',
+    accentColor: '#FFE599',
+    eggPatternColor: '#FF6B9D',
+    speechLines: [
+      '야옹~ 폭신한 침대가 좋아!',
+      '그르릉... 기분이 날아갈 것 같아!',
+      '별을 모아서 예쁜 리본 달아줘!',
+      '사뿐사뿐 모험 떠날 준비 완료!',
+    ],
+  },
+  {
+    id: 'tyranno',
+    name: '티라노사우루스',
+    speciesLabel: '공룡',
+    defaultNickname: '티라노',
+    skillName: '꼬마 불꽃',
+    skillDescription: '전방에 뜨거운 불꽃 구슬을 뿜어 범위 피해를 줍니다.',
+    awakenedSkillName: '유성 꼬마 불꽃',
+    awakenedSkillDescription:
+      '성체 각성: 거대한 유성 불꽃을 발사해 넓은 범위를 태웁니다. (전투 능력치 +35%)',
+    adultAuraColor: '#FF595E',
+    assetBase: '/assets/pets/tyrano',
+    themeColor: '#4ADE80',
+    accentColor: '#BBF7D0',
+    eggPatternColor: '#22C55E',
+    speechLines: [
+      '크앙! 나는 멋쟁이 꼬마 공룡이야!',
+      '특제 영양식 먹으면 쑥쑥 클래!',
+      '불꽃 연습 중이야, 후~!',
+      '우리 방이 세상에서 제일 멋져!',
+    ],
+  },
+  {
+    id: 'triceratops',
+    name: '트리케라톱스',
+    speciesLabel: '공룡',
+    defaultNickname: '트리케라',
+    skillName: '단단한 방패',
+    skillDescription: '일시적으로 무적 방패를 생성하고 주변 적을 밀어냅니다.',
+    awakenedSkillName: '별빛 단단한 방패',
+    awakenedSkillDescription:
+      '성체 각성: 무적 방패가 지속되며 충격파로 주변 적에게 큰 피해를 줍니다. (전투 능력치 +35%)',
+    adultAuraColor: '#4CC9F0',
+    assetBase: '/assets/pets/tricera',
+    themeColor: '#4CC9F0',
+    accentColor: '#CAF0F8',
+    eggPatternColor: '#0096C7',
+    speechLines: [
+      '쿵쿵! 내가 튼튼하게 지켜줄게!',
+      '세 개의 뿔이 반짝반짝해!',
+      '쓰다듬어 주니까 힘이 솟아나!',
+      '공부하고 오면 같이 놀자!',
+    ],
+  },
+  {
+    id: 'mochi',
+    name: '모찌',
+    speciesLabel: '별빛 찹쌀떡',
+    defaultNickname: '모찌',
+    skillName: '별빛 찹쌀떡 폭발',
+    skillDescription: '주변 적을 팡! 밀어내는 광역 폭발과 함께 체력을 회복합니다.',
+    awakenedSkillName: '각성 별빛 찹쌀떡 폭발',
+    awakenedSkillDescription:
+      '성체 각성: 더 넓은 찹쌀떡 충격파로 적을 크게 밀어내고 체력을 대폭 회복합니다. (전투 능력치 +35%)',
+    adultAuraColor: '#F472B6',
+    assetBase: '/assets/pets/mochi',
+    themeColor: '#F9A8D4',
+    accentColor: '#FCE7F3',
+    eggPatternColor: '#EC4899',
+    speechLines: [
+      '말랑말랑~ 오늘도 공부 화이팅!',
+      '별빛 찹쌀떡처럼 쫀득하게 풀어보자!',
+      '쓰다듬으면 기분이 폭신폭신해져!',
+      '모험에서 내가 체력을 지켜줄게!',
+    ],
+  },
+  {
+    id: 'cloudy',
+    name: '구름이',
+    speciesLabel: '하늘 구름',
+    defaultNickname: '구름이',
+    skillName: '뭉게구름 돌풍',
+    skillDescription: '이동 속도가 대폭 빨라지며 적을 추적하는 유도 깃털탄을 발사합니다.',
+    awakenedSkillName: '각성 뭉게구름 돌풍',
+    awakenedSkillDescription:
+      '성체 각성: 초고속 바람을 타고 6발의 별빛 유도 깃털탄을 쏟아붓습니다. (전투 능력치 +35%)',
+    adultAuraColor: '#38BDF8',
+    assetBase: '/assets/pets/cloudy',
+    themeColor: '#7DD3FC',
+    accentColor: '#E0F2FE',
+    eggPatternColor: '#0284C7',
+    speechLines: [
+      '둥실둥실~ 하늘처럼 기분이 맑아!',
+      '바람을 타고 퀴즈도 척척 맞혀보자!',
+      '구름 침대 위에서 쉬는 게 최고야!',
+      '유도 깃털탄으로 보스를 혼내주자!',
+    ],
+  },
+  {
+    id: 'spino',
+    name: '스피노사우루스',
+    speciesLabel: '물결 공룡',
+    defaultNickname: '스피노',
+    skillName: '해일 쓰나미',
+    skillDescription:
+      '전방 넓은 범위에 거대한 청록 해일 파도를 일으키고 3초간 소용돌이 물장판을 생성합니다.',
+    awakenedSkillName: '메가 해일 쓰나미',
+    awakenedSkillDescription:
+      '성체 각성: 초대형 해일 파도와 강화 소용돌이로 적을 쓸어버립니다. (전투 능력치 +35%)',
+    adultAuraColor: '#06B6D4',
+    assetBase: '/assets/pets/spino',
+    themeColor: '#06B6D4',
+    accentColor: '#FB7185',
+    eggPatternColor: '#0891B2',
+    speechLines: [
+      '내 등지느러미 멋지지?',
+      '물놀이 가고 싶어!',
+      '파도처럼 빠르게 모험하자!',
+      '오늘 퀴즈도 멋지게 풀자!',
+    ],
+  },
+];
+
+/** ID 기준 빠른 조회 맵 */
+export const PET_SPECIES_MAP: Record<string, PetSpeciesMeta> = Object.fromEntries(
+  PET_SPECIES_LIST.map((pet) => [pet.id, pet]),
+);
+
+/** 펫 종 ID로 마스터 정보 조회 */
+export function getPetSpeciesById(speciesId: PetSpeciesId): PetSpeciesMeta {
+  return PET_SPECIES_MAP[speciesId] ?? PET_SPECIES_LIST[0];
+}
+
+/** 실제 2D 카툰 PNG 파일 베이스명 매핑 */
+const PET_PNG_BASE: Record<string, string> = {
+  corgi: 'corgi',
+  cat: 'cat',
+  tyranno: 'tyrano',
+  triceratops: 'tricera',
+  mochi: 'mochi',
+  cloudy: 'cloudy',
+  spino: 'spino',
+};
+
+/** 모든 7종 펫이 전용 _egg.png / _adult.png 변형 보유 */
+const HAS_STAGE_VARIANTS = new Set<string>([
+  'corgi',
+  'cat',
+  'tyranno',
+  'triceratops',
+  'mochi',
+  'cloudy',
+  'spino',
+]);
+
+export function hasDedicatedAdultPng(speciesId: PetSpeciesId): boolean {
+  return HAS_STAGE_VARIANTS.has(speciesId);
+}
+
+/**
+ * 펫 성장 단계별 실제 PNG 이미지 경로 반환 (6종 모두 100% PNG)
+ * - egg -> /assets/pets/{base}_egg.png
+ * - baby / child -> /assets/pets/{base}.png
+ * - adult -> /assets/pets/{base}_adult.png
+ */
+export function getPetImageUrl(
+  speciesId: PetSpeciesId,
+  stage: PetGrowthStage = 'child',
+): string {
+  const base = PET_PNG_BASE[speciesId] ?? speciesId;
+  if (stage === 'egg') return `/assets/pets/${base}_egg.png`;
+  if (stage === 'adult') return `/assets/pets/${base}_adult.png`;
+  return `/assets/pets/${base}.png`;
+}
