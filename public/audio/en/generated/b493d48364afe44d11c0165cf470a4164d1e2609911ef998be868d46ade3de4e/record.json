@@ -1,0 +1,10 @@
+{
+  "text": "banana",
+  "file": "generated/b493d48364afe44d11c0165cf470a4164d1e2609911ef998be868d46ade3de4e/voice.mp3",
+  "sha256": "853121fbb0edf58ff3993559ba3a9f5874df08e0694049917fbd7c60923bbba7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:39.239Z",
+  "status": "approved"
+}

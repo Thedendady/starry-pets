@@ -1,0 +1,10 @@
+{
+  "text": "C, Cat",
+  "file": "generated/4fc43b838b76cf2ff24a45581acd69d98d7e0c2d2ca76449bfaf7e2c03fd150d/voice.mp3",
+  "sha256": "9311c595815fd8b43540cc23f5dd6136c62db44cca68e3353205007d5b955a99",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:29.851Z",
+  "status": "approved"
+}

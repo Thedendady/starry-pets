@@ -1,0 +1,10 @@
+{
+  "text": "He can swim very well",
+  "file": "generated/1fcb1e51466f62b0c77da545ef6b78a7af8050eecbb938fbf0b1499cdd2ca22d/voice.mp3",
+  "sha256": "73b153530879210925f39e8485a6464bc0d78337c6568e2afa89daea2d9d5811",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:21.328Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "drink, drank",
+  "file": "generated/5977d70f0148117237553b868ea4f81ee2037affdff470500bdc7c338edb78ac/voice.mp3",
+  "sha256": "36ecac62f2d343453ccc8e0424d54124aa355f9de693fe366af300a6e0e7ef32",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:19.353Z",
+  "status": "approved"
+}

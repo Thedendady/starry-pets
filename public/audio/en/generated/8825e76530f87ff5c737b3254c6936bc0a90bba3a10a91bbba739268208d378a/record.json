@@ -1,0 +1,10 @@
+{
+  "text": "milk",
+  "file": "generated/8825e76530f87ff5c737b3254c6936bc0a90bba3a10a91bbba739268208d378a/voice.mp3",
+  "sha256": "a45a17e3dc680b046f254326eac4cf79459f3180ef82ffb08cc4775c5c198801",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:41.813Z",
+  "status": "approved"
+}

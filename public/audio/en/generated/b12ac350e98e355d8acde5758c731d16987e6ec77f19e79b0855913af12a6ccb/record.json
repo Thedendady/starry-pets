@@ -1,0 +1,10 @@
+{
+  "text": "The kitten is sleeping.",
+  "file": "generated/b12ac350e98e355d8acde5758c731d16987e6ec77f19e79b0855913af12a6ccb/voice.mp3",
+  "sha256": "3d4ee51b59c727f364ba94995033abb7d8fc1346434976ddff2727fdcd013d86",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:02.104Z",
+  "status": "approved"
+}

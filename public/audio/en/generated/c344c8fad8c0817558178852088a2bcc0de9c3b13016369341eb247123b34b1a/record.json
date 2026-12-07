@@ -1,0 +1,10 @@
+{
+  "text": "Who is your favorite singer?",
+  "file": "generated/c344c8fad8c0817558178852088a2bcc0de9c3b13016369341eb247123b34b1a/voice.mp3",
+  "sha256": "f82d8923fc42fdc4842367143fedfd81ea323cee6ecfb43a8dd410273cacc3ea",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:09.634Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "See you later!",
+  "file": "generated/5abc58c6b356ba3b61301e6350157f6687145c170ac067004e1341bcc46be82c/voice.mp3",
+  "sha256": "b709e1c614351dc99f2338a661726101bd0a525940ed0d91c86d1cf11a1dc56c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:47.877Z",
+  "status": "approved"
+}

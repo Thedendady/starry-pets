@@ -1,0 +1,10 @@
+{
+  "text": "How long does it take",
+  "file": "generated/f82dca900eddac3209208096c22066ed98a89acc00f304d76f8dfadaaf729241/voice.mp3",
+  "sha256": "c070281dd3bc32be83885de1e4bcd90aa107e191cc88fe7e6c6ecebf43fbbdc9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:33.875Z",
+  "status": "approved"
+}

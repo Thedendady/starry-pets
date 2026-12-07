@@ -1,0 +1,10 @@
+{
+  "text": "I will watch a movie tomorrow.",
+  "file": "generated/af2ee5a804360a3fea781bcbc4909bc6e27f428f16e8250906b2a3593b370cc9/voice.mp3",
+  "sha256": "dddd4f42984a4823940c5216742d27304e0fa430b10b7b4173e6d433bcb42f84",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:10.155Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "I read books at the library.",
+  "file": "generated/4a47de18e4ac18fb3e01b84b8f10c65630b7c2095f67da50e88f34985eb80fb1/voice.mp3",
+  "sha256": "2f9ba97b5c34f1be45872d69f11c5f9bea2ae30c18c3163bbd572e371a53e343",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:54.904Z",
+  "status": "approved"
+}

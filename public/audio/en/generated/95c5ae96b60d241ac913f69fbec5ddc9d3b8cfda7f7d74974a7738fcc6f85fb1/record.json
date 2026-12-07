@@ -1,0 +1,10 @@
+{
+  "text": "I, Igloo",
+  "file": "generated/95c5ae96b60d241ac913f69fbec5ddc9d3b8cfda7f7d74974a7738fcc6f85fb1/voice.mp3",
+  "sha256": "4ddaf3309fa7d873a37d5739c30af58be220fe2db001d295c9fb56bc3084bd63",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:31.609Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "bird",
+  "file": "generated/7a5179eecc0fe18760ba615f92603372ae3fe302860098a019e15927551fee3b/voice.mp3",
+  "sha256": "8645ce1981e6aaf98cbdf3db33fb42870ce40ea4d6f452f28f7eb5ea7f2223a1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:39.777Z",
+  "status": "approved"
+}

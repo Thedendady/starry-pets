@@ -1,0 +1,10 @@
+{
+  "text": "Look at the pretty flower.",
+  "file": "generated/e87737105f26a53267fa6d8674c9c035e4d99d2361ec576bb9c051546a2a3392/voice.mp3",
+  "sha256": "a5f3ee2e6e0cfbc9e8ea20a7d6d7c19513dcf39fc122bda82cf98bf56077e97c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:03.381Z",
+  "status": "approved"
+}

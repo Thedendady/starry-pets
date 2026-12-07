@@ -1,0 +1,10 @@
+{
+  "text": "She has a cute puppy.",
+  "file": "generated/df6c1b0ccb1c49c0f66ae90bfd1330a819a63b875c1d52de05f240922fda0981/voice.mp3",
+  "sha256": "d5350ae4598a3bc601d7fae805c0c9c702e4783be49171081ee462edf6e35f09",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:02.084Z",
+  "status": "approved"
+}

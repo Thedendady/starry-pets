@@ -1,0 +1,10 @@
+{
+  "text": "Wash your hands.",
+  "file": "generated/d67816d5d68b894a9335f661bc0fcde3b6eb0b3e686b437bf4dc514bff974195/voice.mp3",
+  "sha256": "d43f88d2401db1f37afc38dd61dd8d7b1265fcf3d2038358dffbd1e726bf2950",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:53.725Z",
+  "status": "approved"
+}

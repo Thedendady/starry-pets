@@ -1,0 +1,10 @@
+{
+  "text": "pilot",
+  "file": "generated/07ae38b93d8054d84aac37039c71ad114a8685a3857084d568f260ce69f0737f/voice.mp3",
+  "sha256": "68b1678e64e12faa383c7dbb3827482599432e67bd25c5c92425f802c445c7d2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.551Z",
+  "status": "approved"
+}

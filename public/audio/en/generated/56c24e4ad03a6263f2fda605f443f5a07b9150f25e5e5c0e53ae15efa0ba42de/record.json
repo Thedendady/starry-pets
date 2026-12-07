@@ -1,0 +1,10 @@
+{
+  "text": "kind, kinder",
+  "file": "generated/56c24e4ad03a6263f2fda605f443f5a07b9150f25e5e5c0e53ae15efa0ba42de/voice.mp3",
+  "sha256": "72454588349664e4823e9cd62244143c3f41a7b95d9e6395c5b7c89ec796adc0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:33.262Z",
+  "status": "approved"
+}

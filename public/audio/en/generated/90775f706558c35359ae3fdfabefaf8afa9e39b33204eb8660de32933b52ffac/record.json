@@ -1,0 +1,10 @@
+{
+  "text": "My brother likes music every day.",
+  "file": "generated/90775f706558c35359ae3fdfabefaf8afa9e39b33204eb8660de32933b52ffac/voice.mp3",
+  "sha256": "03493f56dd53ad8fcafafaba8493f19b77da074520189b9070d14bed7b5171d6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:14.716Z",
+  "status": "approved"
+}

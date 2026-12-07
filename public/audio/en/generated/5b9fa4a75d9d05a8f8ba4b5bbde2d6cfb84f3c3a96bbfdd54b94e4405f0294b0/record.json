@@ -1,0 +1,10 @@
+{
+  "text": "It is hot in summer.",
+  "file": "generated/5b9fa4a75d9d05a8f8ba4b5bbde2d6cfb84f3c3a96bbfdd54b94e4405f0294b0/voice.mp3",
+  "sha256": "0bad88e6393444e10957e4aa2ff691def339d4d49bc1bf19d33ca299c0b20e4e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.932Z",
+  "status": "approved"
+}

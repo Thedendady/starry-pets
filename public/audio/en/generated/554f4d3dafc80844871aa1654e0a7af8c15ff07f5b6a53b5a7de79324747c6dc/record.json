@@ -1,0 +1,10 @@
+{
+  "text": "jacket",
+  "file": "generated/554f4d3dafc80844871aa1654e0a7af8c15ff07f5b6a53b5a7de79324747c6dc/voice.mp3",
+  "sha256": "e267b51e1e1067f68f4006267f678366ac4bf66e01e08f67687995d3217660ad",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:08.394Z",
+  "status": "approved"
+}

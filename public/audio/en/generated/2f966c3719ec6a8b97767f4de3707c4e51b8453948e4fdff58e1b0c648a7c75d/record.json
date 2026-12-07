@@ -1,0 +1,10 @@
+{
+  "text": "I ate sweet cake yesterday",
+  "file": "generated/2f966c3719ec6a8b97767f4de3707c4e51b8453948e4fdff58e1b0c648a7c75d/voice.mp3",
+  "sha256": "d833ff6ff12cd89f2a47bce8877d4fd04b187c30fb9f32ed03f11a6e76e68fc6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:22.140Z",
+  "status": "approved"
+}

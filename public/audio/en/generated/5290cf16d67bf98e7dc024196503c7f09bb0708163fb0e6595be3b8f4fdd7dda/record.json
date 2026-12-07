@@ -1,0 +1,10 @@
+{
+  "text": "We will help our friends",
+  "file": "generated/5290cf16d67bf98e7dc024196503c7f09bb0708163fb0e6595be3b8f4fdd7dda/voice.mp3",
+  "sha256": "bf357b976aa618bba5541beff97bc6a3a82d8e7b1cd35640c6176c17a99aaac7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:22.294Z",
+  "status": "approved"
+}

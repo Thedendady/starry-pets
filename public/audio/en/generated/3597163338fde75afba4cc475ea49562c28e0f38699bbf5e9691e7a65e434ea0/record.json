@@ -1,0 +1,10 @@
+{
+  "text": "Can you swim?",
+  "file": "generated/3597163338fde75afba4cc475ea49562c28e0f38699bbf5e9691e7a65e434ea0/voice.mp3",
+  "sha256": "e40dc782c48fb2b78b3f87a158ce32bb448bfca3b0006b0ca210543cee3a4142",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:52.245Z",
+  "status": "approved"
+}

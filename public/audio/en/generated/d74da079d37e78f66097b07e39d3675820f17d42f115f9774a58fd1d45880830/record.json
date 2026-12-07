@@ -1,0 +1,10 @@
+{
+  "text": "take, took",
+  "file": "generated/d74da079d37e78f66097b07e39d3675820f17d42f115f9774a58fd1d45880830/voice.mp3",
+  "sha256": "064557019e6e971f1d506339f1a143efc38b09ffa4a04b7b467e29b947640da7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:17.799Z",
+  "status": "approved"
+}

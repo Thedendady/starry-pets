@@ -1,0 +1,10 @@
+{
+  "text": "culture",
+  "file": "generated/f1947f79fdfb8046150959ca09cdd05cb53672ad4c0f49a87bbc7cddf5c91293/voice.mp3",
+  "sha256": "9a9d0d65b8f19d947194c346cabbf444f08b2b1d2a4e28e1f7c61bf66c347987",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:26.879Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "She makes cookies every day.",
+  "file": "generated/797cf7f216830eb87654729af8d9112ef8de974f447c7656f02f40a08d6b6b2e/voice.mp3",
+  "sha256": "b2741ab6d9766073b44aa69e5ef546ef1681847c06fa1ef0375b016e63e5dd18",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:15.033Z",
+  "status": "approved"
+}

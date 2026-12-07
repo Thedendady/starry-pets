@@ -1,0 +1,10 @@
+{
+  "text": "It is cold outside.",
+  "file": "generated/ae641432c5259a4813d8d79da6b3ab80b085f6769155eb11629b6a2de42c83e9/voice.mp3",
+  "sha256": "42fe26aade3c499d96c7ef6e87d4c6bd228bc58a180413bdfd52d5bcfbbae7b5",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:49.685Z",
+  "status": "approved"
+}

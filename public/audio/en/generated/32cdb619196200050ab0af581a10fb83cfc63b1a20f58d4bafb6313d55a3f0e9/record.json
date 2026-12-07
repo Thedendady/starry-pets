@@ -1,0 +1,10 @@
+{
+  "text": "cake",
+  "file": "generated/32cdb619196200050ab0af581a10fb83cfc63b1a20f58d4bafb6313d55a3f0e9/voice.mp3",
+  "sha256": "e5b0598ba50f1000d7219479b07d8b9e1294f55dad59b650ee542e1a03d1b59d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:42.434Z",
+  "status": "approved"
+}

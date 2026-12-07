@@ -1,0 +1,10 @@
+{
+  "text": "We read books every day.",
+  "file": "generated/623820bf25a147c178ac9e4dd209422b002f44f14c05de2e7120343cb4284809/voice.mp3",
+  "sha256": "df290f863b204f7ab960b76a06d384aeba4483b273b974373af660e877f6308c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:10.780Z",
+  "status": "approved"
+}

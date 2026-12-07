@@ -1,0 +1,10 @@
+{
+  "text": "I am sorry.",
+  "file": "generated/97ca3ae8d53b047bfd876580fa3188a8a2c60cefcefa85f25b4dd9a85e3a4dcd/voice.mp3",
+  "sha256": "fd0dfe3664efeb80864deccc33d377e3d562362d93b43e05c963d0b6f5dd7224",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:47.227Z",
+  "status": "approved"
+}

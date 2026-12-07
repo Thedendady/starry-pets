@@ -1,0 +1,10 @@
+{
+  "text": "Penguins live in cold places.",
+  "file": "generated/f7704e81d7bd468864c3f33e470f45e864cdfca9828154c519f353eb8852eac4/voice.mp3",
+  "sha256": "afd96342522a1f9b06308c04724f51c09ae35dc96bd2563ac112950be6416e6d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:02.924Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "tall, taller",
+  "file": "generated/54265b9a01e1a6f889e8cf0aae6e0342435b2a94ba20c6aa95deb4b778b6d7ea/voice.mp3",
+  "sha256": "d0de7263b9ad1572eaab31e06de9f74ff29ba1e603e28b535ddcfd8ba47c8dfd",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:30.017Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "P, Pig",
+  "file": "generated/a74149d38395c363bac501893b661d4374f125f1f6f46dd329fdf4cf8326b139/voice.mp3",
+  "sha256": "55263850b7fc7d8537221f7ece042367c63a6f4a449778cece44a73d45620ca4",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:34.186Z",
+  "status": "approved"
+}

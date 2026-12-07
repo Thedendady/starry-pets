@@ -1,0 +1,10 @@
+{
+  "text": "bedroom",
+  "file": "generated/a05e6feb79c854166f6c73783754dc0111ee87edd58bca22a77c3a8721fa729c/voice.mp3",
+  "sha256": "0b6a925339b7b5b9a9b9fd90d2be6227cf0aa7692d20bea73dd4dcfea9dbc1fc",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:07.536Z",
+  "status": "approved"
+}

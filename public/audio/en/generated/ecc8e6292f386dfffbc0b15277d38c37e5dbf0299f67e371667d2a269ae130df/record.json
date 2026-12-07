@@ -1,0 +1,11 @@
+{
+  "text": "read, read",
+  "pronunciation": "read-present-past",
+  "file": "generated/ecc8e6292f386dfffbc0b15277d38c37e5dbf0299f67e371667d2a269ae130df/voice.mp3",
+  "sha256": "4f982202eecbd30dc49caafa8cf44ffd2b1cd8c3ccc533799f6a3d3225c9db48",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:19.681Z",
+  "status": "approved"
+}

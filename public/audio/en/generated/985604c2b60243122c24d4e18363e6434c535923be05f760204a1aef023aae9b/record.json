@@ -1,0 +1,10 @@
+{
+  "text": "bread",
+  "file": "generated/985604c2b60243122c24d4e18363e6434c535923be05f760204a1aef023aae9b/voice.mp3",
+  "sha256": "79447a2662484bf309cff0e0fcda94f2b34c63ed2ecde299b1fa3c1058d0807b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:42.249Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "She is a famous singer.",
+  "file": "generated/02cf8b5b4a8d4a22fbc13036bab715b900a1e205447e0d423475a068659afe28/voice.mp3",
+  "sha256": "11832acc5cd7a59092f2a54da19eca6dacbc4611bb02cf7ed2986977e8121c19",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:58.541Z",
+  "status": "approved"
+}

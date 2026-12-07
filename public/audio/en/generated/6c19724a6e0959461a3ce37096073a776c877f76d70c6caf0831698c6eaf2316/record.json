@@ -1,0 +1,10 @@
+{
+  "text": "Please open the window.",
+  "file": "generated/6c19724a6e0959461a3ce37096073a776c877f76d70c6caf0831698c6eaf2316/voice.mp3",
+  "sha256": "ed1e00d3234169a2508da6fbc91121ab16d846cc6ada30dbbedcc0d2dde4cc36",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:00.857Z",
+  "status": "approved"
+}

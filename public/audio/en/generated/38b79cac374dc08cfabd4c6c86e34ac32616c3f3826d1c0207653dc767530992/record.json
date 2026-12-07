@@ -1,0 +1,10 @@
+{
+  "text": "Y, Yo-yo",
+  "file": "generated/38b79cac374dc08cfabd4c6c86e34ac32616c3f3826d1c0207653dc767530992/voice.mp3",
+  "sha256": "1b3099ea6df386615d136488bceaaba116c0c1b0980ecc271e4c24373c668024",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:36.968Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "invent",
+  "file": "generated/1e2f4f54c7a1c494162b03745c7f1e0b43f6d212eb981a70d5543a5936eedfac/voice.mp3",
+  "sha256": "6f5c5033e32eab2fa54946f39ff99d4e86930f648f58210bd9811b186de2404a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:23.545Z",
+  "status": "approved"
+}

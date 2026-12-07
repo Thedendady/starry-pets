@@ -1,0 +1,10 @@
+{
+  "text": "I have art on Tuesday.",
+  "file": "generated/25e283908d456710dad4cd872cb8a3ecd16c15d7fb8ea2ffaa4febe496346746/voice.mp3",
+  "sha256": "b5d7bc651ee4502e21218d570c21973daa78abca3e107d61b70241fc51b98c4e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:56.568Z",
+  "status": "approved"
+}

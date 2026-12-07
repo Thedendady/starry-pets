@@ -1,0 +1,10 @@
+{
+  "text": "I look in the mirror.",
+  "file": "generated/b36708f5cac564ea7b5bf951d847edbaafe6d75d019ee8471374b5abfc3e57af/voice.mp3",
+  "sha256": "6c2af67d02fa524f6be4a21bff7d50156a16adca93c06c7a262341191e023340",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:00.921Z",
+  "status": "approved"
+}

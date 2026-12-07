@@ -1,0 +1,10 @@
+{
+  "text": "Umbrella",
+  "file": "generated/2974744982f08b2077515f1e0dd62fd94b70d805831c994ad0a55b187ecdd1f9/voice.mp3",
+  "sha256": "1b95c2c85730d04640ff5582d714a680429a9ee279cd0207dd048da6317403f0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:35.597Z",
+  "status": "approved"
+}

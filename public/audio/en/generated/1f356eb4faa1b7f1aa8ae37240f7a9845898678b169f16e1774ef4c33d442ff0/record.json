@@ -1,0 +1,10 @@
+{
+  "text": "The lion is very strong.",
+  "file": "generated/1f356eb4faa1b7f1aa8ae37240f7a9845898678b169f16e1774ef4c33d442ff0/voice.mp3",
+  "sha256": "5f5ff15be231edb77f665fc951757238899b8cdaa3b716ff377a7f26fdf9993f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:03.239Z",
+  "status": "approved"
+}

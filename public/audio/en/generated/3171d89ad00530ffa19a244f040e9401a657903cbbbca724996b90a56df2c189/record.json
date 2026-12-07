@@ -1,0 +1,10 @@
+{
+  "text": "kitchen",
+  "file": "generated/3171d89ad00530ffa19a244f040e9401a657903cbbbca724996b90a56df2c189/voice.mp3",
+  "sha256": "0a377990d64b62b301feb1bf0f8316c78a5b205a0b4af1fee5d97ec203b7e22c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:07.395Z",
+  "status": "approved"
+}

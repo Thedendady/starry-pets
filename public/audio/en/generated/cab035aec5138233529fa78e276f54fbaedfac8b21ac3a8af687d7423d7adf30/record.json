@@ -1,0 +1,10 @@
+{
+  "text": "B, Ball",
+  "file": "generated/cab035aec5138233529fa78e276f54fbaedfac8b21ac3a8af687d7423d7adf30/voice.mp3",
+  "sha256": "8bc34e8b754dd8b9e61461df431ed4f8f30256e376e7a0ea2f1ea4b99f3c1e91",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:29.233Z",
+  "status": "approved"
+}

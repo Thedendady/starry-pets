@@ -1,0 +1,10 @@
+{
+  "text": "Mom is in the kitchen.",
+  "file": "generated/f2895d6d22f7f2024857e1b5cd540a9ffd556ec4261be0ab8b04c220cb093c76/voice.mp3",
+  "sha256": "1e922c82ef8e0c0fef968e3e27977235978a7eb5b313994c11cb482c99a07f8e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:00.323Z",
+  "status": "approved"
+}

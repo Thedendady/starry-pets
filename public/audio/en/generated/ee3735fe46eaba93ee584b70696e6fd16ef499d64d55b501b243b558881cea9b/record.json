@@ -1,0 +1,10 @@
+{
+  "text": "I like listening to music",
+  "file": "generated/ee3735fe46eaba93ee584b70696e6fd16ef499d64d55b501b243b558881cea9b/voice.mp3",
+  "sha256": "6becfdbda99f8167915a3020b89375b4ad2f62ab51787031b32e1f81830d9ff5",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:20.656Z",
+  "status": "approved"
+}

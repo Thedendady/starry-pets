@@ -1,0 +1,10 @@
+{
+  "text": "My dad is a great cook.",
+  "file": "generated/775abfe83c00dba3dbe7b7b1e703ae265ca71ca0340d0f29086518319ad7e6ec/voice.mp3",
+  "sha256": "ddc8732c1fa311261f3eca5295a668e990d4a7c104eb4922e3271a4aacf3a048",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:59.323Z",
+  "status": "approved"
+}

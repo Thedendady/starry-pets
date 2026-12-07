@@ -1,0 +1,10 @@
+{
+  "text": "eye",
+  "file": "generated/47c215b5f70eb9c9b4bcb2c027007d6cf38a899f40d1d1da6922e49308b15b69/voice.mp3",
+  "sha256": "5dea34b90fffbe3717624a8dcc16311a0914dd82b57df29cee0d5c8698081385",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:44.817Z",
+  "status": "approved"
+}

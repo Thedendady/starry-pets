@@ -1,0 +1,10 @@
+{
+  "text": "brave",
+  "file": "generated/a1bb216b2bbb7eb30b25960e6840aea87490f642a086e0c0ef4aae2ee7ce56f4/voice.mp3",
+  "sha256": "6a9dc5bf99b75258a6bab7ae822f043a9f86d61320961e967c841c4e8fbdbdc9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:26.277Z",
+  "status": "approved"
+}

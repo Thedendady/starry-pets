@@ -1,0 +1,10 @@
+{
+  "text": "Wait a minute.",
+  "file": "generated/6ac36410fbf9d1f37d4909de6cb3394a61f1d34e212cd61c59057197874510e4/voice.mp3",
+  "sha256": "f090c68e0117fd189e846c30a35b40063c9a37c189c2d28cf1d9891d9799ec3e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:53.714Z",
+  "status": "approved"
+}

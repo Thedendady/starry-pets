@@ -1,0 +1,10 @@
+{
+  "text": "We buy bread at the bakery.",
+  "file": "generated/9f119fa9b78cf09cff9ec8bc38b5935bd08abdff604ebea6c89c8ccd0cba1a24/voice.mp3",
+  "sha256": "68979c398044d651d17103244dd5731f48b0070cffe7e164cd4d061feeff8da3",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.136Z",
+  "status": "approved"
+}

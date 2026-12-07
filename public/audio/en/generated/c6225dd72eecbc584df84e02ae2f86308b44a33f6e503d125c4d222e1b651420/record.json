@@ -1,0 +1,10 @@
+{
+  "text": "I enjoy drawing animals.",
+  "file": "generated/c6225dd72eecbc584df84e02ae2f86308b44a33f6e503d125c4d222e1b651420/voice.mp3",
+  "sha256": "95412725869687a99ef5ff0118acb2afc90abf212444be1bb6611aae26fc8309",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:00.155Z",
+  "status": "approved"
+}

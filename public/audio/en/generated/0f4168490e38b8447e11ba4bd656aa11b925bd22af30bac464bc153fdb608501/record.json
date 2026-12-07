@@ -1,0 +1,10 @@
+{
+  "text": "water",
+  "file": "generated/0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501/voice.mp3",
+  "sha256": "fd65844afdd0fe3592583f1cdf854414b457d8b83aef766c7ca79440f71de55b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:41.823Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "eat, ate",
+  "file": "generated/35ecb4b2093a21a73fabaa1856fa48ddb3b71085beaad86cd5a0b48121704e35/voice.mp3",
+  "sha256": "12dd69ef2029e86dccef61b249d2c3236d99073e3d577e87e3e778996241cbeb",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:16.897Z",
+  "status": "approved"
+}

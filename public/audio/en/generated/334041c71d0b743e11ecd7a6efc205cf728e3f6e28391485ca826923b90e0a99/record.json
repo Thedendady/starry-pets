@@ -1,0 +1,10 @@
+{
+  "text": "She is taller than me",
+  "file": "generated/334041c71d0b743e11ecd7a6efc205cf728e3f6e28391485ca826923b90e0a99/voice.mp3",
+  "sha256": "e6f6f7039c3e3409aab786161e37be4f976078e0fa6312b40da5f8e47d6cbe0c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:34.097Z",
+  "status": "approved"
+}

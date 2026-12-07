@@ -1,0 +1,10 @@
+{
+  "text": "How are you?",
+  "file": "generated/f0b380c58db9fc81026fadc1877e1ef163e6ee63ddad60fe4acf54f45ab37318/voice.mp3",
+  "sha256": "5babd6b0b33fd1f07e7e06849b1e47f7571e8ba865bb8ad3b017b294ed1d4df0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:47.923Z",
+  "status": "approved"
+}

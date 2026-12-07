@@ -1,0 +1,10 @@
+{
+  "text": "doctor",
+  "file": "generated/72f4be89d6ebab1496e21e38bcd7c8ca0a68928af3081ad7dff87e772eb350c2/voice.mp3",
+  "sha256": "dc74507481ac04558366fa6d09dba090d5dd367baceac473d57f6d348107d328",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.452Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "J, Juice",
+  "file": "generated/1000d737258eb904cc97a4b5fe3120f70794c04ef4f17f8a136e4a7ae1f261c3/voice.mp3",
+  "sha256": "42738192845bcedf6bd5c81be0b25c0d9d12b3d25d63f63053a78640605eaaa9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:32.194Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "I am thirsty.",
+  "file": "generated/78cda99418ec25569d728928654c9829025314db60aeafa7997e7e63fd819868/voice.mp3",
+  "sha256": "f2e3b6d42a892682207a08dd00ffee310eb9a3fd0d2e066ebeb5d810e704b8b7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:50.473Z",
+  "status": "approved"
+}

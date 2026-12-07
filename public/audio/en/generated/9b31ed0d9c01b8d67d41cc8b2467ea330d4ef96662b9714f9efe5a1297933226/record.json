@@ -1,0 +1,10 @@
+{
+  "text": "Q, Queen",
+  "file": "generated/9b31ed0d9c01b8d67d41cc8b2467ea330d4ef96662b9714f9efe5a1297933226/voice.mp3",
+  "sha256": "0e1004a453e1f8c43e42aa6229f5ac7559c0c27e2e4d42898d7a2197fb59f5f2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:34.473Z",
+  "status": "approved"
+}

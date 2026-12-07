@@ -1,0 +1,10 @@
+{
+  "text": "bakery",
+  "file": "generated/144ac86d05c00f559949c5db9d12a6c477292f690606ac2e8bdb2c9f9ee03406/voice.mp3",
+  "sha256": "e705347b0bbe73e0b4d8691733cc074d90fd3e55a1357f3cf7fb77c7e0f1aa20",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:04.154Z",
+  "status": "approved"
+}

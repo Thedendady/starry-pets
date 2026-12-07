@@ -1,0 +1,10 @@
+{
+  "text": "A giraffe has a long neck.",
+  "file": "generated/bcd3351cc8dc3d03e6e6bedd9a0e87fd9730b13566e03beec73ff9ffbc9c5838/voice.mp3",
+  "sha256": "10528fea244d01323e740e40319da0fba475337b6f0ac6be44cc01d4ee6b0f2f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:02.390Z",
+  "status": "approved"
+}

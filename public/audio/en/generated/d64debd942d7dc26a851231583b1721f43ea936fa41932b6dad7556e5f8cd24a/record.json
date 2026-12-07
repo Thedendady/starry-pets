@@ -1,0 +1,10 @@
+{
+  "text": "school",
+  "file": "generated/d64debd942d7dc26a851231583b1721f43ea936fa41932b6dad7556e5f8cd24a/voice.mp3",
+  "sha256": "52a64681489191bc4e57ca21c82869b71f11defe76d1bfaa295e2c47a6c13b4a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:45.687Z",
+  "status": "approved"
+}

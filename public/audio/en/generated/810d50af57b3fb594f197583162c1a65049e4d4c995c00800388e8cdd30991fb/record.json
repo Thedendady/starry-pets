@@ -1,0 +1,10 @@
+{
+  "text": "We played soccer yesterday",
+  "file": "generated/810d50af57b3fb594f197583162c1a65049e4d4c995c00800388e8cdd30991fb/voice.mp3",
+  "sha256": "91256834540474cd1997c9615bf2fff73cb4a3dcf9b7af46feeca18fc2e8710f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:21.220Z",
+  "status": "approved"
+}

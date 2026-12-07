@@ -1,0 +1,10 @@
+{
+  "text": "It is a book.",
+  "file": "generated/d52d14fe05477e38ea9773b534a3b91917e896401922be4eec87e759d8bda68f/voice.mp3",
+  "sha256": "2421744260a7d60396c5c6dc138f7ee2b83fdce12b4a5478630f56bdb2ace4bb",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:48.458Z",
+  "status": "approved"
+}

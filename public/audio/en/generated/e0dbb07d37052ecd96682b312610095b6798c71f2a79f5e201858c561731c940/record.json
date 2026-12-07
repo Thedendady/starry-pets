@@ -1,0 +1,10 @@
+{
+  "text": "It snows in winter.",
+  "file": "generated/e0dbb07d37052ecd96682b312610095b6798c71f2a79f5e201858c561731c940/voice.mp3",
+  "sha256": "f1d1d71c4ecd5ae8a57809ecc32cc7569d102bca92fd0b3e7fee48513863f89e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:56.369Z",
+  "status": "approved"
+}

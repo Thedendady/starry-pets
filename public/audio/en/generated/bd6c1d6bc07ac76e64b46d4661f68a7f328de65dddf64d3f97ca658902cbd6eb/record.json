@@ -1,0 +1,10 @@
+{
+  "text": "We ride a bike every day.",
+  "file": "generated/bd6c1d6bc07ac76e64b46d4661f68a7f328de65dddf64d3f97ca658902cbd6eb/voice.mp3",
+  "sha256": "3eb3905ffdc806193266b7e66bb2c738468fe8b011fbbd03497a05e53481de74",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:11.913Z",
+  "status": "approved"
+}

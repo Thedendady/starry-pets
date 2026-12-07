@@ -1,0 +1,10 @@
+{
+  "text": "L, Lion",
+  "file": "generated/16cd71a16122d00ca8d5ac318a4473dadc94a5f3f8cf94cf4adc1cdcda58960f/voice.mp3",
+  "sha256": "878d8dd6c94c0352850a37a57f30a1eff7a1fd0b4918c4ac25b499d9e74dfac6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:32.725Z",
+  "status": "approved"
+}

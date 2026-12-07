@@ -1,0 +1,10 @@
+{
+  "text": "come, came",
+  "file": "generated/66115ca6483475503bd75871b17a42c191868adc0288afd0a564ca0d49f03d79/voice.mp3",
+  "sha256": "6dd49516ec63b591b58e4598cebdc373bb8c5504186952d2ddd6b97a0ee8798a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:17.507Z",
+  "status": "approved"
+}

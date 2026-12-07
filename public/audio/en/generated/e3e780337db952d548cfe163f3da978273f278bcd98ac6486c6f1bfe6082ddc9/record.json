@@ -1,0 +1,10 @@
+{
+  "text": "I want to travel around the world",
+  "file": "generated/e3e780337db952d548cfe163f3da978273f278bcd98ac6486c6f1bfe6082ddc9/voice.mp3",
+  "sha256": "d0e22e04a30017f909da36a752135741d8b7fc4e91ebbb6a58ed4c3233d06fb4",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:33.475Z",
+  "status": "approved"
+}

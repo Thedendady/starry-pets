@@ -1,0 +1,10 @@
+{
+  "text": "strawberry",
+  "file": "generated/5e737f891db1175442a39fde73e51d781a545506d71c95477a6deb5988bd7f9a/voice.mp3",
+  "sha256": "83e734a7d3cdb61153b9d8de2a013931e00a344fc478b26c3fa89438603081f2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:39.747Z",
+  "status": "approved"
+}

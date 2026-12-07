@@ -1,0 +1,10 @@
+{
+  "text": "Lunch is delicious today.",
+  "file": "generated/fe6362593cbd5a5a9a34f5f82fff9b5305e0942ef84355afae800085b7d1762a/voice.mp3",
+  "sha256": "3c3731a9dedd48e3f76760d7f6279e0d167c6e6731166dc130f97c4373fbf5e0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:58.004Z",
+  "status": "approved"
+}

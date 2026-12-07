@@ -1,0 +1,10 @@
+{
+  "text": "They are reading books now",
+  "file": "generated/c2ee540c414fa9d8aeb6ca48609b10f96b97d421ecf447aa0080f01823e2da67/voice.mp3",
+  "sha256": "2c75761758e5466e63f152dcca98fda6cbcfbd057c6a8447fc3c94e2a1817ebe",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:21.717Z",
+  "status": "approved"
+}

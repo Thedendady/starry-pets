@@ -1,0 +1,10 @@
+{
+  "text": "How is the weather today?",
+  "file": "generated/b51eced14d6789f4416944e10e4b080eb383c26862f3c448e77b838d0d132892/voice.mp3",
+  "sha256": "03f7b72883f5472c1232daea44ddbfc5a43ce9754f2c78b5bc959b2cdae19f23",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:56.282Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "He practices the violin.",
+  "file": "generated/75ca5b91034896f6201314ce72df02539466250cc5b646d9dfa2f6f5a7982b68/voice.mp3",
+  "sha256": "574bfefb5d40e1a04396dd0bf168a4a44cf587b7b6b7116c81e09006235027a4",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:59.940Z",
+  "status": "approved"
+}

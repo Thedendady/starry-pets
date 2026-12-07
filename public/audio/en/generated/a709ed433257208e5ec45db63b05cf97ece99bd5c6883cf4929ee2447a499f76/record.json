@@ -1,0 +1,10 @@
+{
+  "text": "Roses grow in the garden.",
+  "file": "generated/a709ed433257208e5ec45db63b05cf97ece99bd5c6883cf4929ee2447a499f76/voice.mp3",
+  "sha256": "541a7393c0ca508db35f818ecac2e8a2269486465de895176f1fd21dd85aabbd",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:00.696Z",
+  "status": "approved"
+}

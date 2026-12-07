@@ -1,0 +1,10 @@
+{
+  "text": "My sister makes cookies every day.",
+  "file": "generated/36f60b1267788648b6edff073ea378d867a9daa9b89b51716ab13e28ce70f9c0/voice.mp3",
+  "sha256": "e4f6db3a6a23a367ae919b4280c2289184bb0b4260848c202c185fdc9c16869c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:13.853Z",
+  "status": "approved"
+}

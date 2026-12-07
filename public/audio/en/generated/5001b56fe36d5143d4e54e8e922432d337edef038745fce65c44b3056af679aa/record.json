@@ -1,0 +1,10 @@
+{
+  "text": "Where do you live?",
+  "file": "generated/5001b56fe36d5143d4e54e8e922432d337edef038745fce65c44b3056af679aa/voice.mp3",
+  "sha256": "7816c2f9cba44377f4b8f99960c298c4effbb0a5b28eb9e4e6752d0e860b002c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:08.964Z",
+  "status": "approved"
+}

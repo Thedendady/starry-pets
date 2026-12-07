@@ -1,0 +1,10 @@
+{
+  "text": "Minji writes letters every day.",
+  "file": "generated/f75d2ca29bda0435b129aa8399e4c4462a15e8a81130c4d52d476b6fbf1bb155/voice.mp3",
+  "sha256": "e924fe21abdd4a84f02c5c6b351136dfc2743bd1af0c8159439c9aed27590975",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:16.982Z",
+  "status": "approved"
+}

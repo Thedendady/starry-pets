@@ -1,0 +1,10 @@
+{
+  "text": "dream",
+  "file": "generated/30fde358b34772de141e11ba599e28f9f44aa80ae89aaf243b73e6b9b9ebc896/voice.mp3",
+  "sha256": "2901e6d2fa56ba8ed526db76df94b731fa5f8ac7bf63bc44b56de4fed1045985",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:27.993Z",
+  "status": "approved"
+}

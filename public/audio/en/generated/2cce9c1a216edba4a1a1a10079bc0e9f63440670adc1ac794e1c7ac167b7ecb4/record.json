@@ -1,0 +1,10 @@
+{
+  "text": "We ate pizza for dinner yesterday.",
+  "file": "generated/2cce9c1a216edba4a1a1a10079bc0e9f63440670adc1ac794e1c7ac167b7ecb4/voice.mp3",
+  "sha256": "6813499c978ae96a69d409ca75bdc9ce2e3672904f6e876817d9742bb8e3a4e1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:09.627Z",
+  "status": "approved"
+}

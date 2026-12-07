@@ -1,0 +1,10 @@
+{
+  "text": "Sun",
+  "file": "generated/27756f050e14a1cb1c1ee867f0eace9ea4d9fcb81b8bee089469f1ebd5fd7b17/voice.mp3",
+  "sha256": "80b8ba438be0d7e8d3b8ec71dbab273772bb14d5dd7a19ae45e1fe22389c34a3",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:35.087Z",
+  "status": "approved"
+}

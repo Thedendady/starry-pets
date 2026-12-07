@@ -1,0 +1,10 @@
+{
+  "text": "I like apples.",
+  "file": "generated/3af80a35733b8b6279b8cc5a65a041a2c0cd6f0103f2ef414569324b57528942/voice.mp3",
+  "sha256": "fcac3c4450b535126ab8a39c9f2ff56427ee817d368e42ca25bf94b6b21804be",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:49.896Z",
+  "status": "approved"
+}

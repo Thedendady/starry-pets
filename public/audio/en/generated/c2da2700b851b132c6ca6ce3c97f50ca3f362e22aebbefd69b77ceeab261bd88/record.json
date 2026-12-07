@@ -1,0 +1,10 @@
+{
+  "text": "scientist",
+  "file": "generated/c2da2700b851b132c6ca6ce3c97f50ca3f362e22aebbefd69b77ceeab261bd88/voice.mp3",
+  "sha256": "3f2bfb9cad5100556220c612705d3ad4d3b675975cd29f341804942dcbaf214e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:23.305Z",
+  "status": "approved"
+}

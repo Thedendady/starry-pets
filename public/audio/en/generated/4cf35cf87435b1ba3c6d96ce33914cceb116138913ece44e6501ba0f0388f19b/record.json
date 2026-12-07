@@ -1,0 +1,10 @@
+{
+  "text": "mouth",
+  "file": "generated/4cf35cf87435b1ba3c6d96ce33914cceb116138913ece44e6501ba0f0388f19b/voice.mp3",
+  "sha256": "4d141a4e1623bc26259cfc6539a0337579b79b015b3171b417df241fb99a6324",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:44.958Z",
+  "status": "approved"
+}

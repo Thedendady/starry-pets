@@ -1,0 +1,10 @@
+{
+  "text": "O, Orange",
+  "file": "generated/aa34c7420f5f3a0d3aaddda5642c5dfcfcf6a6f93f2ea9dc454b1437fd644882/voice.mp3",
+  "sha256": "73a2c4f8aff9e6d2bc90063c98f27e9bd978a99cae388a3d9a405797c7de58c2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:33.775Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "He draws pictures every day.",
+  "file": "generated/10bd4cfe58bed8b44f5086aa66e5a53618e2b52410312c72780c7510049208d0/voice.mp3",
+  "sha256": "fe3e64b12d5f34242a29384f2b01d378ba557554b8432832e22ac3efb2f56c11",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:13.196Z",
+  "status": "approved"
+}

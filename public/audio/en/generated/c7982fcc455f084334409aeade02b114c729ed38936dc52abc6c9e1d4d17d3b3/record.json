@@ -1,0 +1,10 @@
+{
+  "text": "Be careful!",
+  "file": "generated/c7982fcc455f084334409aeade02b114c729ed38936dc52abc6c9e1d4d17d3b3/voice.mp3",
+  "sha256": "83e0940c35c08312d2f707958089d99629a6e116ff90b1747668a05b7ed3d211",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:51.021Z",
+  "status": "approved"
+}

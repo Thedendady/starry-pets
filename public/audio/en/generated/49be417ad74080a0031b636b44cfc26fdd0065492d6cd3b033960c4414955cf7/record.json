@@ -1,0 +1,10 @@
+{
+  "text": "desk",
+  "file": "generated/49be417ad74080a0031b636b44cfc26fdd0065492d6cd3b033960c4414955cf7/voice.mp3",
+  "sha256": "acf0a2bebcebecc4367cde15f3171f69447d032eb8994d2bb5dc97983d92d174",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:41.101Z",
+  "status": "approved"
+}

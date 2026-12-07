@@ -1,0 +1,10 @@
+{
+  "text": "Violin",
+  "file": "generated/00e3e584e242f926ff6b26bdd0cd26aac15b7ae023a7306c81a7d5708ce8459a/voice.mp3",
+  "sha256": "1d1413c8d987ca29dcf5a2b3caac67f970321ade294cb3a7492b4062ce891964",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:36.255Z",
+  "status": "approved"
+}

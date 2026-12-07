@@ -1,0 +1,10 @@
+{
+  "text": "car",
+  "file": "generated/2b2961a431b23c9007efe270c1d7eb79c19d4192d7cd2d924176eb0b19e7d2a1/voice.mp3",
+  "sha256": "3c3ca05ec08cf3031ee32050b32b8d8642e7da9edd8a12ac9553c2ad24d25d38",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:42.975Z",
+  "status": "approved"
+}

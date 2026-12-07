@@ -1,0 +1,10 @@
+{
+  "text": "Let us play together!",
+  "file": "generated/86c04e88ee720a0bf18941d08e1eb665cf6b711eeaec659fd01324d30dcae51e/voice.mp3",
+  "sha256": "61711720e06d5458a532238278ac5ed7ea093a284d6a3cc914e675127131aea9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:49.215Z",
+  "status": "approved"
+}

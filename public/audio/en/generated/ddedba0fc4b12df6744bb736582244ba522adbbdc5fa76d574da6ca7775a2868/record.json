@@ -1,0 +1,10 @@
+{
+  "text": "My mom goes to the market.",
+  "file": "generated/ddedba0fc4b12df6744bb736582244ba522adbbdc5fa76d574da6ca7775a2868/voice.mp3",
+  "sha256": "87eb2e935158b065541a2e46495e6b5d15d03ba08ecc763ca1efc076a2e832fb",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.720Z",
+  "status": "approved"
+}

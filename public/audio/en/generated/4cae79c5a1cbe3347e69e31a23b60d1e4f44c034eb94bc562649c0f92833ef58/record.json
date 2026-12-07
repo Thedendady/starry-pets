@@ -1,0 +1,10 @@
+{
+  "text": "Come here, please.",
+  "file": "generated/4cae79c5a1cbe3347e69e31a23b60d1e4f44c034eb94bc562649c0f92833ef58/voice.mp3",
+  "sha256": "9df6d219fb8fc8a46954f1381cd808d10c582405b798db7555599bf9455ffff5",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:54.471Z",
+  "status": "approved"
+}

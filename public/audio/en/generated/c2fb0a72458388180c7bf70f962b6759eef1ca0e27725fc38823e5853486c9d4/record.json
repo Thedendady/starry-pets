@@ -1,0 +1,10 @@
+{
+  "text": "I want to be a doctor.",
+  "file": "generated/c2fb0a72458388180c7bf70f962b6759eef1ca0e27725fc38823e5853486c9d4/voice.mp3",
+  "sha256": "875a2e9ed0dfb3d0a8179775a9b85fe4c21b239be2bc1a32739d728854340e8d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:58.702Z",
+  "status": "approved"
+}

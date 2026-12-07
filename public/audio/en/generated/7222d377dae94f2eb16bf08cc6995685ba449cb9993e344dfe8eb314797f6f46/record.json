@@ -1,0 +1,10 @@
+{
+  "text": "We cook pasta every day.",
+  "file": "generated/7222d377dae94f2eb16bf08cc6995685ba449cb9993e344dfe8eb314797f6f46/voice.mp3",
+  "sha256": "0639152cb80383fe5e94caac2455cbe86db5d6b9e6c9951b03638c2d5665cbc7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:11.408Z",
+  "status": "approved"
+}

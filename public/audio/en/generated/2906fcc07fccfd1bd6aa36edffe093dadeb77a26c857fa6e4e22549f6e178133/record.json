@@ -1,0 +1,10 @@
+{
+  "text": "I am excited about the trip",
+  "file": "generated/2906fcc07fccfd1bd6aa36edffe093dadeb77a26c857fa6e4e22549f6e178133/voice.mp3",
+  "sha256": "1a98b04f26713fe52bec2609ed3ba201f894c62a2f34b8d3a1dee52db2e74bd9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:34.150Z",
+  "status": "approved"
+}

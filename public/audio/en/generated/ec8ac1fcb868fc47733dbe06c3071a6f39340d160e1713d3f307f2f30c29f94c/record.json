@@ -1,0 +1,10 @@
+{
+  "text": "G, Grape",
+  "file": "generated/ec8ac1fcb868fc47733dbe06c3071a6f39340d160e1713d3f307f2f30c29f94c/voice.mp3",
+  "sha256": "a979b4851cda1acc5bfe75ae5aea422f7073279d414d456f10934b1d9ac66701",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:31.164Z",
+  "status": "approved"
+}

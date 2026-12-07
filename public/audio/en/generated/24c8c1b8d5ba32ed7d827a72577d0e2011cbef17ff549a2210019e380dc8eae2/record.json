@@ -1,0 +1,10 @@
+{
+  "text": "Have a nice day!",
+  "file": "generated/24c8c1b8d5ba32ed7d827a72577d0e2011cbef17ff549a2210019e380dc8eae2/voice.mp3",
+  "sha256": "6879de0f7de58ff6b2ab754b1ce403d62bbae1eec21570d4505d72e80abd931a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:53.157Z",
+  "status": "approved"
+}

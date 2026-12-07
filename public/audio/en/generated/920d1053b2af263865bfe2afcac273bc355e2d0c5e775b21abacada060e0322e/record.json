@@ -1,0 +1,10 @@
+{
+  "text": "D, Dog",
+  "file": "generated/920d1053b2af263865bfe2afcac273bc355e2d0c5e775b21abacada060e0322e/voice.mp3",
+  "sha256": "2fe059b6f2d482f3d534f507c8faf89fe937a34ebc1333a911928ee3c922549b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:30.241Z",
+  "status": "approved"
+}

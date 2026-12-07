@@ -1,0 +1,10 @@
+{
+  "text": "Leaves fall in autumn.",
+  "file": "generated/021e43e9fbfc176c82ae821f1965718751b4b024a6b0e9f6789801f66f005d2b/voice.mp3",
+  "sha256": "c192eba3dd30f67d30437a8e648d7cc365e53e3e1b7d83166677449b9a0fac10",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.969Z",
+  "status": "approved"
+}

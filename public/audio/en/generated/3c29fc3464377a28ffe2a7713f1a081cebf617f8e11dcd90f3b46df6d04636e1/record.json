@@ -1,0 +1,10 @@
+{
+  "text": "delicious",
+  "file": "generated/3c29fc3464377a28ffe2a7713f1a081cebf617f8e11dcd90f3b46df6d04636e1/voice.mp3",
+  "sha256": "a2a137793b5d55e86b8a49b4c4303bd9536009db3dbba686444dce80aa27543f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:25.004Z",
+  "status": "approved"
+}

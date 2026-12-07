@@ -1,0 +1,10 @@
+{
+  "text": "Igloo",
+  "file": "generated/01b1539b30a2d85b25b95ec506a65dc894a94b5c5c60dc14d8c968a5a88e6aee/voice.mp3",
+  "sha256": "3817dad5275f1a5e1a18026455f9e22cf48a15e20b020f4db428a508b232dd45",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:31.663Z",
+  "status": "approved"
+}

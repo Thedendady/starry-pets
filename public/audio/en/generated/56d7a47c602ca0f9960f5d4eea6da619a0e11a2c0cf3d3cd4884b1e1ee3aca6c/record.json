@@ -1,0 +1,10 @@
+{
+  "text": "Look at the sky.",
+  "file": "generated/56d7a47c602ca0f9960f5d4eea6da619a0e11a2c0cf3d3cd4884b1e1ee3aca6c/voice.mp3",
+  "sha256": "c8b7240eb8a061f8dece32b688c81cc789ee548319297f86c543ccfbade01d6b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:52.128Z",
+  "status": "approved"
+}

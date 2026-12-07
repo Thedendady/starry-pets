@@ -1,0 +1,10 @@
+{
+  "text": "Put on your warm jacket.",
+  "file": "generated/bf273d51aac8768fc48fbbbd3ff996ab58e011c87f4093537f0744ba2d901692/voice.mp3",
+  "sha256": "778514f5bd7437fb6d1cff60f76d3b356a8679865ec5690b08a005eb8d28e584",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:01.323Z",
+  "status": "approved"
+}

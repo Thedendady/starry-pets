@@ -1,0 +1,10 @@
+{
+  "text": "It is raining now.",
+  "file": "generated/a5a4763ce2d09e6d5ff60a3639778c343cb6859ffd027ade8ca005dd11b5d55f/voice.mp3",
+  "sha256": "e6f8a83a4c21e446c292c8f1ddb2101b9c066d4f8576c4a23b84a60607d78ead",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:49.408Z",
+  "status": "approved"
+}

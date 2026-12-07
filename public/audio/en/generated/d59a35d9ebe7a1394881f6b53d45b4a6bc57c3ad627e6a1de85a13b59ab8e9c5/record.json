@@ -1,0 +1,10 @@
+{
+  "text": "I study music on Thursday.",
+  "file": "generated/d59a35d9ebe7a1394881f6b53d45b4a6bc57c3ad627e6a1de85a13b59ab8e9c5/voice.mp3",
+  "sha256": "bff70fc670bb651aaf678a1b63ed60c83d52b448d83e0fbf569e381aca679c97",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:57.158Z",
+  "status": "approved"
+}

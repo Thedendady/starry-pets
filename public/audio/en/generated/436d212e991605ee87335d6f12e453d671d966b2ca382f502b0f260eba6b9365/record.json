@@ -1,0 +1,10 @@
+{
+  "text": "Listen carefully.",
+  "file": "generated/436d212e991605ee87335d6f12e453d671d966b2ca382f502b0f260eba6b9365/voice.mp3",
+  "sha256": "4bcba9c34531a1ab8d9ec204641b1d1a03bd2bc64b865b2c3668184558a577a5",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:51.733Z",
+  "status": "approved"
+}

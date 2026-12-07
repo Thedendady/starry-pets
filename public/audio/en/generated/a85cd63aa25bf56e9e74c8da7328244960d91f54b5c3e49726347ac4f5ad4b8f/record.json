@@ -1,0 +1,10 @@
+{
+  "text": "This is the biggest star",
+  "file": "generated/a85cd63aa25bf56e9e74c8da7328244960d91f54b5c3e49726347ac4f5ad4b8f/voice.mp3",
+  "sha256": "272bba420bf3700083d877aa6b21f340100009e026269d2fcab663f157ccd5a2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:34.159Z",
+  "status": "approved"
+}

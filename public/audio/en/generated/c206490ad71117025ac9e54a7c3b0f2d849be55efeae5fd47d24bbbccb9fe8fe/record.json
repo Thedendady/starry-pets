@@ -1,0 +1,10 @@
+{
+  "text": "Brush your teeth.",
+  "file": "generated/c206490ad71117025ac9e54a7c3b0f2d849be55efeae5fd47d24bbbccb9fe8fe/voice.mp3",
+  "sha256": "9c80373f9d4784e588fb7ab79a5a4eed5fc8906c27d9c2ec7aa6fa7dd7905a92",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:53.999Z",
+  "status": "approved"
+}

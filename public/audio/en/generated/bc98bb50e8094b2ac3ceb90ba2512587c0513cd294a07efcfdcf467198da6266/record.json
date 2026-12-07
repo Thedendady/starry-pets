@@ -1,0 +1,10 @@
+{
+  "text": "bear",
+  "file": "generated/bc98bb50e8094b2ac3ceb90ba2512587c0513cd294a07efcfdcf467198da6266/voice.mp3",
+  "sha256": "75637c6acbe9d99a4599dcd4f5f629fa6b96c3e6cf9fd411ee46055090bd4d60",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:39.857Z",
+  "status": "approved"
+}

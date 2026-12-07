@@ -1,0 +1,10 @@
+{
+  "text": "give, gave",
+  "file": "generated/c61dc7a3e2bead1cb7194402b393052182b10ae1b8cae556e66a19ae46d210a9/voice.mp3",
+  "sha256": "5a9bec67e73c742b6a913e16b6f32e078e32263464f99c30811be08278f77975",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:17.864Z",
+  "status": "approved"
+}

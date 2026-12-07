@@ -1,0 +1,10 @@
+{
+  "text": "My pet is very cute",
+  "file": "generated/020579db5f2252da8ca33b052bba7a33a3709f131a1595ba29d581ff2daf3c84/voice.mp3",
+  "sha256": "c98afab7efa8ee767da466540effe58ded2f72056e79552776f3947a28070f76",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:20.827Z",
+  "status": "approved"
+}

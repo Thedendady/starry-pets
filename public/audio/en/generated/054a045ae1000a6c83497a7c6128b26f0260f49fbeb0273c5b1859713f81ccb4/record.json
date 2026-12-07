@@ -1,0 +1,10 @@
+{
+  "text": "Open the door, please.",
+  "file": "generated/054a045ae1000a6c83497a7c6128b26f0260f49fbeb0273c5b1859713f81ccb4/voice.mp3",
+  "sha256": "7807513818b4b4356e7da73cd23a366dddae61276433effb47b566cba5215973",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:51.142Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "teacher",
+  "file": "generated/1057a9604e04b274da5a4de0c8f4b4868d9b230989f8c8c6a28221143cc5a755/voice.mp3",
+  "sha256": "c19bcc9157d0516c634619b6a1730732a1a24275cb29e9b3a7b3f7034fb2066a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.153Z",
+  "status": "approved"
+}

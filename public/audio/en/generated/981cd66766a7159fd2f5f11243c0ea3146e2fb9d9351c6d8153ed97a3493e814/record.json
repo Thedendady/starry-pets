@@ -1,0 +1,10 @@
+{
+  "text": "Yes, I can.",
+  "file": "generated/981cd66766a7159fd2f5f11243c0ea3146e2fb9d9351c6d8153ed97a3493e814/voice.mp3",
+  "sha256": "9e2525324d02cc26c770a79a33f84e448218c8cb782f5bce8875b490822f63b6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:52.297Z",
+  "status": "approved"
+}

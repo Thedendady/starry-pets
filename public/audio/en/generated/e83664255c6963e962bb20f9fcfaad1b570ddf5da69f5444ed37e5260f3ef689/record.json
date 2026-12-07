@@ -1,0 +1,10 @@
+{
+  "text": "summer",
+  "file": "generated/e83664255c6963e962bb20f9fcfaad1b570ddf5da69f5444ed37e5260f3ef689/voice.mp3",
+  "sha256": "c695063cd77b66097063eedc809f65e8b46c1941f8486cc5495443c19f177ca6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:04.766Z",
+  "status": "approved"
+}

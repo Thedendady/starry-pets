@@ -1,0 +1,10 @@
+{
+  "text": "I go hiking on Saturday.",
+  "file": "generated/60130329a7e6e0a823106547bb630c93482707cf5fdbea112904feba44f32ebd/voice.mp3",
+  "sha256": "0c8a493601dd97acc9f22be9970480b0081948f1e86b3f15d45792b98a625b75",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:57.683Z",
+  "status": "approved"
+}

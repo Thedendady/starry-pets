@@ -1,0 +1,10 @@
+{
+  "text": "K, Kite",
+  "file": "generated/b128d27f53284efd151a7d88c14c45858bd0b4d4644317a9f09a49fdfcc45479/voice.mp3",
+  "sha256": "1780d94b4926cc4798a30ece2fe591d740f243cc954c25e45a213b8a29037f30",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:32.176Z",
+  "status": "approved"
+}

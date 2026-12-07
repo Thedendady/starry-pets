@@ -1,0 +1,10 @@
+{
+  "text": "Sit down, please.",
+  "file": "generated/6e055d7393a4dd068dbc9d6dcedf046312916bdfbc78651cb0ffef6dfb8da266/voice.mp3",
+  "sha256": "7cd2eded22d83cb9ce82469f33b2231f88fdb5fad78895dbbb1b9f4ea0d936f1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:51.523Z",
+  "status": "approved"
+}

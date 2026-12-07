@@ -1,0 +1,10 @@
+{
+  "text": "autumn",
+  "file": "generated/defae04158b9c17d7b4a5f7bd72bd712dc1d10b0ddc1fbcc07bb76bb1d27b75f/voice.mp3",
+  "sha256": "3620b82afb1bff0c34a284b9cc7403d4d108a99c327380e8289711d3dc7b545d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:04.699Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "sad",
+  "file": "generated/45c9a6614fccd4f9592d8283a4f25bff84076fd43ee9f90eaa07746ebbed02ca/voice.mp3",
+  "sha256": "34f268953cb6afa25c01ccfd862d7a0ea2651a976d9beea379be066a1d98c503",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:43.835Z",
+  "status": "approved"
+}

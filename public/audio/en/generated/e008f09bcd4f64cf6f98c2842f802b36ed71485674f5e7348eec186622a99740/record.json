@@ -1,0 +1,10 @@
+{
+  "text": "Close the window, please.",
+  "file": "generated/e008f09bcd4f64cf6f98c2842f802b36ed71485674f5e7348eec186622a99740/voice.mp3",
+  "sha256": "e93658c2f32fd27c99bc2ea05a810d1f8212e61620713f2cf5ae295bcc494de2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:51.573Z",
+  "status": "approved"
+}

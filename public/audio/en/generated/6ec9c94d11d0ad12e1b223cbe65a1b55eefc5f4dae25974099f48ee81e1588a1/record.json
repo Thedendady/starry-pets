@@ -1,0 +1,10 @@
+{
+  "text": "My bed is in the bedroom.",
+  "file": "generated/6ec9c94d11d0ad12e1b223cbe65a1b55eefc5f4dae25974099f48ee81e1588a1/voice.mp3",
+  "sha256": "ac7cadbbc4ecd1151712f25c829652cef9028201db2b34e99147f03eac613688",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:00.517Z",
+  "status": "approved"
+}

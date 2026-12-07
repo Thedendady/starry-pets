@@ -1,0 +1,10 @@
+{
+  "text": "The cat is on the table.",
+  "file": "generated/340d3004455ebf1f88131e2b5a964bde0f7dfac0063b5914ea8c7c7cf8dc4d9c/voice.mp3",
+  "sha256": "20318ee5adbda4aab9f60614475fe0641dea9bbfe0a5657ff4d17cbc4c770e73",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:11.013Z",
+  "status": "approved"
+}

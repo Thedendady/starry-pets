@@ -1,0 +1,10 @@
+{
+  "text": "I eat breakfast at eight.",
+  "file": "generated/71123d03cfb50643be281db851c2a8865cc2c811b70c74bacd6b050376e7df7d/voice.mp3",
+  "sha256": "488fedf86cb07b7b18ac357b71046dd78dfb490605b58ff950872337f596389a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:57.958Z",
+  "status": "approved"
+}

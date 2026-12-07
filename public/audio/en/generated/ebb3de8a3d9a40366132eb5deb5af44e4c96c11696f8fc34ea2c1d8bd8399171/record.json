@@ -1,0 +1,10 @@
+{
+  "text": "future",
+  "file": "generated/ebb3de8a3d9a40366132eb5deb5af44e4c96c11696f8fc34ea2c1d8bd8399171/voice.mp3",
+  "sha256": "44feeb226516692e08fa318b93941aebdeb59d7674730a2558ee1884682ca012",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:23.015Z",
+  "status": "approved"
+}

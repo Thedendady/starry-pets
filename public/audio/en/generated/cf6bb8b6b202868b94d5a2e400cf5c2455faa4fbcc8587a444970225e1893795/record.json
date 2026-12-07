@@ -1,0 +1,10 @@
+{
+  "text": "H, Hat",
+  "file": "generated/cf6bb8b6b202868b94d5a2e400cf5c2455faa4fbcc8587a444970225e1893795/voice.mp3",
+  "sha256": "814f088f7ba00de769fac0a01c30946c75e9fe272c6848b1bf65e67d8d62a865",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:31.698Z",
+  "status": "approved"
+}

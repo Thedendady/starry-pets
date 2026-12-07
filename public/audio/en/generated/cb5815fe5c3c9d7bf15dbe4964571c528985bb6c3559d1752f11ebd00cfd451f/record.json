@@ -1,0 +1,10 @@
+{
+  "text": "planet",
+  "file": "generated/cb5815fe5c3c9d7bf15dbe4964571c528985bb6c3559d1752f11ebd00cfd451f/voice.mp3",
+  "sha256": "2ec240658b16468be8f4b7129809404411b987d5cfd3b94a6ad000e8bf5975f1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:27.377Z",
+  "status": "approved"
+}

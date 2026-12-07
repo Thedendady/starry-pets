@@ -1,0 +1,10 @@
+{
+  "text": "Egg",
+  "file": "generated/34707c3f40dfa20c3902b807b627d420d6d474d9d98066ba637953d1cfd6b914/voice.mp3",
+  "sha256": "4461c170101aa8e30596e3f5d28f29f1a70dbd7836cc64e325a70f7ad9c6dce1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:30.475Z",
+  "status": "approved"
+}

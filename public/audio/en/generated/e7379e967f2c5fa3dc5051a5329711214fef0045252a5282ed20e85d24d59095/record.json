@@ -1,0 +1,10 @@
+{
+  "text": "School starts on Monday.",
+  "file": "generated/e7379e967f2c5fa3dc5051a5329711214fef0045252a5282ed20e85d24d59095/voice.mp3",
+  "sha256": "f77c869d4cdf2f9894c3be1bdffba2fb888cc0080f25e9dacff20158d94589e0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:56.578Z",
+  "status": "approved"
+}

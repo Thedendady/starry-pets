@@ -1,0 +1,10 @@
+{
+  "text": "Time for bed.",
+  "file": "generated/f625bff642b816baa3a575660678e920e44786fb07d723e3784b300225ab5f31/voice.mp3",
+  "sha256": "4b2bc3c8552890ba544c18f78045813dd55e1882af4c0a7837549f2f6e4a906b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:54.200Z",
+  "status": "approved"
+}

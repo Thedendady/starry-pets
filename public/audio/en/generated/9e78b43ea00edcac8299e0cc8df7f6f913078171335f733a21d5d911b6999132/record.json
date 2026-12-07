@@ -1,0 +1,10 @@
+{
+  "text": "Moon",
+  "file": "generated/9e78b43ea00edcac8299e0cc8df7f6f913078171335f733a21d5d911b6999132/voice.mp3",
+  "sha256": "1754569ad700cee7e02c8330de9cdb7c4d0d2af5bbd5f0b227b6f1886d7621a0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:33.061Z",
+  "status": "approved"
+}

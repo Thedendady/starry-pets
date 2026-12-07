@@ -1,0 +1,10 @@
+{
+  "text": "flower",
+  "file": "generated/c06b0cfe0cc5e900c57784484094331f095bf441995c3c31ea6c75691c786c35/voice.mp3",
+  "sha256": "9ea7e7a0b9555cc54e613a986e00c8e806cf3081ef60b81dbe36e942886f0509",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:45.468Z",
+  "status": "approved"
+}

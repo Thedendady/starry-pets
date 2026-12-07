@@ -1,0 +1,10 @@
+{
+  "text": "My brother draws pictures every day.",
+  "file": "generated/71cb5d2e89646511c73fa745b8830d3639c5d16bcb264a19954f527b51f45db5/voice.mp3",
+  "sha256": "d10e989fc42ff611fea10d5f19bfcf68aed60ddb771e1162e7500777a5cdd2be",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:11.700Z",
+  "status": "approved"
+}

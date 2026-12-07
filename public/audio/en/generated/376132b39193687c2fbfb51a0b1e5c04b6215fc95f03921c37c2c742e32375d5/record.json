@@ -1,0 +1,10 @@
+{
+  "text": "She plays soccer every Sunday.",
+  "file": "generated/376132b39193687c2fbfb51a0b1e5c04b6215fc95f03921c37c2c742e32375d5/voice.mp3",
+  "sha256": "b8365549723c4f3e5a9cf2fd2105cf4ef55a453d358422137ed07a7769b2f3d2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:08.345Z",
+  "status": "approved"
+}

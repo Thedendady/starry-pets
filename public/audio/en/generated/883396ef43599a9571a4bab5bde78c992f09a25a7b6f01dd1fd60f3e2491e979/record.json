@@ -1,0 +1,10 @@
+{
+  "text": "They are studying English now.",
+  "file": "generated/883396ef43599a9571a4bab5bde78c992f09a25a7b6f01dd1fd60f3e2491e979/voice.mp3",
+  "sha256": "916260439f37b54618616e43cf3fc29b60c798b3360e32550d4b2917dc90802c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:09.066Z",
+  "status": "approved"
+}

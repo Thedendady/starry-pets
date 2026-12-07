@@ -1,0 +1,10 @@
+{
+  "text": "challenge",
+  "file": "generated/2dd00bd77e0222ced882665481a9c1d9f907309d16e05ed007a1ea63928477a9/voice.mp3",
+  "sha256": "bb8ebad4fd848c27a587755757ae6fde9e2dc7c0a61348fecea5d5a4cd28e255",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:27.782Z",
+  "status": "approved"
+}

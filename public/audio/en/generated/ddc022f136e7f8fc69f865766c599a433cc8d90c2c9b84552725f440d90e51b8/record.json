@@ -1,0 +1,10 @@
+{
+  "text": "We sing songs every day.",
+  "file": "generated/ddc022f136e7f8fc69f865766c599a433cc8d90c2c9b84552725f440d90e51b8/voice.mp3",
+  "sha256": "02e33ccea4dc604d6450a40d4c93c70b3016fc3e21261e70f66d59ac1d802d3c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:12.443Z",
+  "status": "approved"
+}

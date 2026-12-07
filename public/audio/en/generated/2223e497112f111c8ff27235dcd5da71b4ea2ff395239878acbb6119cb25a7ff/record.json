@@ -1,0 +1,10 @@
+{
+  "text": "You must keep your promise",
+  "file": "generated/2223e497112f111c8ff27235dcd5da71b4ea2ff395239878acbb6119cb25a7ff/voice.mp3",
+  "sha256": "ee94b424dbd3515d6962373abd7881620d2834ab8cb0ebf9fd029d3a36ce388d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:21.663Z",
+  "status": "approved"
+}

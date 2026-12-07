@@ -1,0 +1,10 @@
+{
+  "text": "He wants to become a scientist",
+  "file": "generated/25105a4a7992a9f4a3251b94c155619f297453fedc7e786d54472d99d488013a/voice.mp3",
+  "sha256": "cd3fad438610a169cc1f00070af1e3e41af4f1afcb12f424f4ae0f135a498ad1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:34.809Z",
+  "status": "approved"
+}

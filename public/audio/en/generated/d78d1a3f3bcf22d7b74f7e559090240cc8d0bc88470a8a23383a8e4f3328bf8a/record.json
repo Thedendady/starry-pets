@@ -1,0 +1,10 @@
+{
+  "text": "Tuesday",
+  "file": "generated/d78d1a3f3bcf22d7b74f7e559090240cc8d0bc88470a8a23383a8e4f3328bf8a/voice.mp3",
+  "sha256": "8b68fcb3bdeb99af79a22504b3a2a1802acc0feed202e42a74e5e8bb27191b10",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:05.539Z",
+  "status": "approved"
+}

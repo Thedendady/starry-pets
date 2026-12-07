@@ -1,0 +1,10 @@
+{
+  "text": "A, Apple",
+  "file": "generated/87e626125b749ad8fe58e0ba23087bc812ec1e088f2fcde6886e16cbaca12e37/voice.mp3",
+  "sha256": "f6cb7a1f2b198f5240e357d7ded9ea71bda75970ecbe85e1cdf8b02fedd07d99",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:29.328Z",
+  "status": "approved"
+}

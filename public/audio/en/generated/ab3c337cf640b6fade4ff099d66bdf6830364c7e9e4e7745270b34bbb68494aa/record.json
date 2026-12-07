@@ -1,0 +1,10 @@
+{
+  "text": "Minji likes music every day.",
+  "file": "generated/ab3c337cf640b6fade4ff099d66bdf6830364c7e9e4e7745270b34bbb68494aa/voice.mp3",
+  "sha256": "3aa38655f51f0201a26a7471dcd77700a74e85ef95bf30d0410a20275b3f4e31",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:10.799Z",
+  "status": "approved"
+}

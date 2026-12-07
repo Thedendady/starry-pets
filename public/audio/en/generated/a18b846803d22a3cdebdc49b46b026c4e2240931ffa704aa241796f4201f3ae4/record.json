@@ -1,0 +1,10 @@
+{
+  "text": "My brother writes letters every day.",
+  "file": "generated/a18b846803d22a3cdebdc49b46b026c4e2240931ffa704aa241796f4201f3ae4/voice.mp3",
+  "sha256": "6d59f7c40bfe17e9c0a777d5ba4027908c1c1bec004cb9ffbca5dbb390a64d89",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:13.129Z",
+  "status": "approved"
+}

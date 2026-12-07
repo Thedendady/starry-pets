@@ -1,0 +1,10 @@
+{
+  "text": "He read a book last night.",
+  "file": "generated/cc351794162be7640d7e5543cd42d4647d819e033a79fb42a72107b30f85234e/voice.mp3",
+  "sha256": "bc6b65225a0b6d775461770c2f177412d28c30a83855ad08e7f2de2c7f71f25e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:09.959Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "Stand up, please.",
+  "file": "generated/1614a6a4f086b7235736939860ed2aa54c202904745a61a3ce546fc275b3c013/voice.mp3",
+  "sha256": "ba4ddd9299c7be180af31ea31c6a1339f8bceb9fea9a671bc899d1848d296e0a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:51.854Z",
+  "status": "approved"
+}

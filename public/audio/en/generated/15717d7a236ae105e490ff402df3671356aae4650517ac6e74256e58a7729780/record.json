@@ -1,0 +1,10 @@
+{
+  "text": "I love my pet.",
+  "file": "generated/15717d7a236ae105e490ff402df3671356aae4650517ac6e74256e58a7729780/voice.mp3",
+  "sha256": "00d09f1684ebcfde2d08b486df298750bbb1208ff013daa7eb1fe0d302221576",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:50.215Z",
+  "status": "approved"
+}

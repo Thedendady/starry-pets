@@ -1,0 +1,10 @@
+{
+  "text": "cook",
+  "file": "generated/03fb94180aa0ff2c583d97bbb1fc6d84a6ba7df5bde3c267459bb9a9b8c9841b/voice.mp3",
+  "sha256": "31ab503971883bc005f7f205da69c1c601bd76dae9623e7b2c2acb88d0728f63",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.698Z",
+  "status": "approved"
+}

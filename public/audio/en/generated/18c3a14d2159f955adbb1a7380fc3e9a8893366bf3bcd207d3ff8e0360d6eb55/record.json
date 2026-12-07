@@ -1,0 +1,10 @@
+{
+  "text": "Nice to meet you.",
+  "file": "generated/18c3a14d2159f955adbb1a7380fc3e9a8893366bf3bcd207d3ff8e0360d6eb55/voice.mp3",
+  "sha256": "3eb07f00d4187a749117f3c232575dbaf72ef5c52e79978593d90215abe6b63d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:47.632Z",
+  "status": "approved"
+}

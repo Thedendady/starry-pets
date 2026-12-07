@@ -1,0 +1,10 @@
+{
+  "text": "Good afternoon!",
+  "file": "generated/a6d6ac95d95112ff3b27bd208151bb22711f9abf75a7e91b599f69b66bdb4b2e/voice.mp3",
+  "sha256": "ed4e1a022a049dadf8dcffcf275d15d66d5dee27ac4921d996b67b539ffc300f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:46.311Z",
+  "status": "approved"
+}

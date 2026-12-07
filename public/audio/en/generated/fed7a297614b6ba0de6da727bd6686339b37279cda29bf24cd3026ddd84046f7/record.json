@@ -1,0 +1,10 @@
+{
+  "text": "V, Violin",
+  "file": "generated/fed7a297614b6ba0de6da727bd6686339b37279cda29bf24cd3026ddd84046f7/voice.mp3",
+  "sha256": "ea2351c0cf1a736abd13d1953458fbe0734ffb2f487f26abc38edeb2101fa00d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:36.043Z",
+  "status": "approved"
+}

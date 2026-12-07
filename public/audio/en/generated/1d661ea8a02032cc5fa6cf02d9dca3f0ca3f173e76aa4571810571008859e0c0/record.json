@@ -1,0 +1,10 @@
+{
+  "text": "We should save water every day",
+  "file": "generated/1d661ea8a02032cc5fa6cf02d9dca3f0ca3f173e76aa4571810571008859e0c0/voice.mp3",
+  "sha256": "247f2f0579e9558f64f8f95510d65f4d350f5fb6898150d59a80a9fbe76b799a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:33.570Z",
+  "status": "approved"
+}

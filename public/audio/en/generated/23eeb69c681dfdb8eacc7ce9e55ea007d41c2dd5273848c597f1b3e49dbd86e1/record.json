@@ -1,0 +1,10 @@
+{
+  "text": "garden",
+  "file": "generated/23eeb69c681dfdb8eacc7ce9e55ea007d41c2dd5273848c597f1b3e49dbd86e1/voice.mp3",
+  "sha256": "0983e5fefcf108bd22ab247e1a367adfc8cd896b6f3a9fd972f29c4e2b8eb3b0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:07.683Z",
+  "status": "approved"
+}

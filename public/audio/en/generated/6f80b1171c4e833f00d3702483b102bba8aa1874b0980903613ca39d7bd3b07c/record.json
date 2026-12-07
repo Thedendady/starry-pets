@@ -1,0 +1,10 @@
+{
+  "text": "I am hungry.",
+  "file": "generated/6f80b1171c4e833f00d3702483b102bba8aa1874b0980903613ca39d7bd3b07c/voice.mp3",
+  "sha256": "064e861e5dcce757368602fcaf3c1a25124e7bbafee2f544dccb2cb0894b2aa6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:50.183Z",
+  "status": "approved"
+}

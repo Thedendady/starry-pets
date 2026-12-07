@@ -1,0 +1,10 @@
+{
+  "text": "It is sunny today.",
+  "file": "generated/2e6f7fe35822b1cbacf5a75cf23e23716e25261a3bbd8e71f69bc8f3e01ecabc/voice.mp3",
+  "sha256": "93e1e611c3b62d980f27682c2edac0b7df8fce6db56ed153a5d99df2842d8bdc",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:49.195Z",
+  "status": "approved"
+}

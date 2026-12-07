@@ -1,0 +1,10 @@
+{
+  "text": "smart, smarter",
+  "file": "generated/18119fb9580cd3bc47e318dfa10ffc94931d4d2cf593be27afeda9e602fa97c1/voice.mp3",
+  "sha256": "f0c95128380ca3d74e205a9f4efe0da3a62a808e777b8911836e0f7fa93ea09e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:31.684Z",
+  "status": "approved"
+}

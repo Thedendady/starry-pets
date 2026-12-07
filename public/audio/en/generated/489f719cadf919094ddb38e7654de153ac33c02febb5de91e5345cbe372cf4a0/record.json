@@ -1,0 +1,10 @@
+{
+  "text": "happy",
+  "file": "generated/489f719cadf919094ddb38e7654de153ac33c02febb5de91e5345cbe372cf4a0/voice.mp3",
+  "sha256": "bcbbc9a58082f52a28bc37984b730cefd58a1fcf85f4090d37ca9be901d90741",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:43.761Z",
+  "status": "approved"
+}

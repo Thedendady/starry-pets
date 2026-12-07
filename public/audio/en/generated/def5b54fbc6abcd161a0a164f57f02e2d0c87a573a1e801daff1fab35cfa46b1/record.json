@@ -1,0 +1,10 @@
+{
+  "text": "He wears round glasses.",
+  "file": "generated/def5b54fbc6abcd161a0a164f57f02e2d0c87a573a1e801daff1fab35cfa46b1/voice.mp3",
+  "sha256": "0831fd2d01213402de0f394ab22a8dfb9b65bd0abcb70a044a2dc0f01bf61639",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:02.126Z",
+  "status": "approved"
+}

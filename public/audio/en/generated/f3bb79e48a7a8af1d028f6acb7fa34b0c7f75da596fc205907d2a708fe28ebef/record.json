@@ -1,0 +1,10 @@
+{
+  "text": "lunch",
+  "file": "generated/f3bb79e48a7a8af1d028f6acb7fa34b0c7f75da596fc205907d2a708fe28ebef/voice.mp3",
+  "sha256": "0102a60661a0d0bd4c5ba98a1f7f090a34d176badc25ae65f30330ae186a18e9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.010Z",
+  "status": "approved"
+}

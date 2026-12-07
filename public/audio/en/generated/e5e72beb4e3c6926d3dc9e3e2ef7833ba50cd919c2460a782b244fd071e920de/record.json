@@ -1,0 +1,10 @@
+{
+  "text": "weather",
+  "file": "generated/e5e72beb4e3c6926d3dc9e3e2ef7833ba50cd919c2460a782b244fd071e920de/voice.mp3",
+  "sha256": "769c13ff04c7a739bf6a35071640bac854ade1d65e25de02a0b8ebe6e36143c1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:05.237Z",
+  "status": "approved"
+}

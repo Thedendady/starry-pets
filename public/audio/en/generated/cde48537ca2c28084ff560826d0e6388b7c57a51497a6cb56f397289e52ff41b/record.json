@@ -1,0 +1,10 @@
+{
+  "text": "friend",
+  "file": "generated/cde48537ca2c28084ff560826d0e6388b7c57a51497a6cb56f397289e52ff41b/voice.mp3",
+  "sha256": "03cc311f8cb7b05d89f94e98401ec4e6fd510cab4ff02c5b3e7f1b81f9a27ce8",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:46.061Z",
+  "status": "approved"
+}

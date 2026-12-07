@@ -1,0 +1,10 @@
+{
+  "text": "He plays soccer well.",
+  "file": "generated/183c3a05bf352260e7be813b334fe52acd9c1d1b0cf84dbdc20a2f4aa3756cc8/voice.mp3",
+  "sha256": "c0bf26fb1528cb624241c0ce4e7384c929789e711416b42afa9dc94b3b033098",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:59.106Z",
+  "status": "approved"
+}

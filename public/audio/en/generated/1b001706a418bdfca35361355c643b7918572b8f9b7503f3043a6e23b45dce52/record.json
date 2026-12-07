@@ -1,0 +1,10 @@
+{
+  "text": "hand",
+  "file": "generated/1b001706a418bdfca35361355c643b7918572b8f9b7503f3043a6e23b45dce52/voice.mp3",
+  "sha256": "1e1863ef462e73ff69af81473a23e54f874cff1b4589a067617343c3913f2c04",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:44.546Z",
+  "status": "approved"
+}

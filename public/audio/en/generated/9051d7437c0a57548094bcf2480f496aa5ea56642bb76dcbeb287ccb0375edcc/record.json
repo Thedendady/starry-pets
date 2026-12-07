@@ -1,0 +1,10 @@
+{
+  "text": "Minji draws pictures every day.",
+  "file": "generated/9051d7437c0a57548094bcf2480f496aa5ea56642bb76dcbeb287ccb0375edcc/voice.mp3",
+  "sha256": "bea0749c1503aaf4a3c4cc89ac4c04ae6da5e8e8c25016cb42319b9cde2cbc30",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:15.645Z",
+  "status": "approved"
+}

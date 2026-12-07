@@ -1,0 +1,10 @@
+{
+  "text": "You are welcome.",
+  "file": "generated/57a4f0c0240c91ea43df899aa85ddbfefc8d2b577b76ddc93a7ff7ad2dc997ef/voice.mp3",
+  "sha256": "57ca77cbf361b7638c3f70711d0c60a7d1f793506686a8021fb756ea3a9f3bf4",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:46.980Z",
+  "status": "approved"
+}

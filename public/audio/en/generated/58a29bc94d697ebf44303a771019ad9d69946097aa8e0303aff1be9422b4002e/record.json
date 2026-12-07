@@ -1,0 +1,10 @@
+{
+  "text": "He plays soccer every day.",
+  "file": "generated/58a29bc94d697ebf44303a771019ad9d69946097aa8e0303aff1be9422b4002e/voice.mp3",
+  "sha256": "493d8222a0ed51a34b0c9372322bf6565c9e7d1a308449e0e0da6d54a3f911eb",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:10.664Z",
+  "status": "approved"
+}

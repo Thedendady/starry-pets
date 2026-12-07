@@ -1,0 +1,10 @@
+{
+  "text": "Keep your room clean.",
+  "file": "generated/7a1e041f3eb2798bbcfd97053fbf1756d004366064ca6a35a2c3d182a54b9273/voice.mp3",
+  "sha256": "cdc71333acf47b21f5021a0a3dbf9c3b784d92f8942c018e78195175f673ea30",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:03.531Z",
+  "status": "approved"
+}

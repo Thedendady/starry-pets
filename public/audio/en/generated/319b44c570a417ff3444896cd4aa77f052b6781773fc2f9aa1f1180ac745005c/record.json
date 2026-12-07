@@ -1,0 +1,10 @@
+{
+  "text": "rain",
+  "file": "generated/319b44c570a417ff3444896cd4aa77f052b6781773fc2f9aa1f1180ac745005c/voice.mp3",
+  "sha256": "0ff4161111356f948467c005a5363b8cf11409951c70d820ba592b823039a81e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:42.931Z",
+  "status": "approved"
+}

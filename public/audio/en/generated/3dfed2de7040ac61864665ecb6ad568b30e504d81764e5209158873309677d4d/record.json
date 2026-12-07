@@ -1,0 +1,10 @@
+{
+  "text": "They watch baseball on TV.",
+  "file": "generated/3dfed2de7040ac61864665ecb6ad568b30e504d81764e5209158873309677d4d/voice.mp3",
+  "sha256": "1f260aa11461a4c8ca57750f9d1d17d9113c2fa04951b351ed607cc612b064d8",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:59.591Z",
+  "status": "approved"
+}

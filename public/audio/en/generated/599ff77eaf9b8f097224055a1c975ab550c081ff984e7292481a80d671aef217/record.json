@@ -1,0 +1,10 @@
+{
+  "text": "win, won",
+  "file": "generated/599ff77eaf9b8f097224055a1c975ab550c081ff984e7292481a80d671aef217/voice.mp3",
+  "sha256": "57e4cb93f24e98b8dda0d059a958d91ebfc444aa341e039e1e5d708e832014af",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:20.330Z",
+  "status": "approved"
+}

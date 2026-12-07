@@ -1,0 +1,10 @@
+{
+  "text": "swim, swam",
+  "file": "generated/cda65a2541cc09400e9ecf6a795ac595ef4517a87aa27a0b3face6f4fc1c21e3/voice.mp3",
+  "sha256": "b0b5cd5de1fc30c74b35ce28e9784579dee0a27226f1a9cb74d28ff451e30296",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:18.584Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "My name is Corgi.",
+  "file": "generated/65fa06e140d947f62357c96431e8998cd620a0b3af25413579175b4f851b8e05/voice.mp3",
+  "sha256": "da415b2af18627db7115cf8d16a0f534d0dced660565f3721a72c1d6890613f9",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:48.816Z",
+  "status": "approved"
+}

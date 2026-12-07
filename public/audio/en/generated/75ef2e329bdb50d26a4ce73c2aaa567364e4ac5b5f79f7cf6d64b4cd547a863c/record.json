@@ -1,0 +1,10 @@
+{
+  "text": "Nest",
+  "file": "generated/75ef2e329bdb50d26a4ce73c2aaa567364e4ac5b5f79f7cf6d64b4cd547a863c/voice.mp3",
+  "sha256": "934e24755961a910de7fea301e54aeda36016ec72aec23e9ca1bd77c5bbf3a88",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:33.174Z",
+  "status": "approved"
+}

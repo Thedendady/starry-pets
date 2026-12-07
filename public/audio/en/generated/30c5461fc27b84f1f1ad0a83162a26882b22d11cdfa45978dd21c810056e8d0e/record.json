@@ -1,0 +1,10 @@
+{
+  "text": "winter",
+  "file": "generated/30c5461fc27b84f1f1ad0a83162a26882b22d11cdfa45978dd21c810056e8d0e/voice.mp3",
+  "sha256": "a058deba93a85fa54c7e80c74d988f1397b25aaca3f920207c11890de36b21d3",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:05.080Z",
+  "status": "approved"
+}

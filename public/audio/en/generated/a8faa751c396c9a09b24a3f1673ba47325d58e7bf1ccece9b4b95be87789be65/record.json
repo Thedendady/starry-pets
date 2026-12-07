@@ -1,0 +1,10 @@
+{
+  "text": "Minji plays soccer every day.",
+  "file": "generated/a8faa751c396c9a09b24a3f1673ba47325d58e7bf1ccece9b4b95be87789be65/voice.mp3",
+  "sha256": "3488059d106f4389c0e9724f41af49b512112f0b8eb4b1cc2c0568237ab11cd0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:14.475Z",
+  "status": "approved"
+}

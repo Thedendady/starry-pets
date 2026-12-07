@@ -1,0 +1,10 @@
+{
+  "text": "museum",
+  "file": "generated/4919063719e8c3888b72036e074572cd6669e872a47cfb7f987a173a2e6f27b5/voice.mp3",
+  "sha256": "9d9acc30ed749c61efde8449f4c9a46038cb16822224cca49051bd01d56efdbe",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:04.105Z",
+  "status": "approved"
+}

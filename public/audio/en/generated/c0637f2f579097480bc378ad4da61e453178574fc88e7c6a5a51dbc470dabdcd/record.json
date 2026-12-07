@@ -1,0 +1,10 @@
+{
+  "text": "You must wear a helmet.",
+  "file": "generated/c0637f2f579097480bc378ad4da61e453178574fc88e7c6a5a51dbc470dabdcd/voice.mp3",
+  "sha256": "f6c5cc01125acdf3424ddb8141e8f5dc2264e3c98b65aa947f8513845ee18497",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:08.999Z",
+  "status": "approved"
+}

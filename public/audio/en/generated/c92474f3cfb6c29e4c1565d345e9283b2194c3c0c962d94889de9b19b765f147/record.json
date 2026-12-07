@@ -1,0 +1,10 @@
+{
+  "text": "X, Xylophone",
+  "file": "generated/c92474f3cfb6c29e4c1565d345e9283b2194c3c0c962d94889de9b19b765f147/voice.mp3",
+  "sha256": "436cfc6e228c0f2e744bbd2ba1d118b23db7dde377a796b00f1204b76ddc611a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:36.909Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "My teacher is very kind.",
+  "file": "generated/e2c444d44a2b05138c83c70309cf84dc8ca4acb9b2c5182122fba8d5b9a853ad/voice.mp3",
+  "sha256": "9584bf68a02529f655046b05a2a22979497d77832844273d6c8504c46e5a6e4f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:58.633Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "T, Tiger",
+  "file": "generated/08243e7c42afde2b31518772bff6eff3ce03bf50fe390fedf36d0f46a25f3ff8/voice.mp3",
+  "sha256": "c8120f1abc535eefd9bd630359c5cffd6f426b97312b85ea4b3a8c6a74916c65",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:35.429Z",
+  "status": "approved"
+}

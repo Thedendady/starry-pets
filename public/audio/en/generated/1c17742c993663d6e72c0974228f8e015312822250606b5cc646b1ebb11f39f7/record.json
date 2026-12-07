@@ -1,0 +1,10 @@
+{
+  "text": "I stayed home because it rained",
+  "file": "generated/1c17742c993663d6e72c0974228f8e015312822250606b5cc646b1ebb11f39f7/voice.mp3",
+  "sha256": "a5a0e9b45a54f09aa627999adef4378117f6ee1d20a625cbf636dc106c89ae7b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:34.500Z",
+  "status": "approved"
+}

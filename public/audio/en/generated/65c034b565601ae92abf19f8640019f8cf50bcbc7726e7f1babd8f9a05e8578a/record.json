@@ -1,0 +1,10 @@
+{
+  "text": "We watch TV every day.",
+  "file": "generated/65c034b565601ae92abf19f8640019f8cf50bcbc7726e7f1babd8f9a05e8578a/voice.mp3",
+  "sha256": "a1604df879b58d93fff817de3128ee19f3c1f185de64dc24371d29ae06628c3c",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:11.311Z",
+  "status": "approved"
+}

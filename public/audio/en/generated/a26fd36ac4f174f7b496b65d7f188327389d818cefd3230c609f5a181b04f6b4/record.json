@@ -1,0 +1,10 @@
+{
+  "text": "We rest on Sunday.",
+  "file": "generated/a26fd36ac4f174f7b496b65d7f188327389d818cefd3230c609f5a181b04f6b4/voice.mp3",
+  "sha256": "c6ece36cd2e1985013a3229889b65a0ef0ce615bdbc6afddafdf413433bbb5f6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:57.548Z",
+  "status": "approved"
+}

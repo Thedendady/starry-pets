@@ -1,0 +1,10 @@
+{
+  "text": "I like pizza.",
+  "file": "generated/c8a59ef8a2266df29abe502779c51dbda406e511cd6f37ed04274186675970a3/voice.mp3",
+  "sha256": "43f1b0adce8ed93ddbac85d0610ab85eeb08f2207ff20b8bb494b474caf43a5b",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:49.921Z",
+  "status": "approved"
+}

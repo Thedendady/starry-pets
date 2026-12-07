@@ -1,0 +1,10 @@
+{
+  "text": "She works at a hospital.",
+  "file": "generated/a107825e2de8367a407a766d4e65ff5d96604dd24bd52ef939b0455358a92501/voice.mp3",
+  "sha256": "da8c388db5af84456b78845a4da28821ccd12e7a9ebd31a8a21f87f71e03c6b7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.031Z",
+  "status": "approved"
+}

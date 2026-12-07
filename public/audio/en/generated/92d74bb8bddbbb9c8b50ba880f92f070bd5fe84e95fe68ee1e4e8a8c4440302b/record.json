@@ -1,0 +1,10 @@
+{
+  "text": "singer",
+  "file": "generated/92d74bb8bddbbb9c8b50ba880f92f070bd5fe84e95fe68ee1e4e8a8c4440302b/voice.mp3",
+  "sha256": "132822d6586906a84df0a69913679336d2782331f38d7912ac856bee6e3147f6",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.503Z",
+  "status": "approved"
+}

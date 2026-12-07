@@ -1,0 +1,10 @@
+{
+  "text": "The boy writes letters every day.",
+  "file": "generated/07fc6327174ba6ab882ad612c0922266950674c2ed0ce1f8697f3c05d3322029/voice.mp3",
+  "sha256": "088b57f6c3ab36b3781e038eef72bc3c8863822845a93dca286acb03157cd72d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:15.984Z",
+  "status": "approved"
+}

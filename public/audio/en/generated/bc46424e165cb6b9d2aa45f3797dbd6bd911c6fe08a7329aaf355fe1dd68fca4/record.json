@@ -1,0 +1,10 @@
+{
+  "text": "The boy makes cookies every day.",
+  "file": "generated/bc46424e165cb6b9d2aa45f3797dbd6bd911c6fe08a7329aaf355fe1dd68fca4/voice.mp3",
+  "sha256": "bb20b1da312912607f9ec97440598113caeb627e18823049858d5f0b47a678e7",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:11.676Z",
+  "status": "approved"
+}

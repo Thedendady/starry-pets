@@ -1,0 +1,10 @@
+{
+  "text": "Dolphins swim very fast.",
+  "file": "generated/8c81523fcb448af00431cd7631e9853206a55e93e79e46f0dd975605748f648a/voice.mp3",
+  "sha256": "ae7e607f50a3176028555debba937c5ee53e470fd93a9029970d9e549505c91d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:03.251Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "She writes letters every day.",
+  "file": "generated/4187b8280fe8abc7bf25392ef151ace6bfcaab2294a1f89282768e380666e3a5/voice.mp3",
+  "sha256": "2fb6e1e0f00435ac0ab2f64505845a1eabddf3d2942be3858f7cb65adccb33e8",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:12.335Z",
+  "status": "approved"
+}

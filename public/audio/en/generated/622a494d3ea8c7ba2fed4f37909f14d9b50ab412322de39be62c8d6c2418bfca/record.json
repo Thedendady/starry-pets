@@ -1,0 +1,10 @@
+{
+  "text": "spring",
+  "file": "generated/622a494d3ea8c7ba2fed4f37909f14d9b50ab412322de39be62c8d6c2418bfca/voice.mp3",
+  "sha256": "dec5be0ba445531c54b7a07701c20ca74c293bbd2136ec2919496294c34e5b8d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:04.821Z",
+  "status": "approved"
+}

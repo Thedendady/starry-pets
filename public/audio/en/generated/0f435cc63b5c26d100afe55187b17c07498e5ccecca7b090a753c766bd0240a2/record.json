@@ -1,0 +1,10 @@
+{
+  "text": "Tom writes letters every day.",
+  "file": "generated/0f435cc63b5c26d100afe55187b17c07498e5ccecca7b090a753c766bd0240a2/voice.mp3",
+  "sha256": "b8591045aa330d2675d71c1ef2feb8622479b3ef66678001e25971c594ebe10a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:15.168Z",
+  "status": "approved"
+}

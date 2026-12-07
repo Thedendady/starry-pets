@@ -1,0 +1,10 @@
+{
+  "text": "Help me, please.",
+  "file": "generated/be9ab90d13a2db837e64ba8b8b79ab046f518d6b3f3084af63c8317b4ce6a4ee/voice.mp3",
+  "sha256": "9e7c20067d414b0ed11129c34bb3bd513f8ece9555d8f2be120da9e9a815c6fe",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:54.553Z",
+  "status": "approved"
+}

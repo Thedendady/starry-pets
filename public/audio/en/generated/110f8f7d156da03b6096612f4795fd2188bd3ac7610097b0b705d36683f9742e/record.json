@@ -1,0 +1,10 @@
+{
+  "text": "A pilot flies an airplane.",
+  "file": "generated/110f8f7d156da03b6096612f4795fd2188bd3ac7610097b0b705d36683f9742e/voice.mp3",
+  "sha256": "d3485c95855c53ab4280c24f5a49cd08938c49945ec78e3a1d82dca4076f1132",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:59.392Z",
+  "status": "approved"
+}

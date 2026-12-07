@@ -1,0 +1,10 @@
+{
+  "text": "She will visit Busan",
+  "file": "generated/65f7cc55b4e5e4de5e5f4cc75922292cdd7f4d47209fcda1fddb3ccf589537ca/voice.mp3",
+  "sha256": "883ebc7d969cb71b08325fe7de9c3aeb684b9698225869abaf9b24b12da7b25a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:20.921Z",
+  "status": "approved"
+}

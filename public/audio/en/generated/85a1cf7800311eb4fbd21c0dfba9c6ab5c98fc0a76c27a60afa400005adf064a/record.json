@@ -1,0 +1,10 @@
+{
+  "text": "Tie your shoes tightly.",
+  "file": "generated/85a1cf7800311eb4fbd21c0dfba9c6ab5c98fc0a76c27a60afa400005adf064a/voice.mp3",
+  "sha256": "459c05ceaf66678a052b87c2f84ef9a5ae5c62170d3399ba0e5504e1a6432c3d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:01.602Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "Let us visit the museum.",
+  "file": "generated/b810e3fb5bd92774d8ad703a40fd5b227b42df796eda4c6b8cd433f549a5e936/voice.mp3",
+  "sha256": "638e92c249184fa8870733a0532562971d9c8a2689e823a6fb234e115b411535",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.192Z",
+  "status": "approved"
+}

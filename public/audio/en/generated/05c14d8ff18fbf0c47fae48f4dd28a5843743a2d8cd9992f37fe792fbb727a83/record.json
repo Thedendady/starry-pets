@@ -1,0 +1,10 @@
+{
+  "text": "The star is very bright.",
+  "file": "generated/05c14d8ff18fbf0c47fae48f4dd28a5843743a2d8cd9992f37fe792fbb727a83/voice.mp3",
+  "sha256": "87e50c5a67be31791343afd379ae8819e2621526cdbf0f227e6e8e3ad43c7975",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:03.784Z",
+  "status": "approved"
+}

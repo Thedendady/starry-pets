@@ -1,0 +1,10 @@
+{
+  "text": "journey",
+  "file": "generated/cde56892bbebbf6c5fe56cf3317f558aec67aeb0ba19504ca3c9e6801cb45b28/voice.mp3",
+  "sha256": "6fe7d2b132fccf80c491ae961d79c9199d469c10d5b82247f7bd4b9dbd4333e0",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:27.565Z",
+  "status": "approved"
+}

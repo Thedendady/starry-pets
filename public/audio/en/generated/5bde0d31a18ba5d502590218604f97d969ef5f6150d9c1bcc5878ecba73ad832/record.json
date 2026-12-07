@@ -1,0 +1,10 @@
+{
+  "text": "We have dinner together.",
+  "file": "generated/5bde0d31a18ba5d502590218604f97d969ef5f6150d9c1bcc5878ecba73ad832/voice.mp3",
+  "sha256": "e5efcd2dad5942a0f4e724e11f4ad41855b45e61e03c4fb27bc20094721b566a",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:58.613Z",
+  "status": "approved"
+}

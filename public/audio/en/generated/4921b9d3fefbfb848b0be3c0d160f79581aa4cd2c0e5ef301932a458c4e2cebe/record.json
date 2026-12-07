@@ -1,0 +1,10 @@
+{
+  "text": "She plays the piano.",
+  "file": "generated/4921b9d3fefbfb848b0be3c0d160f79581aa4cd2c0e5ef301932a458c4e2cebe/voice.mp3",
+  "sha256": "5534503fb6c56a6936162eded33a1fb5eef40e8bb3c115022ab0f3f21448ecbf",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:59.862Z",
+  "status": "approved"
+}

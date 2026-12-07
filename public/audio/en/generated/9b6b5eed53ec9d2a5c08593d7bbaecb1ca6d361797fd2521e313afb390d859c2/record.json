@@ -1,0 +1,10 @@
+{
+  "text": "Z, Zebra",
+  "file": "generated/9b6b5eed53ec9d2a5c08593d7bbaecb1ca6d361797fd2521e313afb390d859c2/voice.mp3",
+  "sha256": "70901ec0448b00dd7a5f2cc920e1987fd1646d6cf14442b8b741d9438fb3454d",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:37.495Z",
+  "status": "approved"
+}

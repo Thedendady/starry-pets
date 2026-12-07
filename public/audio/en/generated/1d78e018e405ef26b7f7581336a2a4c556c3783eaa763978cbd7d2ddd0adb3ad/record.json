@@ -1,0 +1,10 @@
+{
+  "text": "piano",
+  "file": "generated/1d78e018e405ef26b7f7581336a2a4c556c3783eaa763978cbd7d2ddd0adb3ad/voice.mp3",
+  "sha256": "9b27228f5e63b9e8568e4160f6654d21312b0251941a7e9f2fda69947deb4627",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:07.327Z",
+  "status": "approved"
+}

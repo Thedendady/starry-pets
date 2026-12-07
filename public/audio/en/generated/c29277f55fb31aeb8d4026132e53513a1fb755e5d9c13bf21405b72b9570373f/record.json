@@ -1,0 +1,10 @@
+{
+  "text": "hope",
+  "file": "generated/c29277f55fb31aeb8d4026132e53513a1fb755e5d9c13bf21405b72b9570373f/voice.mp3",
+  "sha256": "417bba1b570c31d897fe4a1349c3daa442602076cbbdaea80ab36237d21cc612",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:28.314Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "bag",
+  "file": "generated/c018019b6a8b01ab5868cf4be8db327a7549ae03202548b9ffcd2671c4c2b624/voice.mp3",
+  "sha256": "38770f29260491cfc75c9edf92a0a7c1d8e555d94fcf23920f8c1d086aa9ad67",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:41.094Z",
+  "status": "approved"
+}

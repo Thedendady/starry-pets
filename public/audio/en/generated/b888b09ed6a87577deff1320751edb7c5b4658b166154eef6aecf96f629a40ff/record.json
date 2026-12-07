@@ -1,0 +1,10 @@
+{
+  "text": "He likes music every day.",
+  "file": "generated/b888b09ed6a87577deff1320751edb7c5b4658b166154eef6aecf96f629a40ff/voice.mp3",
+  "sha256": "0c463b0a5f502cd1070fd5a6858230a16a9a3f88bc5286e36763f949a8a26089",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:15.534Z",
+  "status": "approved"
+}

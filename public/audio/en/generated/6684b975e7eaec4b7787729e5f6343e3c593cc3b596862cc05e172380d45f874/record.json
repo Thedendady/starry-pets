@@ -1,0 +1,10 @@
+{
+  "text": "I am very happy today.",
+  "file": "generated/6684b975e7eaec4b7787729e5f6343e3c593cc3b596862cc05e172380d45f874/voice.mp3",
+  "sha256": "9b34e1e38dd7029076fe33ca5f210c83ef6c22445b674b1e98b50152ac604790",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:02.728Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "F, Fish",
+  "file": "generated/8e5bf35b324e5cff640785c07db797f42a3def2664a42db4dc62cdbc2850d3d1/voice.mp3",
+  "sha256": "3b227ad2368b0c5f25d381f1661624855b26d1123a065670e4d2942c56497362",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:30.966Z",
+  "status": "approved"
+}

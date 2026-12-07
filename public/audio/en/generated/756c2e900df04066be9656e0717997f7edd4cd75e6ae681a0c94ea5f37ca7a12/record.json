@@ -1,0 +1,10 @@
+{
+  "text": "My sister plays soccer every day.",
+  "file": "generated/756c2e900df04066be9656e0717997f7edd4cd75e6ae681a0c94ea5f37ca7a12/voice.mp3",
+  "sha256": "7523ddc5b2dccf3e0b37b1bad0917b13fb3dca569920574c00bd698442aaf357",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:15.351Z",
+  "status": "approved"
+}

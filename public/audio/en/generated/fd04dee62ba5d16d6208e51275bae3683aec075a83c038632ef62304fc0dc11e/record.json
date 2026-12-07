@@ -1,0 +1,10 @@
+{
+  "text": "Flowers bloom in spring.",
+  "file": "generated/fd04dee62ba5d16d6208e51275bae3683aec075a83c038632ef62304fc0dc11e/voice.mp3",
+  "sha256": "c2378f2eff3b54ebc11fe4fdb32b2fe84f851f90d910bba9cce3933d9bcb0f33",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:55.651Z",
+  "status": "approved"
+}

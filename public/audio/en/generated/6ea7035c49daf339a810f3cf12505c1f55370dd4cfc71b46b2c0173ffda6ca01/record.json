@@ -1,0 +1,10 @@
+{
+  "text": "W, Whale",
+  "file": "generated/6ea7035c49daf339a810f3cf12505c1f55370dd4cfc71b46b2c0173ffda6ca01/voice.mp3",
+  "sha256": "def35b2a7ccd86d6e7201a289c09df994f229840478f1476a35af09d3325311f",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:36.419Z",
+  "status": "approved"
+}

@@ -1,0 +1,10 @@
+{
+  "text": "We play soccer on Wednesday.",
+  "file": "generated/d3e0e9c130edd279b8cd461a5239dd7ee7e8606dc3cc561cdea7f6ee87e4d286/voice.mp3",
+  "sha256": "f38eccc81590156fe25e4c74b66ce6d3a1649bd2754bd42c0a43cd9d73786b30",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:56.908Z",
+  "status": "approved"
+}

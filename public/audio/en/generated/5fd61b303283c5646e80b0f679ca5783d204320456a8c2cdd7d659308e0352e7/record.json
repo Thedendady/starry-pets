@@ -1,0 +1,10 @@
+{
+  "text": "go, went",
+  "file": "generated/5fd61b303283c5646e80b0f679ca5783d204320456a8c2cdd7d659308e0352e7/voice.mp3",
+  "sha256": "6738812e0d96d423efdb318da7dd2620f1cd2a60ceaad6fa79a67bdac7b63f62",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:17.149Z",
+  "status": "approved"
+}

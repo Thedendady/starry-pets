@@ -1,0 +1,10 @@
+{
+  "text": "young, younger",
+  "file": "generated/cb3d9ed4b2dd2c526185ea086dbc38e3d09fcf22e85d0f1ea1686c2f351b6c3d/voice.mp3",
+  "sha256": "317a5bf23fc685dee8750dcaa408dbcafd53a95b28d8d0f5808677e8109eaf15",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:32.806Z",
+  "status": "approved"
+}

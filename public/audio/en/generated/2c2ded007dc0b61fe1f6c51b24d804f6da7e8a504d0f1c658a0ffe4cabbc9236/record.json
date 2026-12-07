@@ -1,0 +1,10 @@
+{
+  "text": "Take your umbrella today.",
+  "file": "generated/2c2ded007dc0b61fe1f6c51b24d804f6da7e8a504d0f1c658a0ffe4cabbc9236/voice.mp3",
+  "sha256": "0a8e78f7568e7567b5c4c96fa75cae3c903057ac87ea72615881037608c8a978",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:01.525Z",
+  "status": "approved"
+}

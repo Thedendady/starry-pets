@@ -1,0 +1,10 @@
+{
+  "text": "I went to the park yesterday.",
+  "file": "generated/585bf67236eb8de3401bc88f2ce3535d659e8522ada8b00717a4145f2c599640/voice.mp3",
+  "sha256": "ba796eb9e89dea1dded11a79de5a873dfb5767978b215da6e5f62d8b11e168ea",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:08.940Z",
+  "status": "approved"
+}

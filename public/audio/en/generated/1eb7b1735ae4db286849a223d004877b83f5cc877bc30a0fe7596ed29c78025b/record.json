@@ -1,0 +1,10 @@
+{
+  "text": "meet, met",
+  "file": "generated/1eb7b1735ae4db286849a223d004877b83f5cc877bc30a0fe7596ed29c78025b/voice.mp3",
+  "sha256": "25932265b8bdb0dae4b1cd2a94919c35f22a3c3cd2fac16662ad2dc0b5c8580e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:19.881Z",
+  "status": "approved"
+}

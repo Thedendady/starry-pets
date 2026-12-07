@@ -1,0 +1,10 @@
+{
+  "text": "Minji makes cookies every day.",
+  "file": "generated/5fb4dcded1ef5b80345a8628c8dd915acfeb165d158a81c7497d56f554848c31/voice.mp3",
+  "sha256": "4d4f83376db90bf846b812f5b8d3861209bd40092dd21222934d42f7c9eb52b1",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:13.437Z",
+  "status": "approved"
+}

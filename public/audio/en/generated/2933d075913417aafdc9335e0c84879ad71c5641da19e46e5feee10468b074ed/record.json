@@ -1,0 +1,10 @@
+{
+  "text": "R, Rabbit",
+  "file": "generated/2933d075913417aafdc9335e0c84879ad71c5641da19e46e5feee10468b074ed/voice.mp3",
+  "sha256": "c3bf01218e3e4b0d49ed84412f100b4befd9532844ccc485af28cc629cc7c410",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:34.855Z",
+  "status": "approved"
+}

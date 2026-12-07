@@ -1,0 +1,10 @@
+{
+  "text": "This sweater is soft.",
+  "file": "generated/349087027d41785697371e30e7152dcdf8a05bd1fa8fc7fe4abbb43fcfb3b075/voice.mp3",
+  "sha256": "eb60b3faca2ec2aaa3386572ff0e5f8f94c72b3ee57da6e574878d656b1c3572",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:01.427Z",
+  "status": "approved"
+}

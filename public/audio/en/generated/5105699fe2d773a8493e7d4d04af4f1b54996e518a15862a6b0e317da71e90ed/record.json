@@ -1,0 +1,10 @@
+{
+  "text": "Friday is my favorite day.",
+  "file": "generated/5105699fe2d773a8493e7d4d04af4f1b54996e518a15862a6b0e317da71e90ed/voice.mp3",
+  "sha256": "f0f8fde38d494a9c715e77ebdd85f20883c0a2c7ed1ff62a81e837540995712e",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:57.304Z",
+  "status": "approved"
+}

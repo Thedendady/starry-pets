@@ -1,0 +1,10 @@
+{
+  "text": "dinner",
+  "file": "generated/dda209044ad44962b012ececcc2cb2f7efd35c72d22465586e294b6493bc21c1/voice.mp3",
+  "sha256": "6effced621593e62cbd9045b3810e4b12d282280a3b38eb5542df6194103f2b2",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:06.183Z",
+  "status": "approved"
+}

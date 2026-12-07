@@ -1,0 +1,10 @@
+{
+  "text": "warm, warmer",
+  "file": "generated/b5baf077f87676c102edd7fed7e2f949f2e980420ea5cc624260451eef174c6b/voice.mp3",
+  "sha256": "5d114c0e476060ed573bd741d12491c57f648b853687e7d3de568a0939645251",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:26:32.610Z",
+  "status": "approved"
+}

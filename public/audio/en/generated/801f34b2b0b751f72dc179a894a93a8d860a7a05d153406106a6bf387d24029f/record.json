@@ -1,0 +1,10 @@
+{
+  "text": "Happy birthday!",
+  "file": "generated/801f34b2b0b751f72dc179a894a93a8d860a7a05d153406106a6bf387d24029f/voice.mp3",
+  "sha256": "e77bdeb817d2ba39fc96ddb2b021b0e3290faf8e6c64fa9c26158d2cbd186480",
+  "service": "Microsoft Edge Neural TTS (msedge-tts)",
+  "voice": "en-US-AriaNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T07:25:53.084Z",
+  "status": "approved"
+}
