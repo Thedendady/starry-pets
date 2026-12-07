@@ -1,5 +1,5 @@
 import { useFloatingToast } from '../layout/FloatingToast';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   Check,
   Cookie,
@@ -32,7 +32,11 @@ import type {
 import { playClickSound, playPurchaseSound } from '../../utils/sound';
 import { DecorIllustration } from '../room/DecorIllustration';
 import { PetIllustration } from '../room/PetIllustration';
-import { GiftBoxModal } from './GiftBoxModal';
+
+// 선물 상자 개봉 모달 지연 로딩
+const GiftBoxModal = lazy(() =>
+  import('./GiftBoxModal').then((m) => ({ default: m.GiftBoxModal })),
+);
 
 type ShopSubTab = 'giftbox' | 'food' | 'room' | 'egg' | 'charge';
 
@@ -495,12 +499,16 @@ export function ShopTab() {
       )}
 
       {/* 랜덤 선물 상자 개봉 연출 모달 */}
-      <GiftBoxModal
-        isOpen={isGiftModalOpen}
-        result={giftResult}
-        onClose={() => setIsGiftModalOpen(false)}
-        onOpenAnother={handleOpenGiftBox}
-      />
+      {isGiftModalOpen && (
+        <Suspense fallback={null}>
+          <GiftBoxModal
+            isOpen
+            result={giftResult}
+            onClose={() => setIsGiftModalOpen(false)}
+            onOpenAnother={handleOpenGiftBox}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

@@ -5,8 +5,12 @@ import {
   BarChart3,
   Check,
   ChevronDown,
+  Cloud,
+  CloudOff,
   Download,
+  Gift,
   Lock,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Star,
@@ -14,6 +18,14 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import {
+  changeFamilySyncCode,
+  triggerManualCloudSync,
+} from '../../lib/cloudSync';
+import {
+  DEFAULT_FAMILY_SYNC_CODE,
+  isSupabaseConfigured,
+} from '../../lib/supabase';
 import { useGameStore } from '../../store/useGameStore';
 import type { StudyGradeLevel, StudySubject } from '../../types/game';
 import {
@@ -56,15 +68,22 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [quizInput, setQuizInput] = useState('');
   const { show: flashMsg, toast } = useFloatingToast('bg-[#DCFCE7]');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [familyCodeInput, setFamilyCodeInput] = useState(DEFAULT_FAMILY_SYNC_CODE);
+  const [bonusCodeInput, setBonusCodeInput] = useState('');
+  const [isSyncBusy, setIsSyncBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parentSettings = useGameStore((s) => s.parentSettings);
   const todayRecord = useGameStore((s) => s.getTodayRecord());
+  const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
+  const cloudLastSyncedAt = useGameStore((s) => s.cloudLastSyncedAt);
+  const familySyncCode = useGameStore((s) => s.familySyncCode);
   const setFixedGrade = useGameStore((s) => s.setFixedGrade);
   const updateParentSettings = useGameStore((s) => s.updateParentSettings);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
   const importSaveJson = useGameStore((s) => s.importSaveJson);
   const resetAllData = useGameStore((s) => s.resetAllData);
+  const redeemBonusCode = useGameStore((s) => s.redeemBonusCode);
   const devGrantTestStars = useGameStore((s) =>
     import.meta.env.DEV ? s.devGrantTestStars : undefined,
   );
@@ -78,8 +97,10 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
       setQuiz(createMultiplicationQuiz());
       setQuizInput('');
       setConfirmReset(false);
+      setBonusCodeInput('');
+      setFamilyCodeInput(familySyncCode);
     }
-  }, [isOpen]);
+  }, [isOpen, familySyncCode]);
 
   if (!isOpen) return null;
 
@@ -128,6 +149,19 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     e.target.value = '';
   };
 
+  const handleRedeemBonusCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = redeemBonusCode(bonusCodeInput);
+    if (result.success) {
+      playPurchaseSound();
+      setBonusCodeInput('');
+      flashMsg('코드 적용 완료! +100,000 별이 지급되었습니다.');
+    } else {
+      playWrongSound();
+      flashMsg('유효하지 않은 코드입니다.');
+    }
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B2338]/65 p-4"
@@ -136,7 +170,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
       aria-labelledby="parent-modal-title"
     >
       {toast}
-      <div className="cartoon-card w-full max-w-sm max-h-[86vh] flex flex-col bg-[#FFFDF5] overflow-hidden animate-pop-in">
+      <div className="cartoon-card w-full max-w-sm max-h-[86dvh] flex flex-col bg-[#FFFDF5] overflow-hidden animate-pop-in">
         {/* 헤더 */}
         <div className="flex items-center justify-between bg-[#A78BFA] border-b-[3px] border-[#2B2338] px-4 py-3 text-[#FFFDF5] shrink-0">
           <div className="flex items-center gap-2">
@@ -301,6 +335,137 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* 보너스 코드 입력 */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-[#EC4899] stroke-[2.5]" />
+                <span>보너스 코드 입력</span>
+              </h3>
+              <form
+                onSubmit={handleRedeemBonusCode}
+                className="cartoon-card-sm bg-white p-2.5 flex items-center gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={bonusCodeInput}
+                  onChange={(e) => setBonusCodeInput(e.target.value)}
+                  onFocus={(e) => {
+                    const target = e.currentTarget;
+                    window.setTimeout(() => {
+                      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 180);
+                  }}
+                  placeholder="코드를 입력하세요"
+                  aria-label="보너스 코드 입력"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2B2338] placeholder:text-[#9A8FB0] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]/50"
+                />
+                <button
+                  type="submit"
+                  className="cartoon-btn bg-[#FFCE31] text-[#2B2338] px-3.5 py-1.5 text-xs font-extrabold shrink-0"
+                >
+                  확인
+                </button>
+              </form>
+            </div>
+
+            {/* 가족 클라우드 실시간 동기화 (스마트폰·태블릿 연동) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
+                  {cloudSyncStatus === 'synced' ? (
+                    <Cloud className="w-4 h-4 text-[#16A34A] stroke-[2.5]" />
+                  ) : cloudSyncStatus === 'syncing' ? (
+                    <RefreshCw className="w-4 h-4 text-[#0284C7] stroke-[2.5] animate-spin" />
+                  ) : (
+                    <CloudOff className="w-4 h-4 text-[#78716C] stroke-[2.5]" />
+                  )}
+                  <span>가족 클라우드 동기화</span>
+                </h3>
+                <span
+                  className={`cartoon-badge px-2 py-0.5 text-[10px] font-extrabold ${
+                    cloudSyncStatus === 'synced'
+                      ? 'bg-[#DCFCE7] text-[#15803D]'
+                      : cloudSyncStatus === 'syncing'
+                        ? 'bg-[#E0F2FE] text-[#0369A1]'
+                        : 'bg-[#F3EFE6] text-[#78716C]'
+                  }`}
+                >
+                  {cloudSyncStatus === 'synced'
+                    ? '동기화 완료'
+                    : cloudSyncStatus === 'syncing'
+                      ? '동기화 중...'
+                      : '오프라인 대기'}
+                </span>
+              </div>
+
+              <div className="cartoon-card-sm bg-white p-2.5 space-y-2">
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={familyCodeInput}
+                    onChange={(e) => setFamilyCodeInput(e.target.value)}
+                    placeholder={DEFAULT_FAMILY_SYNC_CODE}
+                    aria-label="가족 동기화 코드"
+                    className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2B2338]"
+                  />
+                  <button
+                    type="button"
+                    disabled={isSyncBusy}
+                    onClick={async () => {
+                      playClickSound();
+                      setIsSyncBusy(true);
+                      try {
+                        const applied = await changeFamilySyncCode(familyCodeInput);
+                        setFamilyCodeInput(applied);
+                        flashMsg(`가족 코드 '${applied}'로 연결했어요!`);
+                      } finally {
+                        setIsSyncBusy(false);
+                      }
+                    }}
+                    className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] px-3 py-1.5 text-[11px] font-extrabold shrink-0"
+                  >
+                    코드 적용
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#6B5E80]">
+                  <span className="truncate">
+                    {!isSupabaseConfigured
+                      ? `로컬 저장 모드 (코드: ${familySyncCode})`
+                      : cloudLastSyncedAt
+                        ? `최근 동기화: ${new Date(cloudLastSyncedAt).toLocaleTimeString('ko-KR')}`
+                        : `자동 연결 코드: ${familySyncCode}`}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isSyncBusy || !isSupabaseConfigured}
+                    onClick={async () => {
+                      playClickSound();
+                      setIsSyncBusy(true);
+                      try {
+                        const ok = await triggerManualCloudSync();
+                        flashMsg(ok ? '클라우드와 최신 상태로 동기화했어요!' : '오프라인 대기 상태입니다.');
+                      } finally {
+                        setIsSyncBusy(false);
+                      }
+                    }}
+                    className={`cartoon-btn px-2 py-1 text-[10px] font-extrabold flex items-center gap-1 shrink-0 ${
+                      isSupabaseConfigured
+                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                        : 'bg-[#E5DFD0] text-[#8E83A3] cursor-not-allowed'
+                    }`}
+                  >
+                    <RefreshCw className={`w-3 h-3 ${isSyncBusy ? 'animate-spin' : ''}`} />
+                    지금 동기화
+                  </button>
+                </div>
               </div>
             </div>
 

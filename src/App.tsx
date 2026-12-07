@@ -1,14 +1,35 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { FloatingToast } from './components/layout/FloatingToast';
 import { BottomNav } from './components/layout/BottomNav';
 import { TopBar } from './components/layout/TopBar';
-import { AdventureTab } from './components/adventure/AdventureTab';
-import { ParentModal } from './components/parent/ParentModal';
 import { RoomTab } from './components/room/RoomTab';
-import { ShopTab } from './components/shop/ShopTab';
-import { StudyTab } from './components/study/StudyTab';
 import { useGameStore } from './store/useGameStore';
+import { initCloudSync } from './lib/cloudSync';
 import { initAudioUnlock } from './utils/tts';
+
+// 무거운 탭·모달 컴포넌트 지연 로딩으로 초기 번들 크기 최적화
+const StudyTab = lazy(() =>
+  import('./components/study/StudyTab').then((m) => ({ default: m.StudyTab })),
+);
+const AdventureTab = lazy(() =>
+  import('./components/adventure/AdventureTab').then((m) => ({ default: m.AdventureTab })),
+);
+const ShopTab = lazy(() =>
+  import('./components/shop/ShopTab').then((m) => ({ default: m.ShopTab })),
+);
+const ParentModal = lazy(() =>
+  import('./components/parent/ParentModal').then((m) => ({ default: m.ParentModal })),
+);
+
+function TabLoadingFallback() {
+  return (
+    <div className="h-full w-full flex items-center justify-center p-6">
+      <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-2.5 text-xs font-extrabold text-[#4A3F5C]">
+        화면을 불러오고 있어요...
+      </div>
+    </div>
+  );
+}
 
 /** Starry Pets 메인 앱 프레임 (모바일 세로 및 태블릿/PC 중앙 반응형 컨테이너) */
 export function App() {
@@ -21,10 +42,14 @@ export function App() {
 
   const [isParentModalOpen, setIsParentModalOpen] = useState(false);
 
-  // 앱 최초 진입 시 출석 보너스 체크 + 모바일 첫 터치 오디오 잠금 해제 등록
+  // 앱 최초 진입 시 출석 보너스 체크 + 모바일 첫 터치 오디오 잠금 해제 + 클라우드 양방향 동기화
   useEffect(() => {
     checkDailyAttendance();
     initAudioUnlock();
+    const stopCloudSync = initCloudSync();
+    return () => {
+      stopCloudSync();
+    };
   }, [checkDailyAttendance]);
 
   // 신규 뱃지 획득 토스트 자동 닫기 (1.8초)
@@ -71,15 +96,21 @@ export function App() {
         )}
 
         {/* 메인 콘텐츠 영역 */}
-        <main className="flex-1 min-h-0 scroll-area">{renderActiveTab()}</main>
+        <main className="flex-1 min-h-0 scroll-area">
+          <Suspense fallback={<TabLoadingFallback />}>{renderActiveTab()}</Suspense>
+        </main>
 
         <BottomNav />
 
-        {/* 학부모 설정 임시 모달 */}
-        {isParentModalOpen && <ParentModal
-          isOpen
-          onClose={() => setIsParentModalOpen(false)}
-        />}
+        {/* 학부모 설정 모달 */}
+        {isParentModalOpen && (
+          <Suspense fallback={null}>
+            <ParentModal
+              isOpen
+              onClose={() => setIsParentModalOpen(false)}
+            />
+          </Suspense>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { Lock, Volume2, VolumeX } from 'lucide-react';
+import { Cloud, CloudOff, Lock, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import { getPetImageUrl, getPetSpeciesById } from '../../data/pets';
 import {
   getPetGrowthProgress,
@@ -15,7 +15,15 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   const stars = useGameStore((s) => s.stars);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
   const currentPet = useGameStore((s) => s.getCurrentPet());
+
+  const syncLabel =
+    cloudSyncStatus === 'synced'
+      ? '동기화 완료'
+      : cloudSyncStatus === 'syncing'
+        ? '동기화 중'
+        : '오프라인 대기';
   const growth = getPetGrowthProgress(
     currentPet.exp,
     currentPet.level ?? 1,
@@ -76,8 +84,34 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
           </div>
         </div>
 
-        {/* 우측: 3D 광택 사운드 & 학부모 자물쇠 버튼 */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* 우측: 클라우드 동기화 배지 + 3D 광택 사운드 + 학부모 자물쇠 버튼 */}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playClickSound();
+              onOpenParentModal();
+            }}
+            title={syncLabel}
+            aria-label={`클라우드 상태: ${syncLabel}`}
+            className={`cartoon-btn h-9 px-1.5 flex items-center justify-center gap-0.5 text-[10px] font-extrabold ${
+              cloudSyncStatus === 'synced'
+                ? 'bg-[#DCFCE7] text-[#15803D]'
+                : cloudSyncStatus === 'syncing'
+                  ? 'bg-[#E0F2FE] text-[#0369A1]'
+                  : 'bg-[#F3EFE6] text-[#78716C]'
+            }`}
+          >
+            {cloudSyncStatus === 'synced' ? (
+              <Cloud className="w-3.5 h-3.5 stroke-[2.6]" />
+            ) : cloudSyncStatus === 'syncing' ? (
+              <RefreshCw className="w-3.5 h-3.5 stroke-[2.6] animate-spin" />
+            ) : (
+              <CloudOff className="w-3.5 h-3.5 stroke-[2.6]" />
+            )}
+            <span className="hidden sm:inline leading-none">{syncLabel}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {

@@ -20,6 +20,11 @@ import {
   getNextPetLevelExp,
   getPetSpeciesById,
 } from '../data/pets';
+import {
+  DEFAULT_FAMILY_SYNC_CODE,
+  getStoredFamilySyncCode,
+  isSupabaseConfigured,
+} from '../lib/supabase';
 import { MAX_INTERNAL_STAGE } from '../data/stages';
 import type {
   AttendanceBonusNotice,
@@ -568,7 +573,68 @@ export interface StudySessionCommitResult {
   newBadges: BadgeUnlockNotice[];
 }
 
+/** 클라우드 동기화 표시 상태 (비영구 UI 메타데이터) */
+export type CloudSyncStatus = 'synced' | 'syncing' | 'offline';
+
+function extractPersistableState(s: GameState) {
+  return {
+    stars: s.stars,
+    soundEnabled: s.soundEnabled,
+    pets: s.pets,
+    currentPetId: s.currentPetId,
+    selectedAdventurePetId: s.selectedAdventurePetId,
+    currentStage: s.currentStage,
+    activeRoomPetIds: s.activeRoomPetIds,
+    adultPetFigures: s.adultPetFigures,
+    foodInventory: s.foodInventory,
+    petAccessories: s.petAccessories,
+    ownedDecorIds: s.ownedDecorIds,
+    roomPlacement: s.roomPlacement,
+    equipmentInventory: s.equipmentInventory,
+    equippedGear: s.equippedGear,
+    statUpgrades: s.statUpgrades,
+    petSkillLevel: s.petSkillLevel,
+    petSkillLevels: s.petSkillLevels,
+    stageProgress: s.stageProgress,
+    solvedQuestionIds: s.solvedQuestionIds,
+    totalProblemsSolved: s.totalProblemsSolved,
+    perfectSetCount: s.perfectSetCount,
+    subjectSolvedCounts: s.subjectSolvedCounts,
+    subjectPerfectCounts: s.subjectPerfectCounts,
+    highScoreStreakByKey: s.highScoreStreakByKey,
+    masteredStageKeys: s.masteredStageKeys,
+    allRounderDates: s.allRounderDates,
+    reviewCorrectCount: s.reviewCorrectCount,
+    currentCorrectCombo: s.currentCorrectCombo,
+    maxCorrectCombo: s.maxCorrectCombo,
+    earlyBirdCount: s.earlyBirdCount,
+    weekendStudyDates: s.weekendStudyDates,
+    totalBossClears: s.totalBossClears,
+    highestStageCleared: s.highestStageCleared,
+    unlockedBadgeIds: s.unlockedBadgeIds,
+    unlockedBadgeDates: s.unlockedBadgeDates,
+    lastAttendanceDate: s.lastAttendanceDate,
+    attendanceStreak: s.attendanceStreak,
+    maxAttendanceStreak: s.maxAttendanceStreak,
+    totalAttendanceDays: s.totalAttendanceDays,
+    parentSettings: s.parentSettings,
+    dailyRecords: s.dailyRecords,
+    expFormulaVersion: s.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
+  };
+}
+
 export interface GameStore extends GameState {
+  /** 클라우드 실시간 동기화 상태 (localStorage partialize 제외) */
+  cloudSyncStatus: CloudSyncStatus;
+  cloudLastSyncedAt: string | null;
+  familySyncCode: string;
+  setCloudSyncMeta: (partial: {
+    status?: CloudSyncStatus;
+    lastSyncedAt?: string | null;
+    familyCode?: string;
+  }) => void;
+  getSyncPayload: () => Record<string, unknown>;
+  applyCloudState: (remotePayload: Partial<GameState>) => boolean;
   setActiveTab: (tab: MainTab) => void;
   toggleSound: () => void;
   checkDailyAttendance: () => AttendanceBonusNotice | null;
@@ -648,6 +714,8 @@ export interface GameStore extends GameState {
   /** 개발 환경 전용 테스트 도구 (프로덕션 빌드에서는 존재하지 않음) */
   devGrantTestStars?: (amount: number) => void;
   devUnlockStages?: () => void;
+  /** 보너스 코드 검증 및 별 지급 (프로덕션 포함 실기기 테스트·이벤트 지원) */
+  redeemBonusCode: (rawCode: string) => { success: boolean; grantedStars: number };
   exportSaveJson: () => string;
   importSaveJson: (rawJson: string) => boolean;
   setCurrentPet: (petId: string) => void;
@@ -664,6 +732,40 @@ export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => ({
       ...createInitialGameState(),
+      cloudSyncStatus: isSupabaseConfigured ? 'syncing' : 'offline',
+      cloudLastSyncedAt: null,
+      familySyncCode: getStoredFamilySyncCode() || DEFAULT_FAMILY_SYNC_CODE,
+
+      setCloudSyncMeta: (partial) =>
+        set((state) => ({
+          cloudSyncStatus: partial.status ?? state.cloudSyncStatus,
+          cloudLastSyncedAt:
+            partial.lastSyncedAt !== undefined ? partial.lastSyncedAt : state.cloudLastSyncedAt,
+          familySyncCode: partial.familyCode ?? state.familySyncCode,
+        })),
+
+      getSyncPayload: () => extractPersistableState(get()),
+
+      applyCloudState: (remotePayload) => {
+        if (
+          !remotePayload ||
+          typeof remotePayload.stars !== 'number' ||
+          !Array.isArray(remotePayload.pets)
+        ) {
+          return false;
+        }
+        const currentTab = get().activeTab;
+        const sanitized = sanitizePersistedState(remotePayload);
+        set({
+          ...createInitialGameState(),
+          ...remotePayload,
+          ...sanitized,
+          activeTab: currentTab,
+          badgeToastQueue: [],
+          pendingAttendanceBonus: null,
+        });
+        return true;
+      },
 
       setActiveTab: (tab) => set({ activeTab: tab }),
 
@@ -1774,56 +1876,25 @@ export const useGameStore = create<GameStore>()(
           }
         : {}),
 
+      redeemBonusCode: (rawCode) => {
+        const normalized = rawCode.trim().toLowerCase();
+        if (normalized !== 'theoeden') {
+          return { success: false, grantedStars: 0 };
+        }
+        const BONUS_STARS = 100000;
+        set((state) => ({
+          stars: state.stars + BONUS_STARS,
+        }));
+        return { success: true, grantedStars: BONUS_STARS };
+      },
+
       exportSaveJson: () => {
         const s = get();
         return JSON.stringify(
           {
             version: 6,
             exportedAt: new Date().toISOString(),
-            data: {
-              stars: s.stars,
-              soundEnabled: s.soundEnabled,
-              pets: s.pets,
-              currentPetId: s.currentPetId,
-              selectedAdventurePetId: s.selectedAdventurePetId,
-              currentStage: s.currentStage,
-              activeRoomPetIds: s.activeRoomPetIds,
-              adultPetFigures: s.adultPetFigures,
-              foodInventory: s.foodInventory,
-              petAccessories: s.petAccessories,
-              ownedDecorIds: s.ownedDecorIds,
-              roomPlacement: s.roomPlacement,
-              equipmentInventory: s.equipmentInventory,
-              equippedGear: s.equippedGear,
-              statUpgrades: s.statUpgrades,
-              petSkillLevel: s.petSkillLevel,
-              petSkillLevels: s.petSkillLevels,
-              stageProgress: s.stageProgress,
-              solvedQuestionIds: s.solvedQuestionIds,
-              totalProblemsSolved: s.totalProblemsSolved,
-              perfectSetCount: s.perfectSetCount,
-              subjectSolvedCounts: s.subjectSolvedCounts,
-              subjectPerfectCounts: s.subjectPerfectCounts,
-              highScoreStreakByKey: s.highScoreStreakByKey,
-              masteredStageKeys: s.masteredStageKeys,
-              allRounderDates: s.allRounderDates,
-              reviewCorrectCount: s.reviewCorrectCount,
-              currentCorrectCombo: s.currentCorrectCombo,
-              maxCorrectCombo: s.maxCorrectCombo,
-              earlyBirdCount: s.earlyBirdCount,
-              weekendStudyDates: s.weekendStudyDates,
-              totalBossClears: s.totalBossClears,
-              highestStageCleared: s.highestStageCleared,
-              unlockedBadgeIds: s.unlockedBadgeIds,
-              unlockedBadgeDates: s.unlockedBadgeDates,
-              lastAttendanceDate: s.lastAttendanceDate,
-              attendanceStreak: s.attendanceStreak,
-              maxAttendanceStreak: s.maxAttendanceStreak,
-              totalAttendanceDays: s.totalAttendanceDays,
-              parentSettings: s.parentSettings,
-              dailyRecords: s.dailyRecords,
-              expFormulaVersion: s.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
-            },
+            data: extractPersistableState(s),
           },
           null,
           2,
@@ -1914,50 +1985,7 @@ export const useGameStore = create<GameStore>()(
           badgeToastQueue: [],
         };
       },
-      partialize: (state) => ({
-        stars: state.stars,
-        soundEnabled: state.soundEnabled,
-        pets: state.pets,
-        currentPetId: state.currentPetId,
-        selectedAdventurePetId: state.selectedAdventurePetId,
-        currentStage: state.currentStage,
-        activeRoomPetIds: state.activeRoomPetIds,
-        adultPetFigures: state.adultPetFigures,
-        foodInventory: state.foodInventory,
-        petAccessories: state.petAccessories,
-        ownedDecorIds: state.ownedDecorIds,
-        roomPlacement: state.roomPlacement,
-        equipmentInventory: state.equipmentInventory,
-        equippedGear: state.equippedGear,
-        statUpgrades: state.statUpgrades,
-        petSkillLevel: state.petSkillLevel,
-        petSkillLevels: state.petSkillLevels,
-        stageProgress: state.stageProgress,
-        solvedQuestionIds: state.solvedQuestionIds,
-        totalProblemsSolved: state.totalProblemsSolved,
-        perfectSetCount: state.perfectSetCount,
-        subjectSolvedCounts: state.subjectSolvedCounts,
-        subjectPerfectCounts: state.subjectPerfectCounts,
-        highScoreStreakByKey: state.highScoreStreakByKey,
-        masteredStageKeys: state.masteredStageKeys,
-        allRounderDates: state.allRounderDates,
-        reviewCorrectCount: state.reviewCorrectCount,
-        currentCorrectCombo: state.currentCorrectCombo,
-        maxCorrectCombo: state.maxCorrectCombo,
-        earlyBirdCount: state.earlyBirdCount,
-        weekendStudyDates: state.weekendStudyDates,
-        totalBossClears: state.totalBossClears,
-        highestStageCleared: state.highestStageCleared,
-        unlockedBadgeIds: state.unlockedBadgeIds,
-        unlockedBadgeDates: state.unlockedBadgeDates,
-        lastAttendanceDate: state.lastAttendanceDate,
-        attendanceStreak: state.attendanceStreak,
-        maxAttendanceStreak: state.maxAttendanceStreak,
-        totalAttendanceDays: state.totalAttendanceDays,
-        parentSettings: state.parentSettings,
-        dailyRecords: state.dailyRecords,
-        expFormulaVersion: state.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
-      }),
+      partialize: (state) => extractPersistableState(state),
     },
   ),
 );

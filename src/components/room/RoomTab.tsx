@@ -1,5 +1,5 @@
 import { useFloatingToast } from '../layout/FloatingToast';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Crown,
@@ -20,11 +20,17 @@ import {
   playEvolutionFanfare,
   playFeedSound,
 } from '../../utils/sound';
-import { BadgeCollectionModal } from './BadgeCollectionModal';
 import { DecoDrawer } from './DecoDrawer';
 import { PetIllustration } from './PetIllustration';
 import { RoomStage } from './RoomStage';
-import { ShowcaseModal } from './ShowcaseModal';
+
+// 진열장·뱃지 도감 모달은 열릴 때만 지연 로딩
+const ShowcaseModal = lazy(() =>
+  import('./ShowcaseModal').then((m) => ({ default: m.ShowcaseModal })),
+);
+const BadgeCollectionModal = lazy(() =>
+  import('./BadgeCollectionModal').then((m) => ({ default: m.BadgeCollectionModal })),
+);
 
 /** 홈(내 방) 탭: 4:3 방 스테이지 + 퀵 먹이 주기 + 하단 서랍형 꾸미기 + 진화 모달 */
 export function RoomTab() {
@@ -226,20 +232,28 @@ export function RoomTab() {
       )}
 
       {/* 명예 진열장 모달 */}
-      <ShowcaseModal
-        isOpen={isShowcaseOpen}
-        onClose={() => setIsShowcaseOpen(false)}
-        onOpenBadgeCollection={() => {
-          setIsShowcaseOpen(false);
-          setIsBadgeModalOpen(true);
-        }}
-      />
+      {isShowcaseOpen && (
+        <Suspense fallback={null}>
+          <ShowcaseModal
+            isOpen
+            onClose={() => setIsShowcaseOpen(false)}
+            onOpenBadgeCollection={() => {
+              setIsShowcaseOpen(false);
+              setIsBadgeModalOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* 전용 뱃지 도감 모달 (131종) */}
-      <BadgeCollectionModal
-        isOpen={isBadgeModalOpen}
-        onClose={() => setIsBadgeModalOpen(false)}
-      />
+      {isBadgeModalOpen && (
+        <Suspense fallback={null}>
+          <BadgeCollectionModal
+            isOpen
+            onClose={() => setIsBadgeModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* 진화 축하 모달 (Portal 최상위 z-[9999] + 배경 블러로 방 펫/가구 비침·겹침 완전 차단) */}
       {evolutionInfo &&
