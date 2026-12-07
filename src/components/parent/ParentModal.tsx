@@ -49,6 +49,23 @@ function createMultiplicationQuiz() {
   return { a, b, answer: a * b };
 }
 
+/** 현재 브라우저의 PWA 서비스 워커 등록 상태 조회 */
+async function readServiceWorkerStatus(): Promise<string> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return '미지원';
+  }
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return '미등록';
+    if (registration.waiting) return '새 버전 대기 중';
+    if (registration.installing) return '업데이트 설치 중';
+    if (registration.active) return '최신 캐시 활성';
+    return '미등록';
+  } catch {
+    return '미등록';
+  }
+}
+
 /** 학부모 설정 모달: 구구단 잠금 + 오늘 학습 리포트 + 난이도 고정 + 모험 제한 + 보너스 코드 + 초기화 */
 export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [unlocked, setUnlocked] = useState(false);
@@ -57,6 +74,8 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const { show: flashMsg, toast } = useFloatingToast('bg-[#DCFCE7]');
   const [confirmReset, setConfirmReset] = useState(false);
   const [bonusCodeInput, setBonusCodeInput] = useState('');
+  const [swStatus, setSwStatus] = useState<string>('미등록');
+  const [isCheckingSw, setIsCheckingSw] = useState(false);
 
   const parentSettings = useGameStore((s) => s.parentSettings);
   const todayRecord = useGameStore((s) => s.getTodayRecord());
@@ -73,16 +92,48 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   );
 
   useEffect(() => {
-    if (isOpen) {
-      setUnlocked(false);
-      setQuiz(createMultiplicationQuiz());
-      setQuizInput('');
-      setConfirmReset(false);
-      setBonusCodeInput('');
-    }
+    if (!isOpen) return;
+    setUnlocked(false);
+    setQuiz(createMultiplicationQuiz());
+    setQuizInput('');
+    setConfirmReset(false);
+    setBonusCodeInput('');
+    setIsCheckingSw(false);
+
+    let active = true;
+    void readServiceWorkerStatus().then((status) => {
+      if (active) setSwStatus(status);
+    });
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleCheckSwUpdate = async () => {
+    if (isCheckingSw) return;
+    playClickSound();
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      setSwStatus('미지원');
+      return;
+    }
+    setIsCheckingSw(true);
+    setSwStatus('업데이트 확인 중...');
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) {
+        await registration.update().catch(() => {});
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
+      const nextStatus = await readServiceWorkerStatus();
+      setSwStatus(nextStatus);
+    } catch {
+      setSwStatus(await readServiceWorkerStatus());
+    } finally {
+      setIsCheckingSw(false);
+    }
+  };
 
   const handleUnlockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -414,6 +465,17 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
                 </div>
               </details>
             )}
+
+            {/* 현재 배포 버전 및 PWA 서비스 워커 상태 (터치 시 수동 업데이트 체크) */}
+            <button
+              type="button"
+              onClick={handleCheckSwUpdate}
+              disabled={isCheckingSw}
+              title="눌러서 최신 버전 확인"
+              className="w-full pt-1 text-[11px] font-bold text-[#5C4F73] opacity-60 hover:opacity-90 active:opacity-100 text-center transition-opacity cursor-pointer"
+            >
+              v{__APP_VERSION__} ({__BUILD_TIME__}) · SW: {swStatus}
+            </button>
           </div>
         )}
       </div>

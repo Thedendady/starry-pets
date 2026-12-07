@@ -1,10 +1,30 @@
+import fs from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const pkg = JSON.parse(
+  fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version?: string };
+
+/** 한국 시간(KST, UTC+9) 기준 빌드 타임스탬프 (YYMMDD.HHmm) */
+function getKstBuildTime(): string {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const yy = String(kst.getUTCFullYear()).slice(-2);
+  const mm = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(kst.getUTCDate()).padStart(2, '0');
+  const hh = String(kst.getUTCHours()).padStart(2, '0');
+  const min = String(kst.getUTCMinutes()).padStart(2, '0');
+  return `${yy}${mm}${dd}.${hh}${min}`;
+}
+
 // Vite + React + Tailwind CSS v4 + 코드 스플리팅 + PWA 오프라인 캐싱 설정
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version || '1.0.0'),
+    __BUILD_TIME__: JSON.stringify(getKstBuildTime()),
+  },
   plugins: [
     react(),
     tailwindcss(),
