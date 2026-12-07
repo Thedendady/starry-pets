@@ -1,10 +1,10 @@
 {
   "text": "Whale",
   "file": "generated/a5d2ae286d0d9e45c0621a6fc7c18119940dd737baa8d794e6af357d2136a7a1/voice.mp3",
-  "sha256": "99fd566b5be5efa3710a7360c01662a00b324f070b3657afa48203d319427f69",
+  "sha256": "df11e9fed9c704a59a8827f4d1da9ac760ad4e0d8ce95a7ade70babd411a2c87",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:36.099Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"whale.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:16.807Z",
   "status": "approved"
 }

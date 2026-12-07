@@ -2,11 +2,11 @@
   "apple": {
     "text": "Apple",
     "file": "generated/3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b/voice.mp3",
-    "sha256": "09ea909623d44b2edbcc12a8fa446cd0174d16366ac85b43994f97ecb8b80cb3",
+    "sha256": "bf46df378c943b9e88300a4f0f404c8cac25894267cd0a237b3bf7ddff60787b",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:29.401Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"apple.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:08.018Z",
     "status": "approved"
   },
   "a, apple": {
@@ -22,11 +22,11 @@
   "ball": {
     "text": "Ball",
     "file": "generated/e9de08263f4ad49131d3dd1dc28694d26baa1e9c3033f39a4885d7690b06d5b3/voice.mp3",
-    "sha256": "e7e7a8e2e85425081ac4974f9d869d8945281e5079f749faf58a3a0250b333d9",
+    "sha256": "174742dfb73188a09a5704732d2f8060fba97ebfb00f1fe788d1452370aed627",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:29.182Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"ball.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:08.359Z",
     "status": "approved"
   },
   "b, ball": {
@@ -42,11 +42,11 @@
   "cat": {
     "text": "Cat",
     "file": "generated/77af778b51abd4a3c51c5ddd97204a9c3ae614ebccb75a606c3b6865aed6744e/voice.mp3",
-    "sha256": "b7847f4412d0fad01172af08d6f40639922be1a16081f229ffd1500b8a5f82bc",
+    "sha256": "9c972dab7d5bd12d48d9488e44018ff39f6f58001d7b5c40b972b03166447c02",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:29.738Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"cat.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:08.577Z",
     "status": "approved"
   },
   "c, cat": {
@@ -62,11 +62,11 @@
   "dog": {
     "text": "Dog",
     "file": "generated/cd6357efdd966de8c0cb2f876cc89ec74ce35f0968e11743987084bd42fb8944/voice.mp3",
-    "sha256": "60904d0cb121f7718faf00c3cfddc4472a884bf1b883e47310da5429813229c7",
+    "sha256": "cdf9e3909efd7ce8ff65c019318cc24891553a5a6c5857c897a06366e8664f2e",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:29.920Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"dog.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:09.047Z",
     "status": "approved"
   },
   "d, dog": {
@@ -82,11 +82,11 @@
   "egg": {
     "text": "Egg",
     "file": "generated/34707c3f40dfa20c3902b807b627d420d6d474d9d98066ba637953d1cfd6b914/voice.mp3",
-    "sha256": "4461c170101aa8e30596e3f5d28f29f1a70dbd7836cc64e325a70f7ad9c6dce1",
+    "sha256": "7aedd8625c295450181e59920df6741bf52a43a6edb3255b0ed049403281073f",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:30.475Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"egg.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:09.397Z",
     "status": "approved"
   },
   "e, egg": {
@@ -102,11 +102,11 @@
   "fish": {
     "text": "Fish",
     "file": "generated/b474a99a2705e23cf905a484ec6d14ef58b56bbe62e9292783466ec363b5072d/voice.mp3",
-    "sha256": "0e61b37a7370fdd5df9d618b9a799537110e9f4a72e0ced773737060e7a2e10d",
+    "sha256": "a594324b9dd62c8599843cff043a44b7106efec145d3f3b792c360449d69b44e",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:30.415Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"fish.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:09.815Z",
     "status": "approved"
   },
   "f, fish": {
@@ -122,11 +122,11 @@
   "grape": {
     "text": "Grape",
     "file": "generated/0f78fcc486f5315418fbf095e71c0675ee07d318e5ac4d150050cd8e57966496/voice.mp3",
-    "sha256": "e4641cc09ad87662144046d25bc16eedca3c78e904587344b1fe3d6f793e5bf5",
+    "sha256": "6ed48c7448de1d257ef905c70dede285036ff721c8f2271a032c56497be44b08",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:30.980Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"grape.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:10.178Z",
     "status": "approved"
   },
   "g, grape": {
@@ -142,11 +142,11 @@
   "hat": {
     "text": "Hat",
     "file": "generated/18e1dd392168f601d0e568612a2bf40e6555c033e033b580ae6627d8aeee1150/voice.mp3",
-    "sha256": "511ad192735563014c0a40fd5d3da596f8a39059f3671eb50eb8850a669631e1",
+    "sha256": "63f2d5368781eb18e57106c882a37fbcdef4c9d7dc38b25a6e4174396f87fa2d",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:30.992Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"hat.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:10.630Z",
     "status": "approved"
   },
   "h, hat": {
@@ -162,11 +162,11 @@
   "igloo": {
     "text": "Igloo",
     "file": "generated/01b1539b30a2d85b25b95ec506a65dc894a94b5c5c60dc14d8c968a5a88e6aee/voice.mp3",
-    "sha256": "3817dad5275f1a5e1a18026455f9e22cf48a15e20b020f4db428a508b232dd45",
+    "sha256": "8717f784077c9985d062f4e83143343a22e7bb3a176d3b85cb8094ff3cda7134",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:31.663Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"igloo.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:11.073Z",
     "status": "approved"
   },
   "i, igloo": {
@@ -182,11 +182,11 @@
   "juice": {
     "text": "Juice",
     "file": "generated/a5ad895656074bb12930374348bf903460016bcf430bf7039d7e34f0c505a7b1/voice.mp3",
-    "sha256": "70a20b30b72a964d26d049d59f3e5d788457fbb75eac3c8db828f829fc254592",
+    "sha256": "36fd66adfee56815161bca3d2ade4110224bd755a6210ea7b67b54d277e112fc",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:31.968Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"juice.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:11.430Z",
     "status": "approved"
   },
   "j, juice": {
@@ -202,11 +202,11 @@
   "kite": {
     "text": "Kite",
     "file": "generated/8e8c7d42b456c9e4ec52e545b201fffc003ace9b7a32a44ac646b4679f99b00b/voice.mp3",
-    "sha256": "6be77278352c45bf8c520c027b377df484606705c0c4bf939805ad2bec83b89f",
+    "sha256": "bd07716f1f08661929e2ede469010f708be29dd2c35b52490aaa38c5f54c2802",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:32.370Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"kite.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:11.911Z",
     "status": "approved"
   },
   "k, kite": {
@@ -222,11 +222,11 @@
   "lion": {
     "text": "Lion",
     "file": "generated/fc59487712bbe89b488847b77b5744fb6b815b8fc65ef2ab18149958edb61464/voice.mp3",
-    "sha256": "8d1916f850083abe40724d78dfb8867a43cc9b0e8a6f4698f4893b371eab30a2",
+    "sha256": "2cec87004d4daf91e4e559b3283a93a38dc8f511350f3b89421ee6a11d222ebf",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:32.579Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"lion.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:12.551Z",
     "status": "approved"
   },
   "l, lion": {
@@ -242,11 +242,11 @@
   "moon": {
     "text": "Moon",
     "file": "generated/9e78b43ea00edcac8299e0cc8df7f6f913078171335f733a21d5d911b6999132/voice.mp3",
-    "sha256": "1754569ad700cee7e02c8330de9cdb7c4d0d2af5bbd5f0b227b6f1886d7621a0",
+    "sha256": "2984d131d907f4ecd744c9611fc1155945436905ada74563945f5367ac3828c7",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:33.061Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"moon.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:13.101Z",
     "status": "approved"
   },
   "m, moon": {
@@ -262,11 +262,11 @@
   "nest": {
     "text": "Nest",
     "file": "generated/75ef2e329bdb50d26a4ce73c2aaa567364e4ac5b5f79f7cf6d64b4cd547a863c/voice.mp3",
-    "sha256": "934e24755961a910de7fea301e54aeda36016ec72aec23e9ca1bd77c5bbf3a88",
+    "sha256": "cd64968beca5ef326a93596e076e4c405848c85c299bd0a9c0297314421ed794",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:33.174Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"nest.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:13.487Z",
     "status": "approved"
   },
   "n, nest": {
@@ -282,11 +282,11 @@
   "orange": {
     "text": "Orange",
     "file": "generated/1b4c9133da73a711322404314402765ab0d23fd362a167d6f0c65bb215113d94/voice.mp3",
-    "sha256": "75cd920c28f0b8a19e43b511981359f21b0a0c62ec974cf947de7682cb435c10",
+    "sha256": "d0f417d10c7cd135582275b583f2d51509a57b4168755f73e12dc1ca210af01e",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:33.543Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"orange.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:13.846Z",
     "status": "approved"
   },
   "o, orange": {
@@ -302,11 +302,11 @@
   "pig": {
     "text": "Pig",
     "file": "generated/f0b8c9d84dd2b877e0b952130b73e218106fec04c23852271d390213a1ff96f4/voice.mp3",
-    "sha256": "49c610b59a725d50ffec77673b32296cd92b3688ff2170d0e452c15a3ed93b60",
+    "sha256": "88bf1d0c5232deb44528a819376232308b860674427559ff8ad711efa4183e3b",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:33.963Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"pig.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:14.215Z",
     "status": "approved"
   },
   "p, pig": {
@@ -322,11 +322,11 @@
   "queen": {
     "text": "Queen",
     "file": "generated/a9c3c1f7674502331a5ad3e54592d3eb2fc39cf78bb908004777ff4ac89119e4/voice.mp3",
-    "sha256": "cde16c3c1fc9156b0d2ea5c57275f039e14229cce32c1763f5a6a76089d47443",
+    "sha256": "afa92e10a9298ac1d93cff4c90d21553bb20e20b235d870e50ad7b38b942a581",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:34.217Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"queen.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:14.446Z",
     "status": "approved"
   },
   "q, queen": {
@@ -342,11 +342,11 @@
   "rabbit": {
     "text": "Rabbit",
     "file": "generated/d37d96b42ad43384915e4513505c30c0b1c4e7c765b5577eda25b5dbd7f26d89/voice.mp3",
-    "sha256": "b4d0dc9a85c9f3e483fab789f9219bfbed2f03097e0651aae5207d667dfaf065",
+    "sha256": "eff75c278365ec0914d43b2e9ef4e7ad8ac15a90e9de8431dd0815b3d2fa8ca8",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:34.790Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"rabbit.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:14.910Z",
     "status": "approved"
   },
   "r, rabbit": {
@@ -362,11 +362,11 @@
   "sun": {
     "text": "Sun",
     "file": "generated/27756f050e14a1cb1c1ee867f0eace9ea4d9fcb81b8bee089469f1ebd5fd7b17/voice.mp3",
-    "sha256": "80b8ba438be0d7e8d3b8ec71dbab273772bb14d5dd7a19ae45e1fe22389c34a3",
+    "sha256": "ed72710f1e8c2a188a0dcbec8e940c63589c2fe3573a21a8b8f4b1c3598158ad",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:35.087Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"sun.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:15.408Z",
     "status": "approved"
   },
   "s, sun": {
@@ -382,11 +382,11 @@
   "tiger": {
     "text": "Tiger",
     "file": "generated/f15c16b99f82d8201767d3a841ff40849c8a1b812ffbfd2e393d2b6aa6682a6e/voice.mp3",
-    "sha256": "10391717ddb2ddd65467f52f1aff5f3018a29ce3a8fde27296389b3566e4cf6b",
+    "sha256": "8a68e6c6c2c45896fa4b5c2323adced1213efd41e51e7bdfe6e83899a1835366",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:35.423Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"tiger.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:15.707Z",
     "status": "approved"
   },
   "t, tiger": {
@@ -402,11 +402,11 @@
   "umbrella": {
     "text": "Umbrella",
     "file": "generated/2974744982f08b2077515f1e0dd62fd94b70d805831c994ad0a55b187ecdd1f9/voice.mp3",
-    "sha256": "1b95c2c85730d04640ff5582d714a680429a9ee279cd0207dd048da6317403f0",
+    "sha256": "915cfc0cb77b67dc50ccbcddb37938556450dc0f3c7b37778246c2d6f9669557",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:35.597Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"umbrella.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:16.123Z",
     "status": "approved"
   },
   "u, umbrella": {
@@ -422,11 +422,11 @@
   "violin": {
     "text": "Violin",
     "file": "generated/00e3e584e242f926ff6b26bdd0cd26aac15b7ae023a7306c81a7d5708ce8459a/voice.mp3",
-    "sha256": "1d1413c8d987ca29dcf5a2b3caac67f970321ade294cb3a7492b4062ce891964",
+    "sha256": "3fd6b2dcde43173c7b3b88dc27734d50145397575d17da7e9eb911240504b750",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:36.255Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"violin.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:16.504Z",
     "status": "approved"
   },
   "v, violin": {
@@ -442,11 +442,11 @@
   "whale": {
     "text": "Whale",
     "file": "generated/a5d2ae286d0d9e45c0621a6fc7c18119940dd737baa8d794e6af357d2136a7a1/voice.mp3",
-    "sha256": "99fd566b5be5efa3710a7360c01662a00b324f070b3657afa48203d319427f69",
+    "sha256": "df11e9fed9c704a59a8827f4d1da9ac760ad4e0d8ce95a7ade70babd411a2c87",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:36.099Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"whale.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:16.807Z",
     "status": "approved"
   },
   "w, whale": {
@@ -462,11 +462,11 @@
   "xylophone": {
     "text": "Xylophone",
     "file": "generated/ee726105e930b4a502901f9a725b1dac59aab4cfad6a568032a8606c4d6d336e/voice.mp3",
-    "sha256": "38065592749c4b72c0a62cec4f6e9a2cc9e42b998d262e4d40c9d5e2f06d69c6",
+    "sha256": "ebc3c84418772df8ab7cc724b5e4d2d653ad5fac9a979fbb4fc875dd10258bc3",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:36.702Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"xylophone.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:17.062Z",
     "status": "approved"
   },
   "x, xylophone": {
@@ -482,11 +482,11 @@
   "yo-yo": {
     "text": "Yo-yo",
     "file": "generated/8fa67658753e5a25c9b327fb71eae124ada9c83ff622db0e485be5d9b7338363/voice.mp3",
-    "sha256": "8105ce54921e6db71cf91b49aab585fc9a022caff2431dfb4250c6a8f40b0d49",
+    "sha256": "d13c9a51f025221f59e4a3afbc651233fe6f91cd1202fe3ad2b90b1a94b2d13d",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:36.959Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"yo-yo.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:17.530Z",
     "status": "approved"
   },
   "y, yo-yo": {
@@ -502,11 +502,11 @@
   "zebra": {
     "text": "Zebra",
     "file": "generated/676cb75018edccf10fce6f376f2124e02c3293fa3fe8f953c75386198c714514/voice.mp3",
-    "sha256": "80bfb41f925015c970c2579737b30186f05984d88be28fba3a936be7a2995f84",
+    "sha256": "e6f34c16b9a78fd5f2b8fa047ceb426e41c9e6a3b212edb9c0e15d6868395108",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:25:37.273Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"zebra.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:17.998Z",
     "status": "approved"
   },
   "z, zebra": {
@@ -2132,41 +2132,41 @@
   "monday": {
     "text": "Monday",
     "file": "generated/d618fb157a4b382e92fcd4a830c5fa8adef45a809543c524f7904e38f867dac8/voice.mp3",
-    "sha256": "db264ec65510f410519cef8b5b695bf0ad0869d1f92a7f1a285d32ba2876776f",
+    "sha256": "b0d45e3629fb23147982615012d4615b4bbcd030a229dcb4be7bfbf5e6653b66",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:26:05.585Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"Monday.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:18.376Z",
     "status": "approved"
   },
   "tuesday": {
     "text": "Tuesday",
     "file": "generated/d78d1a3f3bcf22d7b74f7e559090240cc8d0bc88470a8a23383a8e4f3328bf8a/voice.mp3",
-    "sha256": "8b68fcb3bdeb99af79a22504b3a2a1802acc0feed202e42a74e5e8bb27191b10",
+    "sha256": "f37dccf4a786beb2da1c21c94f79bd83a4e7ab09384ccc1c0f9ebbb67e47636f",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:26:05.539Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"Tuesday.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:18.831Z",
     "status": "approved"
   },
   "friday": {
     "text": "Friday",
     "file": "generated/1a79668eac4051a9128b81c116007d1b41ce17828d7722afc9746699f4e817b8/voice.mp3",
-    "sha256": "dedfd456939a3e56fec70ef86b6e6fbb4be538d39ef9858ee40561e032bcc667",
+    "sha256": "ab76667f2a1e57d5d08f8c1af1194dfdb2d1fca0a931aabe7ac7ffe406188edc",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:26:05.572Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"Friday.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:19.211Z",
     "status": "approved"
   },
   "sunday": {
     "text": "Sunday",
     "file": "generated/b6ac44e3f415a3a8475647092d3ea45fda2c4480219b7a660cb67a32dcf0882d/voice.mp3",
-    "sha256": "6c981c10bea47120114347fe1ca99607acffb2da022590785366f1d8a947f712",
+    "sha256": "4f97540d423afd48f94500283b6003f27511a833ce407a5a70df0673048b4bad",
     "service": "Microsoft Edge Neural TTS (msedge-tts)",
-    "voice": "en-US-AriaNeural",
-    "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-    "createdAt": "2026-12-07T07:26:06.024Z",
+    "voice": "en-US-JennyNeural",
+    "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"Sunday.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+    "createdAt": "2026-12-07T13:53:19.564Z",
     "status": "approved"
   },
   "lunch": {

@@ -6,16 +6,24 @@ import {
   DEFAULT_OWNED_DECOR_IDS,
   GIFT_BOX_POOL,
   getDecorItemById,
+  getDefaultWelcomeDecorItem,
 } from '../data/decorations';
 import {
   GEAR_SETS,
+  MAX_GEAR_ENHANCE_LEVEL,
   RARITY_META,
   SET_PASSIVE_MAP,
+  WELCOME_GEAR_ID,
+  createDefaultWelcomeGear,
+  getDefaultWelcomeGearTemplate,
+  getGearEnhanceCost,
+  getGearEnhanceGain,
   rollRandomSetPassiveId,
 } from '../data/gears';
 import {
   MAX_PET_LEVEL,
   PET_GROWTH_THRESHOLDS,
+  PET_SPECIES_LIST,
   getLegacyPetLevelExp,
   getNextPetLevelExp,
   getPetSpeciesById,
@@ -62,8 +70,9 @@ export const STUDY_SET_COMPLETE_BONUS = 10;
 export const STUDY_PET_EXP_PER_CORRECT = 8;
 export const PET_LEVELUP_BONUS_STARS = 5;
 export const TUTORIAL_COMPLETION_BONUS_STARS = 100;
-/** 처음 시작 시 선택할 수 있는 기본 스타팅 아기 펫 3종 */
-export const STARTER_PET_SPECIES_IDS: readonly PetSpeciesId[] = ['corgi', 'cat', 'tyranno'];
+/** 튜토리얼 환영 선물 기본 방 아이템·기본 모험 장비 (데이터 배열에서 최저가·기본 등급 자동 선정) */
+export const TUTORIAL_WELCOME_DECOR = getDefaultWelcomeDecorItem();
+export const TUTORIAL_WELCOME_GEAR_TEMPLATE = getDefaultWelcomeGearTemplate();
 
 export const FOOD_CATALOG: Record<
   FoodType,
@@ -98,6 +107,11 @@ export const PET_ADOPTION_PRICES: Record<PetSpeciesId, number> = {
 export function getPetAdoptionPrice(speciesId: PetSpeciesId): number {
   return PET_ADOPTION_PRICES[speciesId] ?? 300;
 }
+/** 처음 시작 시 선택할 수 있는 기본 스타팅 아기 펫 3종 (PET_SPECIES_LIST 중 최저 입양가 3종 자동 선정) */
+export const STARTER_PET_SPECIES_IDS: readonly PetSpeciesId[] = [...PET_SPECIES_LIST]
+  .sort((a, b) => getPetAdoptionPrice(a.id) - getPetAdoptionPrice(b.id))
+  .slice(0, 3)
+  .map((pet) => pet.id);
 /** 하루 첫 모험 무료, 두 번째 모험부터 50별 */
 export const ADVENTURE_TICKET_PRICE = 50;
 export function getAdventureEntryPriceByCount(adventuresPlayedToday: number): number {
@@ -663,18 +677,27 @@ function extractPersistableState(s: GameState) {
   };
 }
 
-export type TutorialStep = 1 | 2 | 3 | 4;
+export type TutorialStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface GameStore extends GameState {
   /** 오프라인 우선 자동 백업 대기 플래그 (localStorage partialize 제외, 별도 메타 키로 영속화) */
   pendingBackup: boolean;
   /** 현재 활성 프로필 백업 키 ('theo' | 'eden') */
   activeProfileKey: ProfileRecordKey;
-  /** 온보딩 스타팅 선택 및 4단계 튜토리얼 런타임 상태 (비영구 UI 메타데이터) */
+  /** 온보딩 스타팅 선택 및 6단계 튜토리얼 런타임 상태 (비영구 UI 메타데이터) */
   showStarterPicker: boolean;
   tutorialActive: boolean;
   tutorialStep: TutorialStep;
   tutorialQuizAnswered: boolean;
+  tutorialGearEquipped: boolean;
+  tutorialGearEnhanced: boolean;
+  tutorialGearEnhanceResult: {
+    gearName: string;
+    nextLevel: number;
+    atkGain: number;
+    hpGain: number;
+  } | null;
+  tutorialWelcomeGearId: string | null;
   tutorialReplayMode: boolean;
   tutorialToast: string | null;
   setPendingBackup: (pending: boolean) => void;
@@ -682,6 +705,9 @@ export interface GameStore extends GameState {
   applyRestoredBackup: (key: BackupRecordKey, stateJson: Record<string, unknown>) => boolean;
   selectStarterPet: (speciesId: PetSpeciesId) => void;
   completeTutorialPetTouch: () => void;
+  completeTutorialDecorPlaced: () => void;
+  completeTutorialGearEquip: (gearId: string) => void;
+  confirmTutorialUpgradeGuide: () => void;
   completeTutorial: () => void;
   skipTutorial: () => void;
   startTutorialReplay: () => void;
@@ -738,6 +764,14 @@ export interface GameStore extends GameState {
     engravedSetName?: string;
     engravedPassiveName?: string;
   };
+  /** 개별 전투 장비 +1 강화 (공격력·체력 즉시 증가) */
+  enhanceCombatGear: (gearId: string) => {
+    success: boolean;
+    nextLevel: number;
+    atkGain: number;
+    hpGain: number;
+    cost: number;
+  };
   /** 개별 장비 삭제 (장착 중 장비 보호) */
   deleteCombatGear: (gearId: string) => boolean;
   /** 부위·등급별 일괄 삭제 (장착 중 장비 보호, 삭제 개수 반환) */
@@ -789,6 +823,10 @@ export const useGameStore = create<GameStore>()(
       tutorialActive: false,
       tutorialStep: 1,
       tutorialQuizAnswered: false,
+      tutorialGearEquipped: false,
+      tutorialGearEnhanced: false,
+      tutorialGearEnhanceResult: null,
+      tutorialWelcomeGearId: null,
       tutorialReplayMode: false,
       tutorialToast: null,
 
@@ -878,11 +916,21 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         // 학부모 '튜토리얼 다시 보기' 미리보기 모드에서는 기존 보유 데이터(펫·별·학습)를 보존한 채 튜토리얼만 진행
         if (state.tutorialReplayMode) {
+          const existingWelcomeGear = state.equipmentInventory.find(
+            (g) =>
+              g.id === WELCOME_GEAR_ID ||
+              (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+                g.rarity === 'common'),
+          );
           set({
             showStarterPicker: false,
             tutorialActive: true,
             tutorialStep: 1,
             tutorialQuizAnswered: false,
+            tutorialGearEquipped: false,
+            tutorialGearEnhanced: false,
+            tutorialGearEnhanceResult: null,
+            tutorialWelcomeGearId: existingWelcomeGear?.id ?? state.tutorialWelcomeGearId,
             activeTab: 'room',
           });
           return;
@@ -902,6 +950,10 @@ export const useGameStore = create<GameStore>()(
           tutorialActive: true,
           tutorialStep: 1,
           tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
+          tutorialWelcomeGearId: null,
           activeTab: 'room',
         });
       },
@@ -912,13 +964,74 @@ export const useGameStore = create<GameStore>()(
         set({ tutorialStep: 2, tutorialQuizAnswered: false });
       },
 
+      completeTutorialDecorPlaced: () => {
+        const state = get();
+        const decorId = TUTORIAL_WELCOME_DECOR.id;
+        // 이미 배치 중이어도 해제하지 않고 배치를 보장한 뒤 Step 5로 이동
+        if (state.ownedDecorIds.includes(decorId)) {
+          get().equipDecorItem(decorId);
+        }
+        if (state.tutorialActive && state.tutorialStep === 4) {
+          set({
+            tutorialStep: 5,
+            tutorialGearEquipped: false,
+            tutorialGearEnhanced: false,
+            tutorialGearEnhanceResult: null,
+          });
+        }
+      },
+
+      completeTutorialGearEquip: (gearId) => {
+        const state = get();
+        const gear = state.equipmentInventory.find((g) => g.id === gearId);
+        if (!gear) return;
+        const alreadyEquipped = state.equippedGear[gear.slot] === gear.id;
+        if (!alreadyEquipped) {
+          get().toggleEquipCombatGear(gear.id);
+        }
+        if (state.tutorialActive && state.tutorialStep === 5) {
+          set({
+            tutorialGearEquipped: true,
+            tutorialGearEnhanced: false,
+            tutorialGearEnhanceResult: null,
+          });
+        }
+      },
+
+      confirmTutorialUpgradeGuide: () => {
+        const state = get();
+        if (!state.tutorialActive || state.tutorialStep !== 5) return;
+        set({
+          tutorialStep: 6,
+          tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
+        });
+      },
+
       completeTutorial: () => {
         const state = get();
         const shouldGrantBonus = !state.tutorialRewardClaimed && !state.tutorialReplayMode;
+        const decorId = TUTORIAL_WELCOME_DECOR.id;
+        const nextOwnedDecorIds = state.ownedDecorIds.includes(decorId)
+          ? state.ownedDecorIds
+          : [...state.ownedDecorIds, decorId];
+        const existingGear = state.equipmentInventory.find(
+          (g) =>
+            g.id === WELCOME_GEAR_ID ||
+            (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+              g.rarity === 'common'),
+        );
+        const nextEquipmentInventory = existingGear
+          ? state.equipmentInventory
+          : [createDefaultWelcomeGear(), ...state.equipmentInventory].slice(0, 200);
+
         set({
           stars: shouldGrantBonus
             ? state.stars + TUTORIAL_COMPLETION_BONUS_STARS
             : state.stars,
+          ownedDecorIds: nextOwnedDecorIds,
+          equipmentInventory: nextEquipmentInventory,
           starterSelected: state.tutorialReplayMode ? state.starterSelected : true,
           tutorialCompleted: state.tutorialReplayMode ? state.tutorialCompleted : true,
           tutorialRewardClaimed: shouldGrantBonus ? true : state.tutorialRewardClaimed,
@@ -926,6 +1039,9 @@ export const useGameStore = create<GameStore>()(
           tutorialActive: false,
           tutorialReplayMode: false,
           tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
           tutorialToast: shouldGrantBonus
             ? `🎉 튜토리얼 완료! 보너스 +${TUTORIAL_COMPLETION_BONUS_STARS}별이 지급되었어요!`
             : '🎉 튜토리얼 체험을 완료했어요!',
@@ -934,31 +1050,69 @@ export const useGameStore = create<GameStore>()(
 
       skipTutorial: () => {
         const state = get();
+        const decorId = TUTORIAL_WELCOME_DECOR.id;
+        const nextOwnedDecorIds = state.ownedDecorIds.includes(decorId)
+          ? state.ownedDecorIds
+          : [...state.ownedDecorIds, decorId];
+        const existingGear = state.equipmentInventory.find(
+          (g) =>
+            g.id === WELCOME_GEAR_ID ||
+            (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+              g.rarity === 'common'),
+        );
+        const nextEquipmentInventory = existingGear
+          ? state.equipmentInventory
+          : [createDefaultWelcomeGear(), ...state.equipmentInventory].slice(0, 200);
+
         if (state.tutorialReplayMode) {
           set({
+            ownedDecorIds: nextOwnedDecorIds,
+            equipmentInventory: nextEquipmentInventory,
             showStarterPicker: false,
             tutorialActive: false,
             tutorialReplayMode: false,
             tutorialQuizAnswered: false,
+            tutorialGearEquipped: false,
+            tutorialGearEnhanced: false,
+            tutorialGearEnhanceResult: null,
           });
           return;
         }
+
+        // 건너뛰기 시에도 환영 선물(기본 방 아이템 + 기본 모험 장비)이 누락되지 않도록 자동 지급
         set({
+          ownedDecorIds: nextOwnedDecorIds,
+          equipmentInventory: nextEquipmentInventory,
           starterSelected: true,
           tutorialCompleted: true,
           showStarterPicker: false,
           tutorialActive: false,
           tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
+          tutorialToast: `🎁 환영 선물 [${TUTORIAL_WELCOME_DECOR.name}]·[${TUTORIAL_WELCOME_GEAR_TEMPLATE.name}]이 지급되었어요!`,
         });
       },
 
       startTutorialReplay: () => {
+        const state = get();
+        const existingGear = state.equipmentInventory.find(
+          (g) =>
+            g.id === WELCOME_GEAR_ID ||
+            (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+              g.rarity === 'common'),
+        );
         set({
           tutorialReplayMode: true,
           showStarterPicker: true,
           tutorialActive: false,
           tutorialStep: 1,
           tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
+          tutorialWelcomeGearId: existingGear?.id ?? null,
           activeTab: 'room',
         });
       },
@@ -1236,7 +1390,37 @@ export const useGameStore = create<GameStore>()(
         }));
         const result = get().addPetExp(info.exp);
         if (result.success && get().tutorialActive && get().tutorialStep === 3) {
-          set({ tutorialStep: 4 });
+          const st = get();
+          const decorId = TUTORIAL_WELCOME_DECOR.id;
+          const nextOwnedDecorIds = st.ownedDecorIds.includes(decorId)
+            ? st.ownedDecorIds
+            : [...st.ownedDecorIds, decorId];
+          const existingGear = st.equipmentInventory.find(
+            (g) =>
+              g.id === WELCOME_GEAR_ID ||
+              (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+                g.rarity === 'common'),
+          );
+          const welcomeGear = existingGear ?? createDefaultWelcomeGear();
+          const nextEquipmentInventory = existingGear
+            ? st.equipmentInventory
+            : [welcomeGear, ...st.equipmentInventory].slice(0, 200);
+          // Step 5 첫 강화(+1) 체험용 강화 비용 보너스 별 함께 지급 (리플레이 모드는 기존 별 보존)
+          const enhanceBonusStars = st.tutorialReplayMode
+            ? 0
+            : getGearEnhanceCost(welcomeGear);
+
+          set({
+            stars: st.stars + enhanceBonusStars,
+            ownedDecorIds: nextOwnedDecorIds,
+            equipmentInventory: nextEquipmentInventory,
+            tutorialWelcomeGearId: welcomeGear.id,
+            tutorialStep: 4,
+            tutorialToast:
+              enhanceBonusStars > 0
+                ? `🎁 환영 선물! [${TUTORIAL_WELCOME_DECOR.name}]·[${welcomeGear.name}] + 강화용 ${enhanceBonusStars}별 지급!`
+                : `🎁 환영 선물 준비 완료! [${TUTORIAL_WELCOME_DECOR.name}]·[${welcomeGear.name}]을 사용해 보세요!`,
+          });
         }
         return result;
       },
@@ -1905,6 +2089,78 @@ export const useGameStore = create<GameStore>()(
         return { engravedSetName, engravedPassiveName };
       },
 
+      enhanceCombatGear: (gearId) => {
+        const state = get();
+        const gear = state.equipmentInventory.find((g) => g.id === gearId);
+        if (!gear) {
+          return { success: false, nextLevel: 0, atkGain: 0, hpGain: 0, cost: 0 };
+        }
+        const curLv = Math.max(0, Math.floor(gear.enhanceLevel ?? 0));
+        const { atkGain, hpGain } = getGearEnhanceGain(gear);
+        const cost = getGearEnhanceCost(gear);
+
+        // 학부모 '튜토리얼 다시 보기' 리플레이 모드 Step 5에서는 기존 별·강화 상한을 해치지 않고 체험 통과 허용
+        const isStep5TutorialTarget =
+          state.tutorialActive &&
+          state.tutorialStep === 5 &&
+          (gear.id === state.tutorialWelcomeGearId || state.tutorialGearEquipped);
+
+        if (state.tutorialReplayMode && isStep5TutorialTarget) {
+          set({
+            tutorialGearEquipped: true,
+            tutorialGearEnhanced: true,
+            tutorialGearEnhanceResult: {
+              gearName: gear.name,
+              nextLevel: Math.min(MAX_GEAR_ENHANCE_LEVEL, curLv + 1),
+              atkGain,
+              hpGain,
+            },
+          });
+          return {
+            success: true,
+            nextLevel: Math.min(MAX_GEAR_ENHANCE_LEVEL, curLv + 1),
+            atkGain,
+            hpGain,
+            cost: 0,
+          };
+        }
+
+        if (curLv >= MAX_GEAR_ENHANCE_LEVEL || state.stars < cost) {
+          return { success: false, nextLevel: curLv, atkGain: 0, hpGain: 0, cost };
+        }
+
+        const nextLevel = curLv + 1;
+        const nextInventory = state.equipmentInventory.map((item) =>
+          item.id === gear.id
+            ? {
+                ...item,
+                enhanceLevel: nextLevel,
+                attackBonus: item.attackBonus + atkGain,
+                hpBonus: item.hpBonus + hpGain,
+              }
+            : item,
+        );
+
+        set({
+          stars: state.stars - cost,
+          equipmentInventory: nextInventory,
+          ...(isStep5TutorialTarget
+            ? {
+                tutorialGearEquipped: true,
+                tutorialGearEnhanced: true,
+                tutorialGearEnhanceResult: {
+                  gearName: gear.name,
+                  nextLevel,
+                  atkGain,
+                  hpGain,
+                },
+              }
+            : {}),
+        });
+
+        return { success: true, nextLevel, atkGain, hpGain, cost };
+      },
+
       deleteCombatGear: (gearId) => {
         const state = get();
         const isEquipped =
@@ -2178,6 +2434,8 @@ export const useGameStore = create<GameStore>()(
           tutorialActive: false,
           tutorialStep: 1,
           tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialWelcomeGearId: null,
           tutorialReplayMode: false,
           tutorialToast: null,
         });
@@ -2253,6 +2511,8 @@ export const useGameStore = create<GameStore>()(
           tutorialActive: starterDone && !tutDone,
           tutorialStep: 1,
           tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialWelcomeGearId: null,
           tutorialReplayMode: false,
         };
       },

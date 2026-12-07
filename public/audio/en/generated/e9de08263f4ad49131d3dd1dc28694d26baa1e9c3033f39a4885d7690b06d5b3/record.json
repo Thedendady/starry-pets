@@ -1,10 +1,10 @@
 {
   "text": "Ball",
   "file": "generated/e9de08263f4ad49131d3dd1dc28694d26baa1e9c3033f39a4885d7690b06d5b3/voice.mp3",
-  "sha256": "e7e7a8e2e85425081ac4974f9d869d8945281e5079f749faf58a3a0250b333d9",
+  "sha256": "174742dfb73188a09a5704732d2f8060fba97ebfb00f1fe788d1452370aed627",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:29.182Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"ball.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:08.359Z",
   "status": "approved"
 }

@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ShoppingBag, Users, X } from 'lucide-react';
 import { DECOR_CATEGORY_META, DECOR_ITEMS } from '../../data/decorations';
-import { useGameStore } from '../../store/useGameStore';
+import {
+  TUTORIAL_WELCOME_DECOR,
+  useGameStore,
+} from '../../store/useGameStore';
 import type { DecorCategory } from '../../types/game';
 import { playClickSound } from '../../utils/sound';
 import { DecorIllustration } from './DecorIllustration';
@@ -27,6 +30,18 @@ export function DecoDrawer({ onClose }: DecoDrawerProps) {
   const toggleEquipDecorItem = useGameStore((s) => s.toggleEquipDecorItem);
   const toggleRoomPet = useGameStore((s) => s.toggleRoomPet);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
+  const tutorialActive = useGameStore((s) => s.tutorialActive);
+  const tutorialStep = useGameStore((s) => s.tutorialStep);
+  const completeTutorialDecorPlaced = useGameStore(
+    (s) => s.completeTutorialDecorPlaced,
+  );
+
+  // Step 4(방 꾸미기 배치) 진입 시 환영 선물 기본 방 아이템의 카테고리로 자동 전환
+  useEffect(() => {
+    if (tutorialActive && tutorialStep === 4) {
+      setSelectedTab(TUTORIAL_WELCOME_DECOR.category);
+    }
+  }, [tutorialActive, tutorialStep]);
 
   const ownedItemsInCategory =
     selectedTab === 'friends'
@@ -171,12 +186,22 @@ export function DecoDrawer({ onClose }: DecoDrawerProps) {
           <div className="grid grid-cols-3 gap-2 max-h-36 overflow-y-auto pr-0.5">
             {ownedItemsInCategory.map((item) => {
               const equipped = isItemEquipped(item.id);
+              const isTutorialTarget =
+                tutorialActive &&
+                tutorialStep === 4 &&
+                item.id === TUTORIAL_WELCOME_DECOR.id;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  data-tutorial={isTutorialTarget ? 'deco-welcome-item' : undefined}
                   onClick={() => {
                     playClickSound();
+                    if (isTutorialTarget) {
+                      completeTutorialDecorPlaced();
+                      onClose();
+                      return;
+                    }
                     toggleEquipDecorItem(item.id);
                   }}
                   className={`cartoon-btn p-1.5 flex flex-col items-center text-center relative ${

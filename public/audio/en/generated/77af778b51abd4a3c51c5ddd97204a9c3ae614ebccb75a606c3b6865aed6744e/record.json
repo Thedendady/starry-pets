@@ -1,10 +1,10 @@
 {
   "text": "Cat",
   "file": "generated/77af778b51abd4a3c51c5ddd97204a9c3ae614ebccb75a606c3b6865aed6744e/voice.mp3",
-  "sha256": "b7847f4412d0fad01172af08d6f40639922be1a16081f229ffd1500b8a5f82bc",
+  "sha256": "9c972dab7d5bd12d48d9488e44018ff39f6f58001d7b5c40b972b03166447c02",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:29.738Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"cat.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:08.577Z",
   "status": "approved"
 }

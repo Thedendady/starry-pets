@@ -1,10 +1,10 @@
 {
   "text": "Juice",
   "file": "generated/a5ad895656074bb12930374348bf903460016bcf430bf7039d7e34f0c505a7b1/voice.mp3",
-  "sha256": "70a20b30b72a964d26d049d59f3e5d788457fbb75eac3c8db828f829fc254592",
+  "sha256": "36fd66adfee56815161bca3d2ade4110224bd755a6210ea7b67b54d277e112fc",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:31.968Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"juice.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:11.430Z",
   "status": "approved"
 }

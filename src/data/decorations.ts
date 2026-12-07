@@ -107,3 +107,26 @@ export function getDecorItemById(id: string | null | undefined): DecorItem | und
 export const GIFT_BOX_POOL: DecorItem[] = DECOR_ITEMS.filter(
   (item) => !DEFAULT_OWNED_DECOR_IDS.includes(item.id),
 );
+
+/**
+ * 튜토리얼 환영 선물용 기본 방 아이템 1종 자동 선정
+ * - 방 배경 테마(theme)·상자 전용 희귀·최초 기본 배치 4종을 제외한 배치형 가구·소품 중
+ *   가장 가격이 낮고 기본 등급인 아이템 1종을 동적 선정한다.
+ */
+export function getDefaultWelcomeDecorItem(): DecorItem {
+  const candidates = DECOR_ITEMS.filter(
+    (item) =>
+      item.category !== 'theme' &&
+      item.category !== 'accessory' &&
+      !item.giftBoxExclusive &&
+      !DEFAULT_OWNED_DECOR_IDS.includes(item.id) &&
+      item.price > 0,
+  );
+  const sorted = [...candidates].sort((a, b) => {
+    if (a.price !== b.price) return a.price - b.price;
+    // 동률 최저가 중 장난감/벽장식 소품 우선 (기존 기본 가구를 덮지 않고 바로 추가 배치 가능)
+    const rank = (cat: DecorCategory) => (cat === 'toy' ? 0 : cat === 'wall' ? 1 : 2);
+    return rank(a.category) - rank(b.category);
+  });
+  return sorted[0] ?? DECOR_ITEMS.find((item) => item.category !== 'theme') ?? DECOR_ITEMS[0];
+}

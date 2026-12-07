@@ -1,10 +1,10 @@
 {
   "text": "Dog",
   "file": "generated/cd6357efdd966de8c0cb2f876cc89ec74ce35f0968e11743987084bd42fb8944/voice.mp3",
-  "sha256": "60904d0cb121f7718faf00c3cfddc4472a884bf1b883e47310da5429813229c7",
+  "sha256": "cdf9e3909efd7ce8ff65c019318cc24891553a5a6c5857c897a06366e8664f2e",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:29.920Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"dog.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:09.047Z",
   "status": "approved"
 }

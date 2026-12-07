@@ -1,10 +1,10 @@
 {
   "text": "Tuesday",
   "file": "generated/d78d1a3f3bcf22d7b74f7e559090240cc8d0bc88470a8a23383a8e4f3328bf8a/voice.mp3",
-  "sha256": "8b68fcb3bdeb99af79a22504b3a2a1802acc0feed202e42a74e5e8bb27191b10",
+  "sha256": "f37dccf4a786beb2da1c21c94f79bd83a4e7ab09384ccc1c0f9ebbb67e47636f",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:26:05.539Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"Tuesday.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:18.831Z",
   "status": "approved"
 }

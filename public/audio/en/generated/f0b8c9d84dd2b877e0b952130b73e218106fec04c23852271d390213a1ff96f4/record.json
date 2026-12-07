@@ -1,10 +1,10 @@
 {
   "text": "Pig",
   "file": "generated/f0b8c9d84dd2b877e0b952130b73e218106fec04c23852271d390213a1ff96f4/voice.mp3",
-  "sha256": "49c610b59a725d50ffec77673b32296cd92b3688ff2170d0e452c15a3ed93b60",
+  "sha256": "88bf1d0c5232deb44528a819376232308b860674427559ff8ad711efa4183e3b",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:33.963Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"pig.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:14.215Z",
   "status": "approved"
 }

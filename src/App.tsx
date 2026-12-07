@@ -109,7 +109,7 @@ export function App() {
   };
 
   return (
-    <div inert={isParentModalOpen} className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#CBEBFF] via-[#E5F6FF] to-[#FFF3D1] sm:py-4 sm:px-4">
+    <div inert={isParentModalOpen || showStarterPicker} className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#CBEBFF] via-[#E5F6FF] to-[#FFF3D1] sm:py-4 sm:px-4">
       {/* 모바일 전체 화면 / 태블릿·PC 중앙 정렬 상용 2D 카툰 앱 프레임 */}
       <div className="w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col bg-[#FFF9EC] sm:border-[4px] sm:border-[#3D2314] sm:rounded-[2.2rem] sm:shadow-[0_10px_0_#3D2314,0_20px_32px_rgba(61,35,20,0.22)] overflow-hidden relative">
         <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />

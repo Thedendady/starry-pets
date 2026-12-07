@@ -186,6 +186,8 @@ export function stopSpeech() {
   if (sharedAudio) {
     sharedAudio.onended = null;
     sharedAudio.onerror = null;
+    sharedAudio.onloadedmetadata = null;
+    sharedAudio.onplaying = null;
     sharedAudio.pause();
     try {
       sharedAudio.currentTime = 0;
@@ -278,30 +280,48 @@ export function speakText(
       return;
     }
 
-    const playbackRate = rate < 0.9 ? 0.72 : rate;
+    // 모범 발음(1.0x)과 느리게 발음(0.7x)을 명확히 분리하고 src 교체/load() 시 1.0 초기화 차단
+    const targetRate = Number.isFinite(rate) && rate > 0 ? (rate < 0.9 ? 0.7 : rate) : 1.0;
     const pitchedAudio = audio as HTMLAudioElement & {
       preservesPitch?: boolean;
       mozPreservesPitch?: boolean;
       webkitPreservesPitch?: boolean;
     };
 
+    const applyPlaybackRate = () => {
+      if (token !== activeRequestToken) return;
+      audio.defaultPlaybackRate = targetRate;
+      audio.playbackRate = targetRate;
+      pitchedAudio.preservesPitch = true;
+      pitchedAudio.mozPreservesPitch = true;
+      pitchedAudio.webkitPreservesPitch = true;
+    };
+
     audio.volume = 1;
+    audio.defaultPlaybackRate = targetRate;
     audio.src = `/audio/en/${entry.file}`;
-    audio.playbackRate = playbackRate;
-    pitchedAudio.preservesPitch = true;
-    pitchedAudio.mozPreservesPitch = true;
-    pitchedAudio.webkitPreservesPitch = true;
+    applyPlaybackRate();
 
     let fallbackTriggered = false;
     const triggerFallback = () => {
       if (fallbackTriggered || token !== activeRequestToken) return;
       fallbackTriggered = true;
-      speakWithWebSpeechFallback(text, lang, playbackRate, token, options);
+      speakWithWebSpeechFallback(text, lang, targetRate, token, options);
+    };
+
+    audio.onloadedmetadata = () => {
+      applyPlaybackRate();
+    };
+
+    audio.onplaying = () => {
+      applyPlaybackRate();
     };
 
     audio.onended = () => {
       if (token === activeRequestToken) {
         audio.onended = null;
+        audio.onloadedmetadata = null;
+        audio.onplaying = null;
       }
     };
 
@@ -309,28 +329,43 @@ export function speakText(
       triggerFallback();
     };
 
-    // 사용자 제스처 컨텍스트를 유지하기 위해 동기적으로 load() + play() 즉시 호출
+    // 사용자 제스처 컨텍스트를 유지하기 위해 동기적으로 load() 후 play() 직전 playbackRate 강제 재지정
     audio.load();
+    applyPlaybackRate();
     const playPromise = audio.play();
     if (playPromise) {
-      playPromise.catch((err: unknown) => {
-        if (token !== activeRequestToken) return;
-        const errName =
-          err && typeof err === 'object' && 'name' in err
-            ? String((err as { name?: string }).name)
-            : '';
+      playPromise
+        .then(() => {
+          applyPlaybackRate();
+        })
+        .catch((err: unknown) => {
+          if (token !== activeRequestToken) return;
+          const errName =
+            err && typeof err === 'object' && 'name' in err
+              ? String((err as { name?: string }).name)
+              : '';
 
-        // 모바일 자동 재생 차단(NotAllowedError) 시 UI에 '눌러서 듣기' 힌트 표시
-        if (errName === 'NotAllowedError' && options?.isAutoPlay) {
-          options.onAutoPlayBlocked?.();
-          return;
-        }
-        // 파일 미존재 / 디코딩 실패 / 수동 재생 실패 시 즉시 Web Speech API 폴백
-        triggerFallback();
-      });
+          // 모바일 자동 재생 차단(NotAllowedError) 시 UI에 '눌러서 듣기' 힌트 표시
+          if (errName === 'NotAllowedError' && options?.isAutoPlay) {
+            options.onAutoPlayBlocked?.();
+            return;
+          }
+          // 파일 미존재 / 디코딩 실패 / 수동 재생 실패 시 즉시 Web Speech API 폴백
+          triggerFallback();
+        });
     }
     return;
   }
 
   speakWithWebSpeechFallback(text, lang, rate, token, options);
+}
+
+/** 영어 발음 전용 재생 헬퍼 (모범 1.0x / 느리게 0.7x 배속 명시) */
+export function speakEnglish(
+  text: string,
+  rate = 1.0,
+  key?: string,
+  options?: SpeakOptions,
+) {
+  speakText(text, 'en-US', rate, key, options);
 }

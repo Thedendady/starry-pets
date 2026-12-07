@@ -1,10 +1,10 @@
 {
   "text": "Orange",
   "file": "generated/1b4c9133da73a711322404314402765ab0d23fd362a167d6f0c65bb215113d94/voice.mp3",
-  "sha256": "75cd920c28f0b8a19e43b511981359f21b0a0c62ec974cf947de7682cb435c10",
+  "sha256": "d0f417d10c7cd135582275b583f2d51509a57b4168755f73e12dc1ca210af01e",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:33.543Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"orange.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:13.846Z",
   "status": "approved"
 }

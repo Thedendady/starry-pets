@@ -509,3 +509,79 @@ export function resolveActiveSetBonus(
   }
   return { setId: null, setMeta: null, passiveId: null, passiveMeta: null };
 }
+
+/** 개별 장비 최대 강화 단계 */
+export const MAX_GEAR_ENHANCE_LEVEL = 20;
+
+const GEAR_ENHANCE_RARITY_FACTOR: Record<EquipmentRarity, number> = {
+  common: 1.0,
+  uncommon: 1.25,
+  rare: 1.5,
+  epic: 1.85,
+  legendary: 2.2,
+};
+
+/** 개별 장비 다음 단계(+1) 강화 비용 (common 0->+1: 20별) */
+export function getGearEnhanceCost(gear: Pick<CombatEquipment, 'rarity' | 'enhanceLevel'>): number {
+  const lv = Math.max(0, Math.floor(gear.enhanceLevel ?? 0));
+  const factor = GEAR_ENHANCE_RARITY_FACTOR[gear.rarity] ?? 1.0;
+  return Math.floor((20 + 15 * lv) * factor);
+}
+
+/** 개별 장비 1회 강화(+1) 시 능력치 상승량 (공격력·체력) */
+export function getGearEnhanceGain(gear: Pick<CombatEquipment, 'rarity'>): {
+  atkGain: number;
+  hpGain: number;
+} {
+  const factor = GEAR_ENHANCE_RARITY_FACTOR[gear.rarity] ?? 1.0;
+  return {
+    atkGain: Math.max(2, Math.round(2 * factor)),
+    hpGain: Math.max(6, Math.round(6 * factor)),
+  };
+}
+
+/** 튜토리얼 환영 선물 기본 장비 고정 식별자 (중복 지급 방지용) */
+export const WELCOME_GEAR_ID = 'gear-tutorial-welcome';
+
+/**
+ * 튜토리얼 환영 선물용 기본 모험 장비 템플릿 자동 선정
+ * - 특수효과 없는 가장 기본적인 템플릿 중 기본 능력치 합이 가장 낮은 1종을 동적 선정한다.
+ */
+export function getDefaultWelcomeGearTemplate(): GearBaseTemplate {
+  const sorted = [...GEAR_BASE_TEMPLATES].sort((a, b) => {
+    const aBasic = a.effectType ? 1 : 0;
+    const bBasic = b.effectType ? 1 : 0;
+    if (aBasic !== bBasic) return aBasic - bBasic;
+    const aScore = a.baseAtk * 2 + a.baseHp + a.baseMoveSpd;
+    const bScore = b.baseAtk * 2 + b.baseHp + b.baseMoveSpd;
+    return aScore - bScore;
+  });
+  return sorted[0] ?? GEAR_BASE_TEMPLATES[0];
+}
+
+/** 튜토리얼 환영 선물용 최저 등급(common) 기본 모험 장비 인스턴스 생성 */
+export function createDefaultWelcomeGear(): CombatEquipment {
+  const tpl = getDefaultWelcomeGearTemplate();
+  const rarity: EquipmentRarity = RARITY_ORDER_LIST[0] ?? 'common';
+  const rm = RARITY_META[rarity];
+
+  return {
+    id: WELCOME_GEAR_ID,
+    templateId: tpl.templateId,
+    name: tpl.name,
+    slot: tpl.slot,
+    rarity,
+    dropStage: 1,
+    attackBonus: Math.max(1, Math.round(tpl.baseAtk * rm.statMult)),
+    hpBonus: Math.max(4, Math.round(tpl.baseHp * rm.statMult)),
+    moveSpeedBonus: Math.min(48, Math.round(tpl.baseMoveSpd * rm.statMult)),
+    attackSpeedBonus: Number(Math.min(0.6, tpl.baseAspd * rm.statMult).toFixed(2)),
+    critChanceBonus: Number(Math.min(0.35, tpl.baseCrit * rm.statMult).toFixed(2)),
+    synergyPetId: tpl.synergyPetId,
+    synergyDesc: tpl.synergyDesc,
+    setId: tpl.setId,
+    lockedSetPassiveId: tpl.setId ? null : undefined,
+    assetPath: tpl.assetPath,
+    acquiredAt: new Date().toISOString().slice(0, 10),
+  };
+}

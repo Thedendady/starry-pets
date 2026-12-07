@@ -1,10 +1,10 @@
 {
   "text": "Queen",
   "file": "generated/a9c3c1f7674502331a5ad3e54592d3eb2fc39cf78bb908004777ff4ac89119e4/voice.mp3",
-  "sha256": "cde16c3c1fc9156b0d2ea5c57275f039e14229cce32c1763f5a6a76089d47443",
+  "sha256": "afa92e10a9298ac1d93cff4c90d21553bb20e20b235d870e50ad7b38b942a581",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:34.217Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"queen.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:14.446Z",
   "status": "approved"
 }

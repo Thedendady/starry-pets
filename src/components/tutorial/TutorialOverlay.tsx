@@ -1,11 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Sparkles } from 'lucide-react';
+import { ArrowUpCircle, Sparkles } from 'lucide-react';
 import {
   FOOD_CATALOG,
   TUTORIAL_COMPLETION_BONUS_STARS,
+  TUTORIAL_WELCOME_DECOR,
+  TUTORIAL_WELCOME_GEAR_TEMPLATE,
   useGameStore,
+  type TutorialStep,
 } from '../../store/useGameStore';
+import {
+  WELCOME_GEAR_ID,
+  createDefaultWelcomeGear,
+} from '../../data/gears';
 import { playClickSound, playEvolutionFanfare } from '../../utils/sound';
 
 interface SpotlightRect {
@@ -16,16 +23,18 @@ interface SpotlightRect {
 }
 
 interface GuideConfig {
-  stepNumber: 1 | 2 | 3 | 4;
+  stepNumber: TutorialStep;
   selectors: string[];
   line1: string;
   line2: string;
   /** 퀴즈 풀이 중처럼 전체 화면 터치가 필요한 경우 어두운 차단막 없이 상단 가이드 배너만 표시 */
   nonBlocking?: boolean;
-  /** Step 4 완료 버튼 표시 여부 */
-  showFinishButton?: boolean;
+  /** Step 5 장착 완료 후 강화 안내 확인 카드 모드 */
+  showUpgradeConfirmCard?: boolean;
+  /** Step 6 완료 보상 카드 모드 */
+  showFinishCard?: boolean;
   /** 리플레이 모드에서 먹이/별이 없어 Step 3 진행 불가 시 보조 건너뛰기 허용 */
-  showSkipStepButton?: boolean;
+  showSkipStep3Button?: boolean;
 }
 
 function measureRect(selector: string, pad = 6): SpotlightRect | null {
@@ -43,7 +52,7 @@ function measureRect(selector: string, pad = 6): SpotlightRect | null {
 }
 
 /**
- * 6~7세 어린이를 위한 4단계 스포트라이트 체험형 튜토리얼 오버레이
+ * 6~7세 어린이를 위한 6단계 스포트라이트 체험형 튜토리얼 오버레이
  * - 어두운 반투명 배경 위 대상 버튼만 밝게 강조(Spotlight)
  * - 움직이는 손가락 포인터 + 큰 글씨 2줄 말풍선 + 우측 상단 '건너뛰기'
  */
@@ -52,16 +61,23 @@ export function TutorialOverlay() {
   const showStarterPicker = useGameStore((s) => s.showStarterPicker);
   const tutorialStep = useGameStore((s) => s.tutorialStep);
   const tutorialQuizAnswered = useGameStore((s) => s.tutorialQuizAnswered);
+  const tutorialGearEquipped = useGameStore((s) => s.tutorialGearEquipped);
+  const tutorialGearEnhanced = useGameStore((s) => s.tutorialGearEnhanced);
+  const tutorialGearEnhanceResult = useGameStore((s) => s.tutorialGearEnhanceResult);
   const tutorialReplayMode = useGameStore((s) => s.tutorialReplayMode);
   const tutorialRewardClaimed = useGameStore((s) => s.tutorialRewardClaimed);
   const activeTab = useGameStore((s) => s.activeTab);
   const stars = useGameStore((s) => s.stars);
   const foodInventory = useGameStore((s) => s.foodInventory);
+  const confirmTutorialUpgradeGuide = useGameStore(
+    (s) => s.confirmTutorialUpgradeGuide,
+  );
   const completeTutorial = useGameStore((s) => s.completeTutorial);
   const skipTutorial = useGameStore((s) => s.skipTutorial);
 
   const [rects, setRects] = useState<SpotlightRect[]>([]);
   const [domTick, setDomTick] = useState(0);
+  const lastScrolledSelectorRef = useRef<string>('');
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 390,
     h: typeof window !== 'undefined' ? window.innerHeight : 844,
@@ -69,11 +85,12 @@ export function TutorialOverlay() {
 
   const isVisible = tutorialActive && !showStarterPicker;
 
-  // 현재 탭·DOM 상태(학습 시작 전/중, 상점 먹이 탭 열림 여부 등)에 따라 단계별 정확한 강조 대상 결정
+  // 현재 탭·DOM 상태에 따라 6단계별 정확한 강조 대상 결정
   const computeGuide = (): GuideConfig => {
     const hasAnyFood =
       foodInventory.normalSnack > 0 || foodInventory.specialMeal > 0;
 
+    // Step 1: 방 안 아기 펫 교감
     if (tutorialStep === 1) {
       if (activeTab !== 'room') {
         return {
@@ -91,6 +108,7 @@ export function TutorialOverlay() {
       };
     }
 
+    // Step 2: 학습 탭 -> 퀴즈 1문제 정답 -> 내 방 복귀
     if (tutorialStep === 2) {
       if (tutorialQuizAnswered) {
         return {
@@ -119,7 +137,6 @@ export function TutorialOverlay() {
           line2: '퀴즈 1문제만 맞혀보자!',
         };
       }
-      // 퀴즈 풀이 중에는 선택지·키패드를 가리지 않도록 비차단 상단 배너 안내
       return {
         stepNumber: 2,
         selectors: [],
@@ -129,6 +146,7 @@ export function TutorialOverlay() {
       };
     }
 
+    // Step 3: 상점 먹이 구매 및 아기 펫 급여
     if (tutorialStep === 3) {
       const canBuySnack = stars >= FOOD_CATALOG.normalSnack.price;
       if (hasAnyFood) {
@@ -148,7 +166,7 @@ export function TutorialOverlay() {
           stepNumber: 3,
           selectors: [feedSelector],
           line1: '간식 버튼을 톡 눌러봐!',
-          line2: '아기 펫이 맛있게 먹고 자라!',
+          line2: '아기 펫이 먹고 선물을 줘!',
         };
       }
 
@@ -158,7 +176,7 @@ export function TutorialOverlay() {
           selectors: ['[data-tutorial="nav-shop"]'],
           line1: '이제 상점으로 가볼까?',
           line2: '아기 펫 간식을 사러 가자!',
-          showSkipStepButton: tutorialReplayMode && !canBuySnack,
+          showSkipStep3Button: tutorialReplayMode && !canBuySnack,
         };
       }
 
@@ -171,7 +189,7 @@ export function TutorialOverlay() {
           selectors: ['[data-tutorial="shop-tab-food"]'],
           line1: '먹이 탭을 눌러봐!',
           line2: '맛있는 간식이 여기에 있어!',
-          showSkipStepButton: tutorialReplayMode && !canBuySnack,
+          showSkipStep3Button: tutorialReplayMode && !canBuySnack,
         };
       }
 
@@ -180,32 +198,130 @@ export function TutorialOverlay() {
         selectors: ['[data-tutorial="shop-buy-snack"]'],
         line1: '일반 간식을 눌러서 사자!',
         line2: '아기 펫에게 줄 간식이야!',
-        showSkipStepButton: tutorialReplayMode && !canBuySnack,
+        showSkipStep3Button: tutorialReplayMode && !canBuySnack,
       };
     }
 
-    // Step 4: 모험 탭과 방 꾸미기 버튼 위치 동시 안내 + 시작하기 버튼
+    // Step 4: 방 꾸미기 버튼 -> 서랍 열기 -> 환영 선물 방 아이템 배치
+    if (tutorialStep === 4) {
+      if (activeTab !== 'room') {
+        return {
+          stepNumber: 4,
+          selectors: ['[data-tutorial="nav-room"]'],
+          line1: '내 방으로 돌아가자!',
+          line2: '선물 받은 소품을 꾸며볼까?',
+        };
+      }
+      const hasWelcomeDecorBtn =
+        typeof document !== 'undefined' &&
+        Boolean(document.querySelector('[data-tutorial="deco-welcome-item"]'));
+      if (hasWelcomeDecorBtn) {
+        return {
+          stepNumber: 4,
+          selectors: ['[data-tutorial="deco-welcome-item"]'],
+          line1: `${TUTORIAL_WELCOME_DECOR.name}을 눌러봐!`,
+          line2: '내 방에 예쁘게 꾸며주자!',
+        };
+      }
+      return {
+        stepNumber: 4,
+        selectors: ['[data-tutorial="room-deco-btn"]'],
+        line1: '방 꾸미기 선물을 받았어!',
+        line2: '방 꾸미기 버튼을 눌러봐!',
+      };
+    }
+
+    // Step 5: 모험 탭 -> 장비 장착 -> 첫 강화(+1) 직접 체험 -> 강화 안내 카드 확인
+    if (tutorialStep === 5) {
+      if (tutorialGearEnhanced) {
+        return {
+          stepNumber: 5,
+          selectors: [],
+          line1: '장비를 강화하면 모험에서',
+          line2: '몬스터를 더 쉽게 이길 수 있어요!',
+          showUpgradeConfirmCard: true,
+        };
+      }
+      if (activeTab !== 'adventure') {
+        return {
+          stepNumber: 5,
+          selectors: ['[data-tutorial="nav-adventure"]'],
+          line1: '이제 모험 탭으로 가볼까?',
+          line2: '선물 장비를 입혀주자!',
+        };
+      }
+      if (tutorialGearEquipped) {
+        const hasEnhanceBtn =
+          typeof document !== 'undefined' &&
+          Boolean(document.querySelector('[data-tutorial="adv-enhance-welcome-gear"]'));
+        if (hasEnhanceBtn) {
+          return {
+            stepNumber: 5,
+            selectors: ['[data-tutorial="adv-enhance-welcome-gear"]'],
+            line1: '장착 완료! 이제 강화 버튼!',
+            line2: '+1 강화를 한 번 눌러봐!',
+          };
+        }
+        return {
+          stepNumber: 5,
+          selectors: ['[data-tutorial="adv-tab-gear"]'],
+          line1: '장비 탭을 열어봐!',
+          line2: '장착한 장비를 강화해 보자!',
+        };
+      }
+      const hasEquipBtn =
+        typeof document !== 'undefined' &&
+        Boolean(document.querySelector('[data-tutorial="adv-equip-welcome-gear"]'));
+      if (hasEquipBtn) {
+        return {
+          stepNumber: 5,
+          selectors: ['[data-tutorial="adv-equip-welcome-gear"]'],
+          line1: `${TUTORIAL_WELCOME_GEAR_TEMPLATE.name} 장착!`,
+          line2: '장착 버튼을 톡 눌러봐!',
+        };
+      }
+      return {
+        stepNumber: 5,
+        selectors: ['[data-tutorial="adv-tab-gear"]'],
+        line1: '장비 탭을 눌러봐!',
+        line2: '선물 받은 장비가 들어있어!',
+      };
+    }
+
+    // Step 6: 튜토리얼 완료 축하 및 보너스 100별 지급
     return {
-      stepNumber: 4,
-      selectors: [
-        '[data-tutorial="room-deco-btn"]',
-        '[data-tutorial="nav-adventure"]',
-      ],
-      line1: '방도 꾸미고 모험도 떠나봐!',
-      line2: '이제 스타리 펫츠를 시작할까?',
-      showFinishButton: true,
+      stepNumber: 6,
+      selectors: [],
+      line1: '튜토리얼 완료! 정말 멋져요!',
+      line2: '이제 아기 펫과 신나게 놀아볼까?',
+      showFinishCard: true,
     };
   };
 
   const guide = computeGuide();
   const selectorKey = guide.selectors.join('|');
 
-  // 대상 요소 위치 실시간 추적 (펫 이동, 탭 전환, 리사이즈, lazy 로딩 완료 대응)
+  // 대상 요소 위치 실시간 추적 (펫 이동, 서랍 열림, 탭 전환, lazy 로딩 완료 대응)
   useEffect(() => {
     if (!isVisible) return;
 
     const update = () => {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
+      const firstSel = guide.selectors[0];
+      if (
+        firstSel &&
+        lastScrolledSelectorRef.current !== firstSel &&
+        (firstSel.includes('deco-welcome-item') ||
+          firstSel.includes('adv-equip-welcome-gear') ||
+          firstSel.includes('adv-enhance-welcome-gear') ||
+          firstSel.includes('room-feed'))
+      ) {
+        const el = document.querySelector<HTMLElement>(firstSel);
+        if (el) {
+          lastScrolledSelectorRef.current = firstSel;
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
       const measured = guide.selectors
         .map((sel) => measureRect(sel, sel.includes('room-pet') ? 10 : 6))
         .filter((r): r is SpotlightRect => r !== null);
@@ -224,9 +340,18 @@ export function TutorialOverlay() {
       window.removeEventListener('scroll', update, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVisible, selectorKey, activeTab, tutorialStep, tutorialQuizAnswered, foodInventory.normalSnack, foodInventory.specialMeal]);
+  }, [
+    isVisible,
+    selectorKey,
+    activeTab,
+    tutorialStep,
+    tutorialQuizAnswered,
+    tutorialGearEquipped,
+    tutorialGearEnhanced,
+    foodInventory.normalSnack,
+    foodInventory.specialMeal,
+  ]);
 
-  // domTick은 lazy 로드 후 DOM 변경을 computeGuide가 즉시 재평가하도록 유도
   void domTick;
 
   if (!isVisible) return null;
@@ -234,9 +359,36 @@ export function TutorialOverlay() {
   const primaryRect = rects[0] ?? null;
   const showBonusLabel = !tutorialRewardClaimed && !tutorialReplayMode;
 
-  // 말풍선 Y 위치 자동 결정 (대상 요소가 화면 하단이면 위쪽, 상단이면 아래쪽에 배치해 가림 방지)
+  const handleSkipStep3InReplay = () => {
+    playClickSound();
+    const st = useGameStore.getState();
+    const decorId = TUTORIAL_WELCOME_DECOR.id;
+    const nextOwnedDecorIds = st.ownedDecorIds.includes(decorId)
+      ? st.ownedDecorIds
+      : [...st.ownedDecorIds, decorId];
+    const existingGear = st.equipmentInventory.find(
+      (g) =>
+        g.id === WELCOME_GEAR_ID ||
+        (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+          g.rarity === 'common'),
+    );
+    const welcomeGear = existingGear ?? createDefaultWelcomeGear();
+    const nextEquipmentInventory = existingGear
+      ? st.equipmentInventory
+      : [welcomeGear, ...st.equipmentInventory].slice(0, 200);
+
+    useGameStore.setState({
+      ownedDecorIds: nextOwnedDecorIds,
+      equipmentInventory: nextEquipmentInventory,
+      tutorialWelcomeGearId: welcomeGear.id,
+      tutorialStep: 4,
+      activeTab: 'room',
+    });
+  };
+
+  // 말풍선 Y 위치 자동 결정 (대상 요소 가림 방지)
   const computeBubbleStyle = (): React.CSSProperties => {
-    if (guide.showFinishButton) {
+    if (guide.showUpgradeConfirmCard || guide.showFinishCard) {
       return {
         top: '50%',
         transform: 'translate(-50%, -50%)',
@@ -281,12 +433,12 @@ export function TutorialOverlay() {
         건너뛰기
       </button>
 
-      {/* 1) 퀴즈 풀이 중 비차단 모드: 화면 터치를 전혀 막지 않고 상단 안내 말풍선만 표시 */}
+      {/* 1) 퀴즈 풀이 중 비차단 모드 */}
       {guide.nonBlocking ? (
         <div className="pointer-events-none fixed top-[max(52px,calc(env(safe-area-inset-top)+44px))] inset-x-0 flex justify-center px-3 z-[9600]">
           <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-2.5 text-center shadow-xl max-w-[330px] border-[3px] border-[#3D2314]">
             <div className="inline-block cartoon-badge bg-[#FFCF33] px-2.5 py-0.5 text-[10px] font-extrabold text-[#3D2314] mb-1">
-              {guide.stepNumber}/4 단계
+              {guide.stepNumber}/6 단계
             </div>
             <p className="font-display text-base font-extrabold text-[#3D2314] leading-snug">
               {guide.line1}
@@ -295,8 +447,8 @@ export function TutorialOverlay() {
             </p>
           </div>
         </div>
-      ) : guide.showFinishButton ? (
-        /* 2) Step 4 듀얼 스포트라이트 모드: SVG 마스크로 '방 꾸미기'와 '모험' 탭을 동시에 밝게 강조 */
+      ) : guide.showUpgradeConfirmCard || guide.showFinishCard ? (
+        /* 2) Step 5 강화 안내 카드 & Step 6 완료 보상 카드 (SVG 스포트라이트 + 중앙 카드) */
         <>
           <svg
             className="fixed inset-0 w-full h-full pointer-events-auto"
@@ -305,7 +457,7 @@ export function TutorialOverlay() {
             aria-hidden="true"
           >
             <defs>
-              <mask id="tutorial-dual-spotlight-mask">
+              <mask id="tutorial-card-spotlight-mask">
                 <rect width="100%" height="100%" fill="white" />
                 {rects.map((r, idx) => (
                   <rect
@@ -324,8 +476,8 @@ export function TutorialOverlay() {
             <rect
               width="100%"
               height="100%"
-              fill="rgba(26, 19, 40, 0.72)"
-              mask="url(#tutorial-dual-spotlight-mask)"
+              fill="rgba(26, 19, 40, 0.74)"
+              mask="url(#tutorial-card-spotlight-mask)"
             />
           </svg>
 
@@ -342,57 +494,88 @@ export function TutorialOverlay() {
             />
           ))}
 
-          {/* 완료 말풍선 + 시작하기 버튼 */}
           <div
             className="pointer-events-auto fixed left-1/2 w-[min(336px,calc(100vw-28px))] z-[9600] animate-pop-in"
             style={computeBubbleStyle()}
           >
             <div className="cartoon-card bg-[#FFFDF5] p-4 text-center space-y-3 border-[3.5px] border-[#3D2314] shadow-[0_8px_0_#3D2314]">
               <div className="inline-flex items-center gap-1 cartoon-badge bg-[#FFCF33] px-3 py-0.5 text-xs font-extrabold text-[#3D2314]">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>4/4 마지막 안내!</span>
+                {guide.showUpgradeConfirmCard ? (
+                  <>
+                    <ArrowUpCircle className="w-3.5 h-3.5" />
+                    <span>
+                      5/6 단계 · +{tutorialGearEnhanceResult?.nextLevel ?? 1} 강화 성공!
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>6/6 마지막 축하 선물!</span>
+                  </>
+                )}
               </div>
+
+              {guide.showUpgradeConfirmCard && tutorialGearEnhanceResult && (
+                <div className="cartoon-card-sm bg-[#FFF8E7] px-3 py-2 text-xs font-extrabold text-[#3D2314]">
+                  ✨ {tutorialGearEnhanceResult.gearName} +{tutorialGearEnhanceResult.nextLevel} 달성!
+                  <span className="block text-[#15803D] mt-0.5">
+                    공격력 +{tutorialGearEnhanceResult.atkGain} · 체력 +{tutorialGearEnhanceResult.hpGain} 상승!
+                  </span>
+                </div>
+              )}
+
               <p className="font-display text-lg font-extrabold text-[#3D2314] leading-snug">
                 {guide.line1}
                 <br />
                 {guide.line2}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  playEvolutionFanfare();
-                  completeTutorial();
-                }}
-                className="cartoon-btn w-full bg-gradient-to-b from-[#6EE7B7] to-[#4ADE80] text-[#2B2338] py-3 text-base font-extrabold flex items-center justify-center gap-1.5"
-              >
-                <span>🎉 시작하기!</span>
-                {showBonusLabel && (
-                  <span className="cartoon-badge bg-[#FFCF33] px-2 py-0.5 text-xs font-extrabold text-[#3D2314]">
-                    +{TUTORIAL_COMPLETION_BONUS_STARS}별
-                  </span>
-                )}
-              </button>
+
+              {guide.showUpgradeConfirmCard ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    confirmTutorialUpgradeGuide();
+                  }}
+                  className="cartoon-btn w-full bg-[#FFCF33] text-[#3D2314] py-3 text-base font-extrabold"
+                >
+                  확인했어요! 다음으로 👉
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playEvolutionFanfare();
+                    completeTutorial();
+                  }}
+                  className="cartoon-btn w-full bg-gradient-to-b from-[#6EE7B7] to-[#4ADE80] text-[#2B2338] py-3 text-base font-extrabold flex items-center justify-center gap-1.5"
+                >
+                  <span>🎉 시작하기!</span>
+                  {showBonusLabel && (
+                    <span className="cartoon-badge bg-[#FFCF33] px-2 py-0.5 text-xs font-extrabold text-[#3D2314]">
+                      +{TUTORIAL_COMPLETION_BONUS_STARS}별
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </>
       ) : (
-        /* 3) Step 1~3 단일 스포트라이트 모드: 4면 어두운 패널로 대상 버튼 클릭만 네이티브 통과 */
+        /* 3) Step 1~5 단일 스포트라이트 모드: 4면 어두운 패널로 대상 버튼 클릭만 네이티브 통과 */
         <>
           {primaryRect ? (
             <>
-              {/* 상단 어두운 패널 */}
               <div
                 className="fixed left-0 right-0 top-0 bg-[#1A1328]/70 pointer-events-auto"
                 style={{ height: Math.max(0, primaryRect.top) }}
               />
-              {/* 하단 어두운 패널 */}
               <div
                 className="fixed left-0 right-0 bottom-0 bg-[#1A1328]/70 pointer-events-auto"
                 style={{
                   top: Math.min(viewport.h, primaryRect.top + primaryRect.height),
                 }}
               />
-              {/* 좌측 어두운 패널 */}
               <div
                 className="fixed left-0 bg-[#1A1328]/70 pointer-events-auto"
                 style={{
@@ -401,7 +584,6 @@ export function TutorialOverlay() {
                   width: Math.max(0, primaryRect.left),
                 }}
               />
-              {/* 우측 어두운 패널 */}
               <div
                 className="fixed right-0 bg-[#1A1328]/70 pointer-events-auto"
                 style={{
@@ -453,20 +635,17 @@ export function TutorialOverlay() {
           >
             <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-3 text-center border-[3.5px] border-[#3D2314] shadow-[0_6px_0_#3D2314] space-y-1.5">
               <div className="inline-block cartoon-badge bg-[#FFCF33] px-2.5 py-0.5 text-[11px] font-extrabold text-[#3D2314]">
-                {guide.stepNumber}/4 단계
+                {guide.stepNumber}/6 단계
               </div>
               <p className="font-display text-lg font-extrabold text-[#3D2314] leading-snug">
                 {guide.line1}
                 <br />
                 {guide.line2}
               </p>
-              {guide.showSkipStepButton && (
+              {guide.showSkipStep3Button && (
                 <button
                   type="button"
-                  onClick={() => {
-                    playClickSound();
-                    useGameStore.setState({ tutorialStep: 4, activeTab: 'room' });
-                  }}
+                  onClick={handleSkipStep3InReplay}
                   className="cartoon-btn mt-1 bg-[#E0F2FE] text-[#0369A1] px-3 py-1 text-xs font-extrabold"
                 >
                   체험 중 · 다음 단계로 이동

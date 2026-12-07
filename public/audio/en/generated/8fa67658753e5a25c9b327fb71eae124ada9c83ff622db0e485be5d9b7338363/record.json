@@ -1,10 +1,10 @@
 {
   "text": "Yo-yo",
   "file": "generated/8fa67658753e5a25c9b327fb71eae124ada9c83ff622db0e485be5d9b7338363/voice.mp3",
-  "sha256": "8105ce54921e6db71cf91b49aab585fc9a022caff2431dfb4250c6a8f40b0d49",
+  "sha256": "d13c9a51f025221f59e4a3afbc651233fe6f91cd1202fe3ad2b90b1a94b2d13d",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:36.959Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"yo-yo.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:17.530Z",
   "status": "approved"
 }

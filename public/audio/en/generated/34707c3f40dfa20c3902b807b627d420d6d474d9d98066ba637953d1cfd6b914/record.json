@@ -1,10 +1,10 @@
 {
   "text": "Egg",
   "file": "generated/34707c3f40dfa20c3902b807b627d420d6d474d9d98066ba637953d1cfd6b914/voice.mp3",
-  "sha256": "4461c170101aa8e30596e3f5d28f29f1a70dbd7836cc64e325a70f7ad9c6dce1",
+  "sha256": "7aedd8625c295450181e59920df6741bf52a43a6edb3255b0ed049403281073f",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:30.475Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"egg.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:09.397Z",
   "status": "approved"
 }

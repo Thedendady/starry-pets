@@ -1,10 +1,10 @@
 {
   "text": "Rabbit",
   "file": "generated/d37d96b42ad43384915e4513505c30c0b1c4e7c765b5577eda25b5dbd7f26d89/voice.mp3",
-  "sha256": "b4d0dc9a85c9f3e483fab789f9219bfbed2f03097e0651aae5207d667dfaf065",
+  "sha256": "eff75c278365ec0914d43b2e9ef4e7ad8ac15a90e9de8431dd0815b3d2fa8ca8",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:34.790Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"rabbit.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:14.910Z",
   "status": "approved"
 }

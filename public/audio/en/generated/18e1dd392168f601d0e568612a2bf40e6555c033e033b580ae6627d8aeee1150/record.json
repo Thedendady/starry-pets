@@ -1,10 +1,10 @@
 {
   "text": "Hat",
   "file": "generated/18e1dd392168f601d0e568612a2bf40e6555c033e033b580ae6627d8aeee1150/voice.mp3",
-  "sha256": "511ad192735563014c0a40fd5d3da596f8a39059f3671eb50eb8850a669631e1",
+  "sha256": "63f2d5368781eb18e57106c882a37fbcdef4c9d7dc38b25a6e4174396f87fa2d",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:30.992Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"hat.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:10.630Z",
   "status": "approved"
 }

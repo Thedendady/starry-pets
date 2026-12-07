@@ -1,10 +1,10 @@
 {
   "text": "Igloo",
   "file": "generated/01b1539b30a2d85b25b95ec506a65dc894a94b5c5c60dc14d8c968a5a88e6aee/voice.mp3",
-  "sha256": "3817dad5275f1a5e1a18026455f9e22cf48a15e20b020f4db428a508b232dd45",
+  "sha256": "8717f784077c9985d062f4e83143343a22e7bb3a176d3b85cb8094ff3cda7134",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:31.663Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"igloo.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:11.073Z",
   "status": "approved"
 }

@@ -1,10 +1,10 @@
 {
   "text": "Xylophone",
   "file": "generated/ee726105e930b4a502901f9a725b1dac59aab4cfad6a568032a8606c4d6d336e/voice.mp3",
-  "sha256": "38065592749c4b72c0a62cec4f6e9a2cc9e42b998d262e4d40c9d5e2f06d69c6",
+  "sha256": "ebc3c84418772df8ab7cc724b5e4d2d653ad5fac9a979fbb4fc875dd10258bc3",
   "service": "Microsoft Edge Neural TTS (msedge-tts)",
-  "voice": "en-US-AriaNeural",
-  "terms": "User-approved Edge Neural TTS generation (en-US-AriaNeural, rate -8%, 24kHz 48kbps mono MP3)",
-  "createdAt": "2026-12-07T07:25:36.702Z",
+  "voice": "en-US-JennyNeural",
+  "terms": "User-approved Edge Neural TTS generation (en-US-JennyNeural, rate -8%, normalized \"xylophone.\", 120ms/168ms silence padding, 24kHz 48kbps mono MP3)",
+  "createdAt": "2026-12-07T13:53:17.062Z",
   "status": "approved"
 }

@@ -1,5 +1,5 @@
 import { useFloatingToast } from '../layout/FloatingToast';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowUpCircle,
@@ -17,9 +17,13 @@ import {
 import {
   GEAR_SETS,
   GEAR_SLOT_LABELS,
+  MAX_GEAR_ENHANCE_LEVEL,
   RARITY_META,
   RARITY_ORDER_LIST,
   SET_PASSIVE_MAP,
+  WELCOME_GEAR_ID,
+  getGearEnhanceCost,
+  getGearEnhanceGain,
   getGearIconUrl,
   getRarityVisualClasses,
   resolveActiveSetBonus,
@@ -29,6 +33,7 @@ import { STAGE_THEMES, getStageConfig } from '../../data/stages';
 import {
   ADVENTURE_TICKET_PRICE,
   MAX_SKILL_LEVEL,
+  TUTORIAL_WELCOME_GEAR_TEMPLATE,
   getAdventureEntryPriceByCount,
   getMaxStatLevel,
   getPetStageLabel,
@@ -94,8 +99,35 @@ export function AdventureTab() {
   const upgradeStat = useGameStore((s) => s.upgradeStat);
   const upgradePetSkill = useGameStore((s) => s.upgradePetSkill);
   const toggleEquipCombatGear = useGameStore((s) => s.toggleEquipCombatGear);
+  const enhanceCombatGear = useGameStore((s) => s.enhanceCombatGear);
   const deleteCombatGear = useGameStore((s) => s.deleteCombatGear);
   const bulkDeleteCombatGears = useGameStore((s) => s.bulkDeleteCombatGears);
+  const tutorialActive = useGameStore((s) => s.tutorialActive);
+  const tutorialStep = useGameStore((s) => s.tutorialStep);
+  const tutorialGearEquipped = useGameStore((s) => s.tutorialGearEquipped);
+  const tutorialGearEnhanced = useGameStore((s) => s.tutorialGearEnhanced);
+  const tutorialReplayMode = useGameStore((s) => s.tutorialReplayMode);
+  const tutorialWelcomeGearId = useGameStore((s) => s.tutorialWelcomeGearId);
+  const completeTutorialGearEquip = useGameStore((s) => s.completeTutorialGearEquip);
+
+  // Step 5 튜토리얼 대상 기본 장비 ID (이미 보유한 동일 기본 장비 포함)
+  const welcomeGearTargetId =
+    equipmentInventory.find((g) => g.id === tutorialWelcomeGearId)?.id ??
+    equipmentInventory.find(
+      (g) =>
+        g.id === WELCOME_GEAR_ID ||
+        (g.templateId === TUTORIAL_WELCOME_GEAR_TEMPLATE.templateId &&
+          g.rarity === 'common'),
+    )?.id ??
+    equipmentInventory[0]?.id ??
+    null;
+
+  useEffect(() => {
+    if (tutorialActive && tutorialStep === 5 && subTab === 'gear') {
+      setSlotFilter('all');
+      setRarityFilter('all');
+    }
+  }, [tutorialActive, tutorialStep, subTab]);
 
   const isAdult = adventurePet.stage === 'adult';
   const isEggLocked = adventurePet.stage === 'egg';
@@ -161,7 +193,7 @@ export function AdventureTab() {
     [equippedGear.hat, equippedGear.cape, equippedGear.charm].filter(Boolean),
   );
 
-  // 필터링된 인벤토리 (높은 등급 우선 정렬)
+  // 필터링된 인벤토리 (높은 등급 우선 정렬, Step 5 튜토리얼 중엔 환영 선물 장비를 최상단 배치)
   const filteredGears = equipmentInventory
     .filter((g) => {
       if (slotFilter !== 'all' && g.slot !== slotFilter) return false;
@@ -169,6 +201,10 @@ export function AdventureTab() {
       return true;
     })
     .sort((a, b) => {
+      if (tutorialActive && tutorialStep === 5 && welcomeGearTargetId) {
+        if (a.id === welcomeGearTargetId) return -1;
+        if (b.id === welcomeGearTargetId) return 1;
+      }
       const eqDiff = Number(equippedIdSet.has(b.id)) - Number(equippedIdSet.has(a.id));
       if (eqDiff !== 0) return eqDiff;
       return (RARITY_META[b.rarity]?.order ?? 1) - (RARITY_META[a.rarity]?.order ?? 1);
@@ -214,6 +250,7 @@ export function AdventureTab() {
         </button>
         <button
           type="button"
+          data-tutorial="adv-tab-upgrade"
           onClick={() => {
             playClickSound();
             setSubTab('upgrade');
@@ -227,6 +264,7 @@ export function AdventureTab() {
         </button>
         <button
           type="button"
+          data-tutorial="adv-tab-gear"
           onClick={() => {
             playClickSound();
             setSubTab('gear');
@@ -762,6 +800,19 @@ export function AdventureTab() {
                   : null;
                 const synergyActive =
                   gear.synergyPetId && gear.synergyPetId === adventurePet.speciesId;
+                const enhanceLv = Math.max(0, Math.floor(gear.enhanceLevel ?? 0));
+                const isMaxEnhanced = enhanceLv >= MAX_GEAR_ENHANCE_LEVEL;
+                const enhanceCost = getGearEnhanceCost(gear);
+                const enhanceGain = getGearEnhanceGain(gear);
+                const isStep5EnhanceTarget =
+                  tutorialActive &&
+                  tutorialStep === 5 &&
+                  tutorialGearEquipped &&
+                  !tutorialGearEnhanced &&
+                  gear.id === welcomeGearTargetId;
+                const canAffordEnhance =
+                  !isMaxEnhanced &&
+                  (stars >= enhanceCost || (tutorialReplayMode && isStep5EnhanceTarget));
 
                 return (
                   <div
@@ -801,6 +852,11 @@ export function AdventureTab() {
                         <span className="text-xs font-extrabold text-[#2B2338] truncate">
                           {gear.name}
                         </span>
+                        {enhanceLv > 0 && (
+                          <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#FEF08A] border border-[#3D2314] text-[#B45309]">
+                            +{enhanceLv}
+                          </span>
+                        )}
                       </div>
 
                       <div className="text-[10.5px] font-bold text-[#4A3F5C]">
@@ -845,8 +901,23 @@ export function AdventureTab() {
                     <div className="flex flex-col items-end gap-1 shrink-0">
                       <button
                         type="button"
+                        data-tutorial={
+                          tutorialActive &&
+                          tutorialStep === 5 &&
+                          gear.id === welcomeGearTargetId
+                            ? 'adv-equip-welcome-gear'
+                            : undefined
+                        }
                         onClick={() => {
                           playClickSound();
+                          if (
+                            tutorialActive &&
+                            tutorialStep === 5 &&
+                            gear.id === welcomeGearTargetId
+                          ) {
+                            completeTutorialGearEquip(gear.id);
+                            return;
+                          }
                           const res = toggleEquipCombatGear(gear.id);
                           if (res?.engravedPassiveName) {
                             showToast(
@@ -862,6 +933,41 @@ export function AdventureTab() {
                       >
                         {isEquipped && <Check className="w-3 h-3 stroke-[3]" />}
                         {isEquipped ? '장착 중' : '장착'}
+                      </button>
+
+                      <button
+                        type="button"
+                        data-tutorial={
+                          isStep5EnhanceTarget ? 'adv-enhance-welcome-gear' : undefined
+                        }
+                        disabled={isMaxEnhanced && !(tutorialReplayMode && isStep5EnhanceTarget)}
+                        onClick={() => {
+                          const res = enhanceCombatGear(gear.id);
+                          if (res.success) {
+                            playPurchaseSound();
+                            showToast(
+                              `✨ ${gear.name} +${res.nextLevel} 강화! 공 +${res.atkGain} · 체 +${res.hpGain}`,
+                            );
+                          } else if (isMaxEnhanced) {
+                            playClickSound();
+                            showToast('이미 최대 강화(+20)에 도달한 장비예요!');
+                          } else {
+                            playClickSound();
+                            showToast(`강화 비용 ${enhanceCost}별이 부족해요! (+${enhanceGain.atkGain} 공 / +${enhanceGain.hpGain} 체)`);
+                          }
+                        }}
+                        className={`cartoon-btn px-2 py-1 text-[10px] font-extrabold flex items-center gap-0.5 ${
+                          canAffordEnhance
+                            ? 'bg-[#FFCE31] text-[#3D2314]'
+                            : 'bg-[#E5DFD0] text-[#8E83A3]'
+                        }`}
+                      >
+                        <ArrowUpCircle className="w-3 h-3 stroke-[2.6]" />
+                        {isMaxEnhanced
+                          ? 'MAX'
+                          : tutorialReplayMode && isStep5EnhanceTarget
+                            ? '강화 체험'
+                            : `강화 ${enhanceCost}★`}
                       </button>
 
                       <button

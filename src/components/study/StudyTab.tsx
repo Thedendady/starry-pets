@@ -38,7 +38,7 @@ import {
   playWrongSound,
 } from '../../utils/sound';
 import { quizSpeech } from '../../data/englishSpeech';
-import { speakText, stopSpeech } from '../../utils/tts';
+import { speakEnglish, speakText, stopSpeech } from '../../utils/tts';
 import { QuizInput } from './QuizInput';
 import { QuizMultiple } from './QuizMultiple';
 import { QuizOrder } from './QuizOrder';
@@ -166,7 +166,11 @@ export function StudyTab() {
     if (!clip) return;
     window.clearTimeout(autoTimer.current);
     setAudioBlockedHint(false);
-    speakText(clip.text, clip.lang, rate, clip.key);
+    if (clip.lang === 'en-US') {
+      speakEnglish(clip.text, rate, clip.key);
+    } else {
+      speakText(clip.text, clip.lang, rate, clip.key);
+    }
   };
 
   const startQuizSet = () => {
@@ -706,7 +710,7 @@ export function StudyTab() {
               {clip.lang === 'en-US' && (
                 <button
                   type="button"
-                  onClick={() => listen(0.72)}
+                  onClick={() => listen(0.7)}
                   className="cartoon-btn bg-[#FFCF33] text-[#3D2314] px-2 py-0.5 text-[10px] font-extrabold flex items-center gap-1"
                 >
                   <Snail className="w-3 h-3 stroke-[2.5]" />

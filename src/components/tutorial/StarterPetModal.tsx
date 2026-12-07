@@ -12,6 +12,7 @@ import { playClickSound, playEvolutionFanfare } from '../../utils/sound';
 const STARTER_TAGLINES: Record<string, string> = {
   corgi: '활발하고 씩씩한 강아지!',
   cat: '사뿐사뿐 애교쟁이 고양이!',
+  triceratops: '세 개의 뿔이 튼튼한 아기 공룡!',
   tyranno: '멋쟁이 꼬마 불꽃 공룡!',
 };
 

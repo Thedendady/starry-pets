@@ -169,6 +169,8 @@ export function RoomStage({
   const tutorialStep = useGameStore((s) => s.tutorialStep);
   const completeTutorialPetTouch = useGameStore((s) => s.completeTutorialPetTouch);
   const tutorialTouchTriggeredRef = useRef(false);
+  const tutorialStep1HoldRef = useRef(false);
+  tutorialStep1HoldRef.current = tutorialActive && tutorialStep === 1;
 
   useEffect(() => {
     if (!tutorialActive || tutorialStep !== 1) {
@@ -297,10 +299,15 @@ export function RoomStage({
           const pet = displayPets.find((p) => p.id === st.petId);
           if (!pet) continue;
 
-          // 알 단계는 제자리 대기
-          if (pet.stage === 'egg') {
+          // 알 단계 또는 Step 1 튜토리얼 대상 대표 펫은 터치하기 쉽도록 제자리 대기
+          if (pet.stage === 'egg' || (tutorialStep1HoldRef.current && pet.id === currentPet.id)) {
             next[st.petId] = {
               ...st,
+              x: tutorialStep1HoldRef.current && pet.id === currentPet.id ? 50 : st.x,
+              y: tutorialStep1HoldRef.current && pet.id === currentPet.id ? 72 : st.y,
+              tx: tutorialStep1HoldRef.current && pet.id === currentPet.id ? 50 : st.tx,
+              ty: tutorialStep1HoldRef.current && pet.id === currentPet.id ? 72 : st.ty,
+              behavior: 'idle',
               speech: st.speechUntil > now ? st.speech : null,
             };
             continue;

@@ -152,6 +152,8 @@ export interface CombatEquipment {
   name: string;
   slot: EquipmentSlot;
   rarity: EquipmentRarity;
+  /** 개별 장비 강화 단계 (0 = 미강화, 구세이브 호환용 선택 필드) */
+  enhanceLevel?: number;
   dropStage?: number;
   attackBonus: number;
   hpBonus: number;
