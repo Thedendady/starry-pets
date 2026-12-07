@@ -322,4 +322,10 @@ export interface GameState {
   dailyRecords: Record<string, DailyRecord>;
   /** 성체 펫 경험치 공식 마이그레이션 버전 (멱등성 보장용: 2 = V5 재설계 공식) */
   expFormulaVersion: number;
+  /** 스타팅 아기 펫 선택 완료 여부 (프로필별 독립 저장) */
+  starterSelected: boolean;
+  /** 4단계 체험형 튜토리얼 완료 여부 (프로필별 독립 저장) */
+  tutorialCompleted: boolean;
+  /** 튜토리얼 완료 보너스 100별 수령 여부 (중복 지급 방지) */
+  tutorialRewardClaimed: boolean;
 }

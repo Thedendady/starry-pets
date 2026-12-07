@@ -416,6 +416,7 @@ export function StudyTab() {
         {/* 10문제 시작 버튼 */}
         <button
           type="button"
+          data-tutorial="study-start-btn"
           onClick={startQuizSet}
           className="cartoon-btn w-full bg-[#52E082] text-[#3D2314] py-3.5 px-4 text-base font-extrabold flex items-center justify-center gap-2"
         >

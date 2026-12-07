@@ -4,7 +4,7 @@ import { BottomNav } from './components/layout/BottomNav';
 import { TopBar } from './components/layout/TopBar';
 import { RoomTab } from './components/room/RoomTab';
 import { useGameStore } from './store/useGameStore';
-import { initCloudSync } from './lib/cloudSync';
+import { initAutoBackup } from './lib/cloudSync';
 import { initAudioUnlock } from './utils/tts';
 
 // 무거운 탭·모달 컴포넌트 지연 로딩으로 초기 번들 크기 최적화
@@ -20,6 +20,16 @@ const ShopTab = lazy(() =>
 const ParentModal = lazy(() =>
   import('./components/parent/ParentModal').then((m) => ({ default: m.ParentModal })),
 );
+const StarterPetModal = lazy(() =>
+  import('./components/tutorial/StarterPetModal').then((m) => ({
+    default: m.StarterPetModal,
+  })),
+);
+const TutorialOverlay = lazy(() =>
+  import('./components/tutorial/TutorialOverlay').then((m) => ({
+    default: m.TutorialOverlay,
+  })),
+);
 
 function TabLoadingFallback() {
   return (
@@ -34,6 +44,11 @@ function TabLoadingFallback() {
 /** Starry Pets 메인 앱 프레임 (모바일 세로 및 태블릿/PC 중앙 반응형 컨테이너) */
 export function App() {
   const activeTab = useGameStore((s) => s.activeTab);
+  const starterSelected = useGameStore((s) => s.starterSelected);
+  const showStarterPicker = useGameStore((s) => s.showStarterPicker);
+  const tutorialActive = useGameStore((s) => s.tutorialActive);
+  const tutorialToast = useGameStore((s) => s.tutorialToast);
+  const dismissTutorialToast = useGameStore((s) => s.dismissTutorialToast);
   const checkDailyAttendance = useGameStore((s) => s.checkDailyAttendance);
   const pendingAttendanceBonus = useGameStore((s) => s.pendingAttendanceBonus);
   const dismissAttendanceBonus = useGameStore((s) => s.dismissAttendanceBonus);
@@ -42,15 +57,27 @@ export function App() {
 
   const [isParentModalOpen, setIsParentModalOpen] = useState(false);
 
-  // 앱 최초 진입 시 출석 보너스 체크 + 모바일 첫 터치 오디오 잠금 해제 + 클라우드 양방향 동기화
+  // 앱 최초 진입 시 모바일 첫 터치 오디오 잠금 해제 + 오프라인 우선 자동 백업
   useEffect(() => {
-    checkDailyAttendance();
     initAudioUnlock();
-    const stopCloudSync = initCloudSync();
+    const stopAutoBackup = initAutoBackup();
     return () => {
-      stopCloudSync();
+      stopAutoBackup();
     };
-  }, [checkDailyAttendance]);
+  }, []);
+
+  // 스타팅 아기 펫 선택이 끝난 프로필에서만 일일 출석 보너스 체크
+  useEffect(() => {
+    if (!starterSelected) return;
+    checkDailyAttendance();
+  }, [starterSelected, checkDailyAttendance]);
+
+  // 튜토리얼 완료 축하 토스트 자동 닫기 (2.6초)
+  useEffect(() => {
+    if (!tutorialToast) return;
+    const timer = window.setTimeout(dismissTutorialToast, 2600);
+    return () => window.clearTimeout(timer);
+  }, [tutorialToast, dismissTutorialToast]);
 
   // 신규 뱃지 획득 토스트 자동 닫기 (1.8초)
   const activeBadgeToast = badgeToastQueue[0] ?? null;
@@ -87,11 +114,15 @@ export function App() {
       <div className="w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col bg-[#FFF9EC] sm:border-[4px] sm:border-[#3D2314] sm:rounded-[2.2rem] sm:shadow-[0_10px_0_#3D2314,0_20px_32px_rgba(61,35,20,0.22)] overflow-hidden relative">
         <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />
 
-        {activeBadgeToast ? (
+        {tutorialToast ? (
+          <FloatingToast key={tutorialToast} color="bg-[#DCFCE7]">
+            {tutorialToast}
+          </FloatingToast>
+        ) : activeBadgeToast ? (
           <FloatingToast key={activeBadgeToast.badgeId} secondary color="bg-[#FEF08A]">
             {activeBadgeToast.icon} 새 뱃지 획득! {activeBadgeToast.title} · +{activeBadgeToast.rewardStars}별
           </FloatingToast>
-        ) : pendingAttendanceBonus && (
+        ) : pendingAttendanceBonus && !tutorialActive && !showStarterPicker && (
           <FloatingToast secondary>출석 보너스 도착! {pendingAttendanceBonus.streak}일차 · +{pendingAttendanceBonus.amount}별</FloatingToast>
         )}
 
@@ -101,6 +132,20 @@ export function App() {
         </main>
 
         <BottomNav />
+
+        {/* 스타팅 아기 펫 3종 선택 모달 */}
+        {showStarterPicker && (
+          <Suspense fallback={null}>
+            <StarterPetModal />
+          </Suspense>
+        )}
+
+        {/* 4단계 스포트라이트 체험형 튜토리얼 오버레이 */}
+        {tutorialActive && !showStarterPicker && (
+          <Suspense fallback={null}>
+            <TutorialOverlay />
+          </Suspense>
+        )}
 
         {/* 학부모 설정 모달 */}
         {isParentModalOpen && (

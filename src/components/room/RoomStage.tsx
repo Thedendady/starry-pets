@@ -165,6 +165,16 @@ export function RoomStage({
   const movePlacedDecor = useGameStore((s) => s.movePlacedDecor);
   const resetPlacedDecorPosition = useGameStore((s) => s.resetPlacedDecorPosition);
   const removePlacedDecor = useGameStore((s) => s.removePlacedDecor);
+  const tutorialActive = useGameStore((s) => s.tutorialActive);
+  const tutorialStep = useGameStore((s) => s.tutorialStep);
+  const completeTutorialPetTouch = useGameStore((s) => s.completeTutorialPetTouch);
+  const tutorialTouchTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (!tutorialActive || tutorialStep !== 1) {
+      tutorialTouchTriggeredRef.current = false;
+    }
+  }, [tutorialActive, tutorialStep]);
 
   const themeItem =
     getDecorItemById(roomPlacement.theme) ?? getDecorItemById('theme-sunny-room')!;
@@ -400,11 +410,36 @@ export function RoomStage({
     const eggPos = pet.stage === 'egg' ? eggPositions[pet.id] : undefined;
     const hx = eggPos?.x ?? cur?.x ?? 50;
     const hy = eggPos?.y ?? cur?.y ?? 72;
-    const hid = ++heartIdRef.current;
-    setHearts((prev) => [...prev.slice(-5), { id: hid, x: hx, y: hy - 12 }]);
-    window.setTimeout(() => {
-      setHearts((prev) => prev.filter((h) => h.id !== hid));
-    }, 950);
+
+    if (tutorialActive && tutorialStep === 1 && !tutorialTouchTriggeredRef.current) {
+      tutorialTouchTriggeredRef.current = true;
+      const burstIds = [++heartIdRef.current, ++heartIdRef.current, ++heartIdRef.current];
+      const offsets: [number, number][] = [
+        [0, -14],
+        [-7, -10],
+        [7, -11],
+      ];
+      setHearts((prev) => [
+        ...prev.slice(-4),
+        ...burstIds.map((id, i) => ({
+          id,
+          x: hx + offsets[i][0],
+          y: hy + offsets[i][1],
+        })),
+      ]);
+      window.setTimeout(() => {
+        setHearts((prev) => prev.filter((h) => !burstIds.includes(h.id)));
+      }, 950);
+      window.setTimeout(() => {
+        completeTutorialPetTouch();
+      }, 650);
+    } else {
+      const hid = ++heartIdRef.current;
+      setHearts((prev) => [...prev.slice(-5), { id: hid, x: hx, y: hy - 12 }]);
+      window.setTimeout(() => {
+        setHearts((prev) => prev.filter((h) => h.id !== hid));
+      }, 950);
+    }
 
     setAiStates((prev) => {
       const target = prev[pet.id];
@@ -680,6 +715,7 @@ export function RoomStage({
 
               <button
                 type="button"
+                data-tutorial={pet.id === currentPet.id ? 'room-pet' : undefined}
                 onClick={() => handlePetTouch(pet)}
                 aria-label={`${pet.nickname} 쓰다듬기`}
                 className={`w-full h-full cursor-pointer focus:outline-none transition-transform ${

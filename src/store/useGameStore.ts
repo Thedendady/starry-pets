@@ -21,9 +21,9 @@ import {
   getPetSpeciesById,
 } from '../data/pets';
 import {
-  DEFAULT_FAMILY_SYNC_CODE,
-  getStoredFamilySyncCode,
-  isSupabaseConfigured,
+  loadLocalBackupMeta,
+  type BackupRecordKey,
+  type ProfileRecordKey,
 } from '../lib/supabase';
 import { MAX_INTERNAL_STAGE } from '../data/stages';
 import type {
@@ -61,6 +61,9 @@ export const STUDY_STARS_PER_CORRECT = 5;
 export const STUDY_SET_COMPLETE_BONUS = 10;
 export const STUDY_PET_EXP_PER_CORRECT = 8;
 export const PET_LEVELUP_BONUS_STARS = 5;
+export const TUTORIAL_COMPLETION_BONUS_STARS = 100;
+/** 처음 시작 시 선택할 수 있는 기본 스타팅 아기 펫 3종 */
+export const STARTER_PET_SPECIES_IDS: readonly PetSpeciesId[] = ['corgi', 'cat', 'tyranno'];
 
 export const FOOD_CATALOG: Record<
   FoodType,
@@ -288,18 +291,37 @@ function getCachedEmptyDailyRecord(date: string): DailyRecord {
   return cached;
 }
 
-function createInitialPet(): OwnedPet {
+function createInitialPet(speciesId: PetSpeciesId = 'corgi', asBaby = false): OwnedPet {
+  const meta = getPetSpeciesById(speciesId);
   return {
-    id: 'pet-initial-corgi',
-    speciesId: 'corgi',
-    nickname: '코기',
-    exp: 0,
-    stage: 'egg',
+    id: asBaby ? `pet-starter-${speciesId}-${Date.now()}` : `pet-initial-${speciesId}`,
+    speciesId,
+    nickname: meta.defaultNickname,
+    exp: asBaby ? PET_GROWTH_THRESHOLDS.baby : 0,
+    stage: asBaby ? 'baby' : 'egg',
     level: 1,
     levelExp: 0,
     equippedAccessoryId: null,
     adoptedAt: getTodayDateString(),
   };
+}
+
+/** 기존 세이브에 별·학습·펫·출석 등 실제 플레이 이력이 있는지 판별 (구버전 마이그레이션 시 튜토리얼 자동 완료용) */
+function hasExistingPlayProgress(state: Partial<GameState>): boolean {
+  if ((state.stars ?? 0) > 0) return true;
+  if ((state.totalProblemsSolved ?? 0) > 0) return true;
+  if ((state.totalAttendanceDays ?? 0) > 0) return true;
+  if ((state.highestStageCleared ?? 0) > 0) return true;
+  if (Array.isArray(state.unlockedBadgeIds) && state.unlockedBadgeIds.length > 0) return true;
+  if (state.dailyRecords && Object.keys(state.dailyRecords).length > 0) return true;
+  if (
+    Array.isArray(state.pets) &&
+    (state.pets.length > 1 ||
+      state.pets.some((p) => (p.exp ?? 0) > 0 || p.stage !== 'egg'))
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /** 구버전(string) 및 신규(PlacedDecor + 다중 슬롯) RoomPlacement 안전 마이그레이션 */
@@ -529,6 +551,9 @@ function createInitialGameState(): GameState {
     },
     dailyRecords: {},
     expFormulaVersion: CURRENT_EXP_FORMULA_VERSION,
+    starterSelected: false,
+    tutorialCompleted: false,
+    tutorialRewardClaimed: false,
   };
 }
 
@@ -573,13 +598,10 @@ export interface StudySessionCommitResult {
   newBadges: BadgeUnlockNotice[];
 }
 
-/** 클라우드 동기화 표시 상태 (비영구 UI 메타데이터) */
-export type CloudSyncStatus = 'synced' | 'syncing' | 'offline';
-
-function extractPersistableState(s: GameState) {
+/** 프로필별(theo, eden) 순수 게임 상태 추출 */
+function extractProfileState(s: GameState) {
   return {
     stars: s.stars,
-    soundEnabled: s.soundEnabled,
     pets: s.pets,
     currentPetId: s.currentPetId,
     selectedAdventurePetId: s.selectedAdventurePetId,
@@ -617,24 +639,53 @@ function extractPersistableState(s: GameState) {
     attendanceStreak: s.attendanceStreak,
     maxAttendanceStreak: s.maxAttendanceStreak,
     totalAttendanceDays: s.totalAttendanceDays,
-    parentSettings: s.parentSettings,
     dailyRecords: s.dailyRecords,
     expFormulaVersion: s.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
+    starterSelected: s.starterSelected,
+    tutorialCompleted: s.tutorialCompleted,
+    tutorialRewardClaimed: s.tutorialRewardClaimed,
   };
 }
 
+/** 공용 설정 상태(shared) 추출 */
+function extractSharedState(s: GameState) {
+  return {
+    soundEnabled: s.soundEnabled,
+    parentSettings: s.parentSettings,
+  };
+}
+
+/** localStorage(starry-pets-storage-v4) 영속 저장용 전체 상태 추출 */
+function extractPersistableState(s: GameState) {
+  return {
+    ...extractProfileState(s),
+    ...extractSharedState(s),
+  };
+}
+
+export type TutorialStep = 1 | 2 | 3 | 4;
+
 export interface GameStore extends GameState {
-  /** 클라우드 실시간 동기화 상태 (localStorage partialize 제외) */
-  cloudSyncStatus: CloudSyncStatus;
-  cloudLastSyncedAt: string | null;
-  familySyncCode: string;
-  setCloudSyncMeta: (partial: {
-    status?: CloudSyncStatus;
-    lastSyncedAt?: string | null;
-    familyCode?: string;
-  }) => void;
-  getSyncPayload: () => Record<string, unknown>;
-  applyCloudState: (remotePayload: Partial<GameState>) => boolean;
+  /** 오프라인 우선 자동 백업 대기 플래그 (localStorage partialize 제외, 별도 메타 키로 영속화) */
+  pendingBackup: boolean;
+  /** 현재 활성 프로필 백업 키 ('theo' | 'eden') */
+  activeProfileKey: ProfileRecordKey;
+  /** 온보딩 스타팅 선택 및 4단계 튜토리얼 런타임 상태 (비영구 UI 메타데이터) */
+  showStarterPicker: boolean;
+  tutorialActive: boolean;
+  tutorialStep: TutorialStep;
+  tutorialQuizAnswered: boolean;
+  tutorialReplayMode: boolean;
+  tutorialToast: string | null;
+  setPendingBackup: (pending: boolean) => void;
+  getBackupRecordPayload: (key: BackupRecordKey) => Record<string, unknown> | null;
+  applyRestoredBackup: (key: BackupRecordKey, stateJson: Record<string, unknown>) => boolean;
+  selectStarterPet: (speciesId: PetSpeciesId) => void;
+  completeTutorialPetTouch: () => void;
+  completeTutorial: () => void;
+  skipTutorial: () => void;
+  startTutorialReplay: () => void;
+  dismissTutorialToast: () => void;
   setActiveTab: (tab: MainTab) => void;
   toggleSound: () => void;
   checkDailyAttendance: () => AttendanceBonusNotice | null;
@@ -732,42 +783,201 @@ export const useGameStore = create<GameStore>()(
   persist(
     (set, get) => ({
       ...createInitialGameState(),
-      cloudSyncStatus: isSupabaseConfigured ? 'syncing' : 'offline',
-      cloudLastSyncedAt: null,
-      familySyncCode: getStoredFamilySyncCode() || DEFAULT_FAMILY_SYNC_CODE,
+      pendingBackup: loadLocalBackupMeta().pendingBackup,
+      activeProfileKey: 'theo',
+      showStarterPicker: true,
+      tutorialActive: false,
+      tutorialStep: 1,
+      tutorialQuizAnswered: false,
+      tutorialReplayMode: false,
+      tutorialToast: null,
 
-      setCloudSyncMeta: (partial) =>
-        set((state) => ({
-          cloudSyncStatus: partial.status ?? state.cloudSyncStatus,
-          cloudLastSyncedAt:
-            partial.lastSyncedAt !== undefined ? partial.lastSyncedAt : state.cloudLastSyncedAt,
-          familySyncCode: partial.familyCode ?? state.familySyncCode,
-        })),
+      setPendingBackup: (pending) => set({ pendingBackup: pending }),
 
-      getSyncPayload: () => extractPersistableState(get()),
+      getBackupRecordPayload: (key) => {
+        const s = get();
+        if (key === 'shared') {
+          return extractSharedState(s);
+        }
+        if (key === s.activeProfileKey) {
+          return extractProfileState(s);
+        }
+        return null;
+      },
 
-      applyCloudState: (remotePayload) => {
-        if (
-          !remotePayload ||
-          typeof remotePayload.stars !== 'number' ||
-          !Array.isArray(remotePayload.pets)
-        ) {
+      applyRestoredBackup: (key, stateJson) => {
+        if (!stateJson || typeof stateJson !== 'object') return false;
+        const current = get();
+
+        if (key === 'shared') {
+          const nextShared = stateJson as Partial<Pick<GameState, 'soundEnabled' | 'parentSettings'>>;
+          set({
+            soundEnabled:
+              typeof nextShared.soundEnabled === 'boolean'
+                ? nextShared.soundEnabled
+                : current.soundEnabled,
+            parentSettings: nextShared.parentSettings
+              ? {
+                  ...current.parentSettings,
+                  ...nextShared.parentSettings,
+                  fixedGradeBySubject: {
+                    ...current.parentSettings.fixedGradeBySubject,
+                    ...(nextShared.parentSettings.fixedGradeBySubject ?? {}),
+                  },
+                }
+              : current.parentSettings,
+          });
+          return true;
+        }
+
+        if (key !== current.activeProfileKey) {
           return false;
         }
-        const currentTab = get().activeTab;
-        const sanitized = sanitizePersistedState(remotePayload);
+
+        const remoteProfile = stateJson as Partial<GameState>;
+        if (typeof remoteProfile.stars !== 'number' || !Array.isArray(remoteProfile.pets)) {
+          return false;
+        }
+
+        const sanitized = sanitizePersistedState(remoteProfile);
+        const migratedDone = hasExistingPlayProgress(remoteProfile);
+        const nextStarterSelected =
+          typeof remoteProfile.starterSelected === 'boolean'
+            ? remoteProfile.starterSelected
+            : migratedDone;
+        const nextTutorialCompleted =
+          typeof remoteProfile.tutorialCompleted === 'boolean'
+            ? remoteProfile.tutorialCompleted
+            : migratedDone;
+        const nextRewardClaimed =
+          typeof remoteProfile.tutorialRewardClaimed === 'boolean'
+            ? remoteProfile.tutorialRewardClaimed
+            : nextTutorialCompleted;
         set({
           ...createInitialGameState(),
-          ...remotePayload,
+          ...remoteProfile,
           ...sanitized,
-          activeTab: currentTab,
+          starterSelected: nextStarterSelected,
+          tutorialCompleted: nextTutorialCompleted,
+          tutorialRewardClaimed: nextRewardClaimed,
+          showStarterPicker: !nextStarterSelected,
+          tutorialActive: nextStarterSelected && !nextTutorialCompleted,
+          tutorialStep: 1,
+          tutorialQuizAnswered: false,
+          tutorialReplayMode: false,
+          soundEnabled: current.soundEnabled,
+          parentSettings: current.parentSettings,
+          activeTab: current.activeTab,
           badgeToastQueue: [],
           pendingAttendanceBonus: null,
         });
         return true;
       },
 
-      setActiveTab: (tab) => set({ activeTab: tab }),
+      selectStarterPet: (speciesId) => {
+        const state = get();
+        // 학부모 '튜토리얼 다시 보기' 미리보기 모드에서는 기존 보유 데이터(펫·별·학습)를 보존한 채 튜토리얼만 진행
+        if (state.tutorialReplayMode) {
+          set({
+            showStarterPicker: false,
+            tutorialActive: true,
+            tutorialStep: 1,
+            tutorialQuizAnswered: false,
+            activeTab: 'room',
+          });
+          return;
+        }
+
+        const starterPet = createInitialPet(speciesId, true);
+        set({
+          pets: [starterPet],
+          currentPetId: starterPet.id,
+          activeRoomPetIds: [starterPet.id],
+          selectedAdventurePetId: starterPet.id,
+          petAccessories: { [starterPet.id]: null },
+          petSkillLevels: { [starterPet.id]: 1 },
+          starterSelected: true,
+          tutorialCompleted: false,
+          showStarterPicker: false,
+          tutorialActive: true,
+          tutorialStep: 1,
+          tutorialQuizAnswered: false,
+          activeTab: 'room',
+        });
+      },
+
+      completeTutorialPetTouch: () => {
+        const state = get();
+        if (!state.tutorialActive || state.tutorialStep !== 1) return;
+        set({ tutorialStep: 2, tutorialQuizAnswered: false });
+      },
+
+      completeTutorial: () => {
+        const state = get();
+        const shouldGrantBonus = !state.tutorialRewardClaimed && !state.tutorialReplayMode;
+        set({
+          stars: shouldGrantBonus
+            ? state.stars + TUTORIAL_COMPLETION_BONUS_STARS
+            : state.stars,
+          starterSelected: state.tutorialReplayMode ? state.starterSelected : true,
+          tutorialCompleted: state.tutorialReplayMode ? state.tutorialCompleted : true,
+          tutorialRewardClaimed: shouldGrantBonus ? true : state.tutorialRewardClaimed,
+          showStarterPicker: false,
+          tutorialActive: false,
+          tutorialReplayMode: false,
+          tutorialQuizAnswered: false,
+          tutorialToast: shouldGrantBonus
+            ? `🎉 튜토리얼 완료! 보너스 +${TUTORIAL_COMPLETION_BONUS_STARS}별이 지급되었어요!`
+            : '🎉 튜토리얼 체험을 완료했어요!',
+        });
+      },
+
+      skipTutorial: () => {
+        const state = get();
+        if (state.tutorialReplayMode) {
+          set({
+            showStarterPicker: false,
+            tutorialActive: false,
+            tutorialReplayMode: false,
+            tutorialQuizAnswered: false,
+          });
+          return;
+        }
+        set({
+          starterSelected: true,
+          tutorialCompleted: true,
+          showStarterPicker: false,
+          tutorialActive: false,
+          tutorialQuizAnswered: false,
+        });
+      },
+
+      startTutorialReplay: () => {
+        set({
+          tutorialReplayMode: true,
+          showStarterPicker: true,
+          tutorialActive: false,
+          tutorialStep: 1,
+          tutorialQuizAnswered: false,
+          activeTab: 'room',
+        });
+      },
+
+      dismissTutorialToast: () => set({ tutorialToast: null }),
+
+      setActiveTab: (tab) =>
+        set((state) => {
+          // Step 2에서 퀴즈 1문제 정답 후 '내 방'으로 복귀하면 Step 3(먹이 급여)으로 자동 전환
+          if (
+            tab === 'room' &&
+            state.tutorialActive &&
+            state.tutorialStep === 2 &&
+            state.tutorialQuizAnswered
+          ) {
+            return { activeTab: tab, tutorialStep: 3 };
+          }
+          return { activeTab: tab };
+        }),
 
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
 
@@ -1024,7 +1234,11 @@ export const useGameStore = create<GameStore>()(
             [foodType]: Math.max(0, state.foodInventory[foodType] - 1),
           },
         }));
-        return get().addPetExp(info.exp);
+        const result = get().addPetExp(info.exp);
+        if (result.success && get().tutorialActive && get().tutorialStep === 3) {
+          set({ tutorialStep: 4 });
+        }
+        return result;
       },
 
       buyDecorItem: (itemId) => {
@@ -1404,13 +1618,33 @@ export const useGameStore = create<GameStore>()(
             state.unlockedBadgeDates,
           );
 
+          const isStep2FirstCorrect =
+            isCorrect &&
+            state.tutorialActive &&
+            state.tutorialStep === 2 &&
+            !state.tutorialQuizAnswered;
+
+          // 신규 유저가 Step 3에서 일반 간식(30별) 구매 시 별 부족으로 막히지 않도록 최초 1회 부족분 보장
+          const minSnackPrice = FOOD_CATALOG.normalSnack.price;
+          const hasAnyFood =
+            state.foodInventory.normalSnack > 0 || state.foodInventory.specialMeal > 0;
+          const tutorialSnackSupport =
+            isStep2FirstCorrect &&
+            !state.tutorialReplayMode &&
+            !state.tutorialCompleted &&
+            !hasAnyFood &&
+            state.stars + bonusStars < minSnackPrice
+              ? minSnackPrice - (state.stars + bonusStars)
+              : 0;
+
           return {
-            stars: state.stars + bonusStars,
+            stars: state.stars + bonusStars + tutorialSnackSupport,
             currentCorrectCombo: nextCombo,
             maxCorrectCombo: nextMaxCombo,
             reviewCorrectCount: nextReview,
             unlockedBadgeIds: nextUnlocked,
             unlockedBadgeDates: nextDates,
+            tutorialQuizAnswered: isStep2FirstCorrect ? true : state.tutorialQuizAnswered,
             badgeToastQueue:
               notices.length > 0
                 ? [...state.badgeToastQueue, ...notices]
@@ -1938,8 +2172,15 @@ export const useGameStore = create<GameStore>()(
         })),
 
       resetAllData: () => {
-        set(createInitialGameState());
-        get().checkDailyAttendance();
+        set({
+          ...createInitialGameState(),
+          showStarterPicker: true,
+          tutorialActive: false,
+          tutorialStep: 1,
+          tutorialQuizAnswered: false,
+          tutorialReplayMode: false,
+          tutorialToast: null,
+        });
       },
 
       getCurrentPet: () => {
@@ -1958,15 +2199,31 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'starry-pets-storage-v4',
-      version: 10,
+      version: 11,
       migrate: (persistedState) => {
         const state = persistedState as Partial<GameState> | undefined;
         if (!state) return createInitialGameState();
         const sanitized = sanitizePersistedState(state);
+        const hadExistingProgress = hasExistingPlayProgress(state);
+        const starterSelected =
+          typeof state.starterSelected === 'boolean'
+            ? state.starterSelected
+            : hadExistingProgress;
+        const tutorialCompleted =
+          typeof state.tutorialCompleted === 'boolean'
+            ? state.tutorialCompleted
+            : hadExistingProgress;
+        const tutorialRewardClaimed =
+          typeof state.tutorialRewardClaimed === 'boolean'
+            ? state.tutorialRewardClaimed
+            : tutorialCompleted;
         return {
           ...createInitialGameState(),
           ...state,
           ...sanitized,
+          starterSelected,
+          tutorialCompleted,
+          tutorialRewardClaimed,
           foodInventory: state.foodInventory ?? { normalSnack: 0, specialMeal: 0 },
           subjectSolvedCounts: state.subjectSolvedCounts ?? { english: 0, math: 0, korean: 0 },
           subjectPerfectCounts: state.subjectPerfectCounts ?? { english: 0, math: 0, korean: 0 },
@@ -1983,6 +2240,20 @@ export const useGameStore = create<GameStore>()(
           maxAttendanceStreak: state.maxAttendanceStreak ?? state.attendanceStreak ?? 0,
           totalAttendanceDays: state.totalAttendanceDays ?? (state.lastAttendanceDate ? 1 : 0),
           badgeToastQueue: [],
+        };
+      },
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<GameState>;
+        const merged = { ...currentState, ...persisted };
+        const starterDone = Boolean(merged.starterSelected);
+        const tutDone = Boolean(merged.tutorialCompleted);
+        return {
+          ...merged,
+          showStarterPicker: !starterDone,
+          tutorialActive: starterDone && !tutDone,
+          tutorialStep: 1,
+          tutorialQuizAnswered: false,
+          tutorialReplayMode: false,
         };
       },
       partialize: (state) => extractPersistableState(state),

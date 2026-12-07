@@ -211,6 +211,7 @@ export function ShopTab() {
             <button
               key={tab.id}
               type="button"
+              data-tutorial={`shop-tab-${tab.id}`}
               onClick={() => {
                 playClickSound();
                 setSubTab(tab.id);
@@ -341,6 +342,9 @@ export function ShopTab() {
 
                 <button
                   type="button"
+                  data-tutorial={
+                    foodType === 'normalSnack' ? 'shop-buy-snack' : 'shop-buy-meal'
+                  }
                   onClick={() => handleBuyFood(foodType)}
                   className={`cartoon-btn px-3 py-2 text-xs font-extrabold flex items-center gap-1 shrink-0 ${
                     canAfford

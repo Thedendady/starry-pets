@@ -111,6 +111,7 @@ export function RoomTab() {
       {/* 2. 방 꾸미기 단독 버튼 (펫 꾸미기 전면 삭제) */}
       <button
         type="button"
+        data-tutorial="room-deco-btn"
         onClick={toggleRoomDeco}
         className={`cartoon-btn w-full py-2 px-3 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold ${
           isDecoOpen
@@ -151,6 +152,7 @@ export function RoomTab() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                data-tutorial="room-feed-snack"
                 onClick={() => handleFeed('normalSnack')}
                 className={`cartoon-btn p-2 flex items-center justify-between gap-1.5 ${
                   foodInventory.normalSnack > 0 && !growth.isMax
@@ -176,6 +178,7 @@ export function RoomTab() {
 
               <button
                 type="button"
+                data-tutorial="room-feed-meal"
                 onClick={() => handleFeed('specialMeal')}
                 className={`cartoon-btn p-2 flex items-center justify-between gap-1.5 ${
                   foodInventory.specialMeal > 0 && !growth.isMax

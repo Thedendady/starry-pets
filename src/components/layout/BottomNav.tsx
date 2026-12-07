@@ -61,6 +61,7 @@ export function BottomNav() {
             <button
               key={item.id}
               type="button"
+              data-tutorial={`nav-${item.id}`}
               onClick={() => {
                 playClickSound();
                 setActiveTab(item.id);

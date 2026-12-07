@@ -1,31 +1,19 @@
 import { useFloatingToast } from '../layout/FloatingToast';
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BarChart3,
   Check,
   ChevronDown,
-  Cloud,
-  CloudOff,
-  Download,
   Gift,
   Lock,
-  RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Star,
   Unlock,
-  Upload,
   X,
 } from 'lucide-react';
-import {
-  changeFamilySyncCode,
-  triggerManualCloudSync,
-} from '../../lib/cloudSync';
-import {
-  DEFAULT_FAMILY_SYNC_CODE,
-  isSupabaseConfigured,
-} from '../../lib/supabase';
 import { useGameStore } from '../../store/useGameStore';
 import type { StudyGradeLevel, StudySubject } from '../../types/game';
 import {
@@ -61,29 +49,22 @@ function createMultiplicationQuiz() {
   return { a, b, answer: a * b };
 }
 
-/** 학부모 설정 모달: 구구단 잠금 + 오늘 학습 리포트 + 난이도 고정 + 모험 제한 + JSON 백업/복원 */
+/** 학부모 설정 모달: 구구단 잠금 + 오늘 학습 리포트 + 난이도 고정 + 모험 제한 + 보너스 코드 + 초기화 */
 export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [unlocked, setUnlocked] = useState(false);
   const [quiz, setQuiz] = useState(createMultiplicationQuiz);
   const [quizInput, setQuizInput] = useState('');
   const { show: flashMsg, toast } = useFloatingToast('bg-[#DCFCE7]');
   const [confirmReset, setConfirmReset] = useState(false);
-  const [familyCodeInput, setFamilyCodeInput] = useState(DEFAULT_FAMILY_SYNC_CODE);
   const [bonusCodeInput, setBonusCodeInput] = useState('');
-  const [isSyncBusy, setIsSyncBusy] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parentSettings = useGameStore((s) => s.parentSettings);
   const todayRecord = useGameStore((s) => s.getTodayRecord());
-  const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
-  const cloudLastSyncedAt = useGameStore((s) => s.cloudLastSyncedAt);
-  const familySyncCode = useGameStore((s) => s.familySyncCode);
   const setFixedGrade = useGameStore((s) => s.setFixedGrade);
   const updateParentSettings = useGameStore((s) => s.updateParentSettings);
-  const exportSaveJson = useGameStore((s) => s.exportSaveJson);
-  const importSaveJson = useGameStore((s) => s.importSaveJson);
   const resetAllData = useGameStore((s) => s.resetAllData);
   const redeemBonusCode = useGameStore((s) => s.redeemBonusCode);
+  const startTutorialReplay = useGameStore((s) => s.startTutorialReplay);
   const devGrantTestStars = useGameStore((s) =>
     import.meta.env.DEV ? s.devGrantTestStars : undefined,
   );
@@ -98,12 +79,10 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
       setQuizInput('');
       setConfirmReset(false);
       setBonusCodeInput('');
-      setFamilyCodeInput(familySyncCode);
     }
-  }, [isOpen, familySyncCode]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
-
 
   const handleUnlockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,37 +95,6 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
       setQuizInput('');
       setQuiz(createMultiplicationQuiz());
     }
-  };
-
-  const handleExport = () => {
-    playClickSound();
-    const json = exportSaveJson();
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `starry-pets-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    flashMsg('백업 JSON 파일을 저장했어요!');
-  };
-
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const ok = importSaveJson(String(reader.result ?? ''));
-      if (ok) {
-        playPurchaseSound();
-        flashMsg('백업 데이터를 성공적으로 복원했어요!');
-      } else {
-        playWrongSound();
-        flashMsg('올바른 Starry Pets 백업 파일이 아닙니다.');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
   };
 
   const handleRedeemBonusCode = (e: React.FormEvent) => {
@@ -375,130 +323,20 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               </form>
             </div>
 
-            {/* 가족 클라우드 실시간 동기화 (스마트폰·태블릿 연동) */}
+            {/* 튜토리얼 다시 보기 & 전체 데이터 초기화 */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
-                  {cloudSyncStatus === 'synced' ? (
-                    <Cloud className="w-4 h-4 text-[#16A34A] stroke-[2.5]" />
-                  ) : cloudSyncStatus === 'syncing' ? (
-                    <RefreshCw className="w-4 h-4 text-[#0284C7] stroke-[2.5] animate-spin" />
-                  ) : (
-                    <CloudOff className="w-4 h-4 text-[#78716C] stroke-[2.5]" />
-                  )}
-                  <span>가족 클라우드 동기화</span>
-                </h3>
-                <span
-                  className={`cartoon-badge px-2 py-0.5 text-[10px] font-extrabold ${
-                    cloudSyncStatus === 'synced'
-                      ? 'bg-[#DCFCE7] text-[#15803D]'
-                      : cloudSyncStatus === 'syncing'
-                        ? 'bg-[#E0F2FE] text-[#0369A1]'
-                        : 'bg-[#F3EFE6] text-[#78716C]'
-                  }`}
-                >
-                  {cloudSyncStatus === 'synced'
-                    ? '동기화 완료'
-                    : cloudSyncStatus === 'syncing'
-                      ? '동기화 중...'
-                      : '오프라인 대기'}
-                </span>
-              </div>
-
-              <div className="cartoon-card-sm bg-white p-2.5 space-y-2">
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={familyCodeInput}
-                    onChange={(e) => setFamilyCodeInput(e.target.value)}
-                    placeholder={DEFAULT_FAMILY_SYNC_CODE}
-                    aria-label="가족 동기화 코드"
-                    className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2B2338]"
-                  />
-                  <button
-                    type="button"
-                    disabled={isSyncBusy}
-                    onClick={async () => {
-                      playClickSound();
-                      setIsSyncBusy(true);
-                      try {
-                        const applied = await changeFamilySyncCode(familyCodeInput);
-                        setFamilyCodeInput(applied);
-                        flashMsg(`가족 코드 '${applied}'로 연결했어요!`);
-                      } finally {
-                        setIsSyncBusy(false);
-                      }
-                    }}
-                    className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] px-3 py-1.5 text-[11px] font-extrabold shrink-0"
-                  >
-                    코드 적용
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#6B5E80]">
-                  <span className="truncate">
-                    {!isSupabaseConfigured
-                      ? `로컬 저장 모드 (코드: ${familySyncCode})`
-                      : cloudLastSyncedAt
-                        ? `최근 동기화: ${new Date(cloudLastSyncedAt).toLocaleTimeString('ko-KR')}`
-                        : `자동 연결 코드: ${familySyncCode}`}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isSyncBusy || !isSupabaseConfigured}
-                    onClick={async () => {
-                      playClickSound();
-                      setIsSyncBusy(true);
-                      try {
-                        const ok = await triggerManualCloudSync();
-                        flashMsg(ok ? '클라우드와 최신 상태로 동기화했어요!' : '오프라인 대기 상태입니다.');
-                      } finally {
-                        setIsSyncBusy(false);
-                      }
-                    }}
-                    className={`cartoon-btn px-2 py-1 text-[10px] font-extrabold flex items-center gap-1 shrink-0 ${
-                      isSupabaseConfigured
-                        ? 'bg-[#DCFCE7] text-[#15803D]'
-                        : 'bg-[#E5DFD0] text-[#8E83A3] cursor-not-allowed'
-                    }`}
-                  >
-                    <RefreshCw className={`w-3 h-3 ${isSyncBusy ? 'animate-spin' : ''}`} />
-                    지금 동기화
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 데이터 백업 / 복원 / 초기화 */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-extrabold text-[#5C4F73]">
-                데이터 백업 및 초기화
-              </h3>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleExport}
-                  className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] py-2 text-xs font-extrabold flex items-center justify-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-                  JSON 내보내기
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="cartoon-btn bg-[#FFF8E7] text-[#2B2338] py-2 text-xs font-extrabold flex items-center justify-center gap-1"
-                >
-                  <Upload className="w-3.5 h-3.5 stroke-[2.5]" />
-                  JSON 불러오기
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={handleImportFile}
-                  className="hidden"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  startTutorialReplay();
+                  onClose();
+                }}
+                className="cartoon-btn w-full bg-[#E0F2FE] text-[#0369A1] py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5 stroke-[2.5]" />
+                튜토리얼 다시 보기
+              </button>
 
               {!confirmReset ? (
                 <button
