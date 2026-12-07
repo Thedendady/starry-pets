@@ -1,0 +1,422 @@
+[
+  {
+    "file": "en-1-01.mp3",
+    "text": "A, Apple",
+    "sha256": "02f8c7ba9b6ba95ea04fe31c35179e0499ebb4d6c02a119548b2f55b31dc170a",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-02.mp3",
+    "text": "B, Ball",
+    "sha256": "15f9e33f3a82b85f4cac6a14df3ccc642d7e22d12d3ed0e6a9650c8e7f2340d5",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-03.mp3",
+    "text": "Cat",
+    "sha256": "da9c79e878c741453b1bc473bcdb2f04d90f7a0d9cb699a24bba32abe4260f3c",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-04.mp3",
+    "text": "Dog",
+    "sha256": "4c846072145cc742efab349f1eed2e0a587b253da1ff8ddbe518cbd84fc4209e",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-05.mp3",
+    "text": "E, Egg",
+    "sha256": "6bdc80dd7161ae62406f2791947b4ca9045eabd3d99d6816878dd07f36827838",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-06.mp3",
+    "text": "Fish",
+    "sha256": "8fe3ccabb0173a8b32f624930349e55f639264e1265666f72f09fb5c8e496ccb",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-07.mp3",
+    "text": "G, Grape",
+    "sha256": "ae8a6bcedabdb1b3f9f233cf59700cb7e919e63e707ee3e17c5df6dbc0a230d8",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-08.mp3",
+    "text": "Hat",
+    "sha256": "920a58890fde5738f3860ec9b1e6a4fbef39118527bfd3179d76705c32fc134a",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-10.mp3",
+    "text": "Lion",
+    "sha256": "9d6e7bb3a1322548c5c02f7ad0a88aa75815fa00c5b8c9943b7c8e21cee8c5a4",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-11.mp3",
+    "text": "Moon",
+    "sha256": "8090d396ed54d285d40f4fc37132ae34f865a3944e9cc48777054c718445a7ff",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-12.mp3",
+    "text": "Q, Queen",
+    "sha256": "9e39fc3278024ec09998d49dde4fcf1bcdf057a65422240579d57bf7d7c20a0e",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-13.mp3",
+    "text": "Sun",
+    "sha256": "3b3e7b5612cf7afd3f8c43147ac039d3e4a7305dd584a6bd5a1faa81e2cea8a1",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-14.mp3",
+    "text": "Tiger",
+    "sha256": "0f45bd77dbfc6cbcc1d1fde8f3dda9c7e6b4d14929ae7b62ee37cf743ff36f66",
+    "match": "exact"
+  },
+  {
+    "file": "en-1-15.mp3",
+    "text": "Zebra",
+    "sha256": "4ad59695b483be2478b9e5e0e00b1d9f3ca7caaecf24edbda59b7d55f07b01ca",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-01.mp3",
+    "text": "apple",
+    "sha256": "98552beded3c92f94ea53d68910410a7462519409d7713eec08d5f33d3ddfad7",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-02.mp3",
+    "text": "rabbit",
+    "sha256": "eb8195e23963883692287ab25a0391e2f2438d8ef915ece42460452a5268a827",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-03.mp3",
+    "text": "yellow",
+    "sha256": "8dee6275bfa99f4abb0309d4002a393e123b75b4d9a23e8314c869c2dfd36a87",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-04.mp3",
+    "text": "book",
+    "sha256": "2c0e0e3c6d3cd91057833dfe0e4db01875bc66b46e6e7645b63c9f8c08d9926c",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-05.mp3",
+    "text": "milk",
+    "sha256": "2733a308a021743787de145cfdbfa5659feae9b9c4d05d26aa5b524c662208ac",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-07.mp3",
+    "text": "star",
+    "sha256": "815c371d5d7e478045ab3e5c8bd70f9fd60b0fd3fdd140508a20a43c59f349aa",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-08.mp3",
+    "text": "train",
+    "sha256": "cae41d41c30db50573eccfa5391e169e71518bfd57383d2cddb41bbcfc1102c6",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-09.mp3",
+    "text": "happy",
+    "sha256": "ec322b936d9385623307383e2a2d66920a6b7b23d5daa7f80d9727ab12c6e1c1",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-10.mp3",
+    "text": "hand",
+    "sha256": "23119b29569374c614669d450d91e298abee7909ef5141fd1ac3d2780a1507c4",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-11.mp3",
+    "text": "flower",
+    "sha256": "259db091789f8d943029cb4783f342640810860538517200839cdfdf0e8cb19e",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-12.mp3",
+    "text": "friend",
+    "sha256": "f67cc4ecc5327c4a58e180b64acf80b67c4ddc71cac643499ca9ed57927c3dad",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-13.mp3",
+    "text": "cake",
+    "sha256": "44910651c955b6a7a47dab7f88e43d2f2322e9b2641d8c9285b81d016b259873",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-14.mp3",
+    "text": "small",
+    "sha256": "e54ea315dad1b61a3ec4e7c5440979794ec66b278435ccf9da1f45f738d7bdbe",
+    "match": "exact"
+  },
+  {
+    "file": "en-2-15.mp3",
+    "text": "home",
+    "sha256": "8a805f2a321a00e99c86df2816ea94968dec8bd8275050e6897b5c0503788f80",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-01.mp3",
+    "text": "Good morning!",
+    "sha256": "b8aad68b89ef25e146f957b08217c158bed8e57adfd06c33403b34b78411814a",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-02.mp3",
+    "text": "Thank you!",
+    "sha256": "8c535a41d52230e603a77623ed0e02a76091b0cfb48d63bd361d1e02478269fe",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-03.mp3",
+    "text": "How are you?",
+    "sha256": "5bf465fe1d385a18903395ffcdb7a5b60e774aa3654c7f42fa14084faa0abb05",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-04.mp3",
+    "text": "Here you are.",
+    "sha256": "521cd6ef30d3d3213db82e10de5843e4e0f131c242918ef78393467181da9aa6",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-05.mp3",
+    "text": "Nice to meet you.",
+    "sha256": "9cd9fb48b7cc44c5586b8f3f53b5913d6623e9dbca6ee262ad432f47a434ae66",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-06.mp3",
+    "text": "What is this?",
+    "sha256": "c05a6f63c821c8bbeef3fea0673f98b55bd0d8f5cb059c10aae0ea7e1a4dc924",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-07.mp3",
+    "text": "I am sorry.",
+    "sha256": "bbd532276e0aaf48470bb738c5a4b6e512d52e6b1c4196b87ca9f7b4edd5b8de",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-09.mp3",
+    "text": "Good night!",
+    "sha256": "ed865264e48ca439d53ed25d148bedc2ddc8d0522279b6dc5e2944d46ce351cf",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-10.mp3",
+    "text": "Let us play together!",
+    "sha256": "b2e04a01d33aa8b25030fb2ebde66eb9bb05cceb201f90ae8f86f87971176745",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-11.mp3",
+    "text": "My name is Corgi.",
+    "sha256": "1152244f88f6a4e1bdb1edf9a765ba2eabbcf8f0d38d99b3c1f118be45cada5d",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-12.mp3",
+    "text": "It is sunny today.",
+    "sha256": "397b968bf02ac2d40814f8f94d52a0d6412d2ea70b2ce049bc81e7cc0ad417f1",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-13.mp3",
+    "text": "I like pizza.",
+    "sha256": "d54ba9098472d9411e0882c2d30735d477846094c84f5c28770056c1bf0b33d2",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-14.mp3",
+    "text": "Can you swim?",
+    "sha256": "b8769f46c6c08d554e71843d0bc13ee26be642c623ac57785a3482a3660ae148",
+    "match": "exact"
+  },
+  {
+    "file": "en-3-15.mp3",
+    "text": "See you later!",
+    "sha256": "adfbd0409aecc3ff230ee60b579013bdeb6294f67b75b27011130af26b328ed5",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-02.mp3",
+    "text": "I read books at the library.",
+    "sha256": "4cd0669bd4478f3812fd79c2b63e05ec4e89d02851a150a42fd74fa0ffbc9d54",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-07.mp3",
+    "text": "She has a cute puppy.",
+    "sha256": "ce3e11ec388f77b1757e56d5d50d993ff41f5a4d80aee52150cf0be4e42e4096",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-09.mp3",
+    "text": "library",
+    "sha256": "23135bef6b93129dd498eaa9ff1e585661551af1f5930368d480805bcaa28e74",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-10.mp3",
+    "text": "apple",
+    "sha256": "5856f047576f8cc52be9d8bc137deae1c80da95e1eec594c8b0bc45876883794",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-11.mp3",
+    "text": "water",
+    "sha256": "64114d86ba8e7326a1c9982a309b6650d319dbafa22612617ba3772c5a04f653",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-13.mp3",
+    "text": "I am very happy today.",
+    "sha256": "5e7ed112ccc4a26f4fd1c4a2be839408e18ad94a9f8d457da74c21dbbbfbbd5f",
+    "match": "exact"
+  },
+  {
+    "file": "en-4-14.mp3",
+    "text": "tiger",
+    "sha256": "455311b1ce9db25e56bb5fc81d7f01d689d915c320d39ea4698505603057f13a",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-01.mp3",
+    "text": "She plays soccer every Sunday.",
+    "sha256": "972d3a7f8b25326bd6ff16300c25dc9ded80ce924d71346c2f6660b30ac8ce4b",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-02.mp3",
+    "text": "I went to the park yesterday.",
+    "sha256": "b4412579edc1a083d8868bff4fe80c0bbef2435fcd114e25dda7d87f520b52e8",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-03.mp3",
+    "text": "You must wear a helmet.",
+    "sha256": "63355ff618fc8fc85d838dd1646e5928255ebfcda038956b3a33efda1661fc2a",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-04.mp3",
+    "text": "They are studying English now.",
+    "sha256": "bb29fc2e65abf0d0206b1cc6ae0760ffa233af8b635e578c4a96749c8a84012a",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-05.mp3",
+    "text": "Where do you live?",
+    "sha256": "9cd822e6b9232b76f9ff0fd70fcb86e76e0be7162f53dba8938de4372260e361",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-06.mp3",
+    "text": "I will watch a movie tomorrow.",
+    "sha256": "91a59846237863df93c5ce56ebd01fb1a4cd03d728d98c582291919cc00c7df9",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-12.mp3",
+    "text": "I like listening to music",
+    "sha256": "8e9f74c2305f03a2c1384cd23713046189faa72ec0e517155b7039639c5e1278",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-13.mp3",
+    "text": "She will visit Busan",
+    "sha256": "9a7c91e74e61421e985a4acbe64d26dfe46fbda0aae9a6745130e1afb060569f",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-14.mp3",
+    "text": "My pet is very cute",
+    "sha256": "3f275cacda885994ece6bd59dfad1fb5cb1c90cac9b993f3104a1652f3e55402",
+    "match": "exact"
+  },
+  {
+    "file": "en-5-15.mp3",
+    "text": "We played soccer yesterday",
+    "sha256": "be952f31d3a2eab7e793479fe6498e8d7bedcee73c5924dacd2e499b4b9ecc3a",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-01.mp3",
+    "text": "important",
+    "sha256": "3c1b7b7329758df4b319a5ac13c614d53beaf867ff5098d5fc5da81d92c64b9f",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-03.mp3",
+    "text": "protect",
+    "sha256": "0a6741308145ab95b042d049192922c9717eb09eea9ee0052c473e3438c8ceba",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-04.mp3",
+    "text": "I stayed home because it rained.",
+    "sha256": "1e26d08d90ecaac07fec232fa03164a80901515987d907fe5b33e0502ccc11da",
+    "match": "punctuation"
+  },
+  {
+    "file": "en-6-05.mp3",
+    "text": "environment",
+    "sha256": "803570f95daf28323f9b1ec3fb35342f4b409609ac81e2d2bf80e47bdc3616b6",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-06.mp3",
+    "text": "future",
+    "sha256": "ae8ea196c26ce2c51867cdd7835dbaf4261322cc105373487a626e57bd0bc044",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-09.mp3",
+    "text": "healthy",
+    "sha256": "90633a10b4ffdc3a9893c4a15cc374254316f5f4538d47f2d17c3399ed5d5de5",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-11.mp3",
+    "text": "I want to travel around the world",
+    "sha256": "936c152ba4d68c60f499d5177839914e40405d7671a83ebd081911d49da0dd64",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-12.mp3",
+    "text": "We should save water every day",
+    "sha256": "bfa9a5cfbe4ae0a43cacac1ec0cd9d9bdf2df1c7cb51d42ca3bd598df84ed83c",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-13.mp3",
+    "text": "This is the biggest star",
+    "sha256": "6a42d5a3ffd3f402fc1ac0e4dd19fe20d0f870d978b6672666be8f6a9c5cf0c8",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-14.mp3",
+    "text": "How long does it take",
+    "sha256": "e11e449f54d87f427ab2ed182971141e77d3952e8c105dba5dd81076e2e78af5",
+    "match": "exact"
+  },
+  {
+    "file": "en-6-15.mp3",
+    "text": "I am excited about the trip",
+    "sha256": "e55f3af006ad755f18542156abc874d9c95feaafbd77bed92726d1a96c6455eb",
+    "match": "exact"
+  }
+]

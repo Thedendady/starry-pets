@@ -25,28 +25,27 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   const petThumbUrl = getPetImageUrl(currentPet.speciesId, currentPet.stage);
 
   return (
-    <header className="shrink-0 bg-gradient-to-b from-[#FFE055] via-[#FFCF33] to-[#F5B400] border-b-[3.5px] border-[#3D2314] px-2.5 py-2 shadow-[0_4px_10px_rgba(61,35,20,0.16)] z-20">
-      <div className="flex items-center justify-between gap-2">
+    <header className="shrink-0 bg-gradient-to-b from-[#FFE055] via-[#FFCF33] to-[#F5B400] border-b-[3px] border-[#3D2314] px-2 py-1.5 shadow-[0_3px_8px_rgba(61,35,20,0.14)] z-20">
+      <div className="flex items-center justify-between gap-1.5">
         {/* 좌측: 반짝이는 학습 별 뱃지 (실제 star_coin.png) */}
         <div
-          className="cartoon-badge flex items-center gap-1.5 bg-[#FFFDF7] px-2.5 py-1.5 shrink-0"
+          className="cartoon-badge flex items-center gap-1 bg-[#FFFDF7] px-2 py-1 shrink-0"
           aria-label={`보유 학습 별 ${stars}개`}
         >
           <img
             src="/assets/items/star_coin.png"
             alt="학습 별"
-            className="w-6 h-6 object-contain animate-star-twinkle"
+            className="w-5 h-5 object-contain animate-star-twinkle"
           />
-          <span className="font-num font-bold text-sm sm:text-base tracking-tight text-[#3D2314] tabular-nums">
+          <span className="font-num font-bold text-sm tracking-tight text-[#3D2314] tabular-nums">
             {stars.toLocaleString()}
           </span>
         </div>
 
         {/* 중앙: 펫 얼굴 썸네일 + 이름·성장 게이지 */}
-        <div className="flex-1 min-w-0 bg-[#FFFDF7] border-[2.5px] border-[#3D2314] border-b-[4px] rounded-2xl px-2 py-1 flex items-center gap-2 shadow-[inset_0_2px_0_rgba(255,255,255,0.8)]">
-          {/* 펫 얼굴 썸네일 원형 프레임 (실제 알/기본/성체 PNG 통일) */}
+        <div className="flex-1 min-w-0 bg-[#FFFDF7] border-[2.5px] border-[#3D2314] border-b-[3.5px] rounded-2xl px-2 py-0.5 flex items-center gap-1.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.8)]">
           <div
-            className="w-9 h-9 rounded-full border-2 border-[#3D2314] flex items-center justify-center shrink-0 overflow-hidden p-0.5"
+            className="w-8 h-8 rounded-full border-2 border-[#3D2314] flex items-center justify-center shrink-0 overflow-hidden p-0.5"
             style={{ backgroundColor: speciesMeta.accentColor }}
           >
             <img
@@ -86,16 +85,16 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
               playClickSound();
             }}
             aria-label={soundEnabled ? '사운드 끄기' : '사운드 켜기'}
-            className={`cartoon-btn w-10 h-10 flex items-center justify-center ${
+            className={`cartoon-btn w-9 h-9 flex items-center justify-center ${
               soundEnabled
                 ? 'bg-[#4CC9F0] text-[#3D2314]'
                 : 'bg-[#E7DCC8] text-[#8A7060]'
             }`}
           >
             {soundEnabled ? (
-              <Volume2 className="w-5 h-5 stroke-[2.6]" />
+              <Volume2 className="w-4 h-4 stroke-[2.6]" />
             ) : (
-              <VolumeX className="w-5 h-5 stroke-[2.6]" />
+              <VolumeX className="w-4 h-4 stroke-[2.6]" />
             )}
           </button>
 
@@ -106,9 +105,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
               onOpenParentModal();
             }}
             aria-label="학부모 설정 열기"
-            className="cartoon-btn w-10 h-10 flex items-center justify-center bg-[#A78BFA] text-[#FFFDF7]"
+            className="cartoon-btn w-9 h-9 flex items-center justify-center bg-[#A78BFA] text-[#FFFDF7]"
           >
-            <Lock className="w-5 h-5 stroke-[2.6]" />
+            <Lock className="w-4 h-4 stroke-[2.6]" />
           </button>
         </div>
       </div>

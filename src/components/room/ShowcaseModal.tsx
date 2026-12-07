@@ -226,7 +226,6 @@ export function ShowcaseModal({
                         <PetIllustration
                           speciesId={pet.speciesId}
                           stage={pet.stage}
-                          equippedAccessoryId={pet.equippedAccessoryId}
                         />
                       </div>
                       <div className="text-xs font-extrabold text-[#3D2314] mt-1">
@@ -287,8 +286,8 @@ export function ShowcaseModal({
               <div className="grid grid-cols-2 gap-2">
                 {STAGE_CONFIGS.map((cfg) => {
                   const prog = stageProgress[cfg.level];
-                  const unlocked = prog.bossFigureUnlocked;
-                  const ts = TROPHY_STYLE[prog.trophyTier];
+                  const unlocked = Boolean(prog?.bossFigureUnlocked);
+                  const ts = TROPHY_STYLE[prog?.trophyTier ?? 'none'];
 
                   return (
                     <div
@@ -330,7 +329,7 @@ export function ShowcaseModal({
                                 className="w-3.5 h-3.5 object-contain shrink-0"
                               />
                             )}
-                            {ts.shortLabel}·{prog.clearCount}회
+                            {ts.shortLabel}·{prog?.clearCount ?? 0}회
                           </span>
                         </div>
                         <div className="text-[11px] font-extrabold text-[#3D2314] leading-tight break-keep">

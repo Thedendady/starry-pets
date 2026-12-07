@@ -51,9 +51,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="메인 메뉴"
-      className="shrink-0 bg-gradient-to-b from-[#FFF6DF] to-[#FBE5B5] border-t-[3.5px] border-[#3D2314] px-2.5 pt-2 pb-[calc(0.65rem+env(safe-area-inset-bottom))] z-20"
+      className="shrink-0 bg-gradient-to-b from-[#FFF6DF] to-[#FBE5B5] border-t-[3px] border-[#3D2314] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] z-20"
     >
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -66,18 +66,18 @@ export function BottomNav() {
                 setActiveTab(item.id);
               }}
               aria-current={isActive ? 'page' : undefined}
-              className={`cartoon-btn flex flex-col items-center justify-center py-2 px-1 gap-1 transition-all ${
+              className={`cartoon-btn flex flex-col items-center justify-center py-1.5 px-1 gap-0.5 transition-all ${
                 isActive
-                  ? `${item.activeBg} ${item.activeText} -translate-y-1.5 scale-[1.03]`
+                  ? `${item.activeBg} ${item.activeText} -translate-y-1 scale-[1.02]`
                   : 'bg-[#FFFDF7] text-[#7D5A44]'
               }`}
             >
               <Icon
-                className={`w-6 h-6 stroke-[2.6] ${
+                className={`w-5 h-5 stroke-[2.6] ${
                   isActive ? 'scale-110 transition-transform' : ''
                 }`}
               />
-              <span className="font-display text-[13px] sm:text-sm leading-none">
+              <span className="font-display text-xs leading-none">
                 {item.label}
               </span>
             </button>

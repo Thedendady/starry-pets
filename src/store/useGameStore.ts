@@ -16,13 +16,10 @@ import {
 import {
   MAX_PET_LEVEL,
   PET_GROWTH_THRESHOLDS,
+  getLegacyPetLevelExp,
   getNextPetLevelExp,
   getPetSpeciesById,
 } from '../data/pets';
-import {
-  isAdultCapeRestricted,
-  isCapeAccessory,
-} from '../components/room/PetIllustration';
 import { MAX_INTERNAL_STAGE } from '../data/stages';
 import type {
   AttendanceBonusNotice,
@@ -80,8 +77,24 @@ export const FOOD_CATALOG: Record<
 
 export const GIFT_BOX_PRICE = 100;
 export const GIFT_BOX_DUPLICATE_REFUND = 30;
-export const NEW_PET_EGG_PRICE = 200;
-export const ADVENTURE_TICKET_PRICE = 100;
+/** 펫별 차등 입양 가격 (기존 보유 펫 무영향, 웰시코기 최초 무료) */
+export const PET_ADOPTION_PRICES: Record<PetSpeciesId, number> = {
+  corgi: 0,
+  cat: 300,
+  triceratops: 450,
+  mochi: 650,
+  cloudy: 900,
+  tyranno: 1150,
+  spino: 1500,
+};
+export function getPetAdoptionPrice(speciesId: PetSpeciesId): number {
+  return PET_ADOPTION_PRICES[speciesId] ?? 300;
+}
+/** 하루 첫 모험 무료, 두 번째 모험부터 50별 */
+export const ADVENTURE_TICKET_PRICE = 50;
+export function getAdventureEntryPriceByCount(adventuresPlayedToday: number): number {
+  return adventuresPlayedToday <= 0 ? 0 : ADVENTURE_TICKET_PRICE;
+}
 
 export const MAX_STAT_LEVEL = 999;
 export const MAX_MOVE_SPEED_LEVEL = 200;
@@ -90,23 +103,22 @@ export function getMaxStatLevel(stat: keyof StatUpgrades): number {
   return stat === 'moveSpeed' ? MAX_MOVE_SPEED_LEVEL : MAX_STAT_LEVEL;
 }
 
-/** V5 Phase 4 지수+다항식 영구 강화 비용 곡선 (초반 30별 → 고레벨 가파른 상승) */
+/** V5 재설계 영구 강화 비용 곡선 (초반 30별 유지, 완만한 장기 성장: floor(30 + 13.5 * L^0.56)) */
 export function getStatUpgradeCost(currentLevel: number): number {
   const lv = Math.max(0, currentLevel);
-  const expPart = 30 * Math.pow(1.18, Math.min(85, lv));
-  const extraPart = lv > 85 ? (lv - 85) * 150000 : 0;
-  return Math.floor(expPart + 20 * lv + extraPart);
+  return Math.floor(30 + 13.5 * Math.pow(lv, 0.56));
 }
 
 export const MAX_SKILL_LEVEL = 100;
 
-/** V5 Phase 4 펫별 개별 스킬 강화 비용 곡선 (Lv.1->2 50별 시작, 가파른 증가) */
+/** V5 재설계 펫별 개별 스킬 강화 비용 곡선 (Lv.1->2 50별 유지: floor(50 + 26 * (L-1)^0.62)) */
 export function getSkillUpgradeCost(currentLevel: number): number {
   const idx = Math.max(0, currentLevel - 1);
-  const expPart = 50 * Math.pow(1.22, Math.min(70, idx));
-  const extraPart = idx > 70 ? (idx - 70) * 500000 : 0;
-  return Math.floor(expPart + 35 * idx + extraPart);
+  return Math.floor(50 + 26 * Math.pow(idx, 0.62));
 }
+
+/** 성체 펫 경험치 공식 마이그레이션 현재 버전 (2 = V5 재설계 공식) */
+export const CURRENT_EXP_FORMULA_VERSION = 2;
 
 export function getTrophyTierForClears(clearCount: number): TrophyTier {
   if (clearCount >= 5) return 'gold';
@@ -260,6 +272,17 @@ export function createEmptyDailyRecord(date: string): DailyRecord {
   };
 }
 
+/** Zustand selector(getTodayRecord)에서 매 렌더 새 객체 반환으로 인한 React 19 무한 루프 방지용 날짜별 캐시 */
+const emptyDailyRecordCache = new Map<string, DailyRecord>();
+function getCachedEmptyDailyRecord(date: string): DailyRecord {
+  let cached = emptyDailyRecordCache.get(date);
+  if (!cached) {
+    cached = createEmptyDailyRecord(date);
+    emptyDailyRecordCache.set(date, cached);
+  }
+  return cached;
+}
+
 function createInitialPet(): OwnedPet {
   return {
     id: 'pet-initial-corgi',
@@ -352,6 +375,7 @@ function sanitizePersistedState(state: Partial<GameState>) {
     wallDecos: parseMulti(rawPlace?.wallDecos, rawPlace?.wall, 'wall'),
   };
 
+  const needsExpMigration = (state.expFormulaVersion ?? 1) < CURRENT_EXP_FORMULA_VERSION;
   const pets = (Array.isArray(state.pets) && state.pets.length > 0
     ? state.pets
     : [createInitialPet()]
@@ -361,25 +385,29 @@ function sanitizePersistedState(state: Partial<GameState>) {
       ? Math.max(PET_GROWTH_THRESHOLDS.adult, pet.exp ?? 0)
       : Math.max(0, pet.exp ?? 0);
     const safeStage = wasAdult ? 'adult' : calculatePetStage(safeExp);
-    const rawAcc =
-      (state.petAccessories && pet.id in state.petAccessories
-        ? state.petAccessories[pet.id]
-        : pet.equippedAccessoryId) ?? null;
-    const validAcc =
-      rawAcc &&
-      DECOR_ITEM_MAP[rawAcc] &&
-      validOwned.has(rawAcc) &&
-      !(isCapeAccessory(rawAcc) && isAdultCapeRestricted(pet.speciesId, safeStage))
-        ? rawAcc
-        : null;
+    const safeLevel = Math.max(1, Math.min(MAX_PET_LEVEL, Math.floor(pet.level ?? 1) || 1));
+    const rawLevelExp = Math.max(0, Math.floor(pet.levelExp ?? 0) || 0);
+    const newNeed = getNextPetLevelExp(safeLevel);
+
+    // 구 경험치 공식 세이브(expFormulaVersion < 2)인 성체 펫만 진행률을 비례 변환 (1회 멱등 보장, 레벨 변동 0)
+    let safeLevelExp = rawLevelExp;
+    if (safeStage === 'adult') {
+      if (needsExpMigration) {
+        const oldNeed = Math.max(1, getLegacyPetLevelExp(safeLevel));
+        const ratio = Math.max(0, Math.min(0.9999, rawLevelExp / oldNeed));
+        safeLevelExp = Math.min(newNeed - 1, Math.floor(ratio * newNeed));
+      } else {
+        safeLevelExp = Math.min(newNeed - 1, rawLevelExp);
+      }
+    }
 
     return {
       ...pet,
       exp: safeExp,
       stage: safeStage,
-      level: Math.max(1, Math.min(MAX_PET_LEVEL, pet.level ?? 1)),
-      levelExp: Math.max(0, pet.levelExp ?? 0),
-      equippedAccessoryId: validAcc,
+      level: safeLevel,
+      levelExp: safeLevelExp,
+      equippedAccessoryId: null,
     };
   });
 
@@ -425,6 +453,7 @@ function sanitizePersistedState(state: Partial<GameState>) {
     activeRoomPetIds,
     selectedAdventurePetId: rawAdvPetId,
     currentStage: rawCurrentStage,
+    expFormulaVersion: CURRENT_EXP_FORMULA_VERSION,
   };
 }
 
@@ -494,6 +523,7 @@ function createInitialGameState(): GameState {
       dailyAdventureLimit: null,
     },
     dailyRecords: {},
+    expFormulaVersion: CURRENT_EXP_FORMULA_VERSION,
   };
 }
 
@@ -544,7 +574,6 @@ export interface GameStore extends GameState {
   checkDailyAttendance: () => AttendanceBonusNotice | null;
   dismissAttendanceBonus: () => void;
   dismissNextBadgeToast: () => void;
-  addStars: (amount: number) => void;
   spendStars: (amount: number) => boolean;
   addPetExp: (amount: number) => FeedResult;
   buyFood: (foodType: FoodType) => boolean;
@@ -603,6 +632,7 @@ export interface GameStore extends GameState {
   setSelectedAdventurePet: (petId: string) => void;
   /** 현재 모험 출전 펫 조회 */
   getAdventurePet: () => OwnedPet;
+  getAdventureEntryPrice: () => number;
   startAdventureRun: () => boolean;
   completeAdventureVictory: (
     stage: number,
@@ -615,7 +645,9 @@ export interface GameStore extends GameState {
     nextStage: number;
   };
   completeAdventureDefeat: (droppedGears: CombatEquipment[]) => void;
-  unlockAllStages: () => void;
+  /** 개발 환경 전용 테스트 도구 (프로덕션 빌드에서는 존재하지 않음) */
+  devGrantTestStars?: (amount: number) => void;
+  devUnlockStages?: () => void;
   exportSaveJson: () => string;
   importSaveJson: (rawJson: string) => boolean;
   setCurrentPet: (petId: string) => void;
@@ -699,11 +731,6 @@ export const useGameStore = create<GameStore>()(
           badgeToastQueue: state.badgeToastQueue.slice(1),
         })),
 
-      addStars: (amount) => {
-        if (amount <= 0) return;
-        set((state) => ({ stars: state.stars + amount }));
-      },
-
       spendStars: (amount) => {
         if (amount <= 0) return true;
         const { stars } = get();
@@ -777,17 +804,13 @@ export const useGameStore = create<GameStore>()(
         set((state) => {
           const updatedPets = state.pets.map((pet) => {
             if (pet.id !== state.currentPetId) return pet;
-            const autoStripCape =
-              nextStage === 'adult' &&
-              isCapeAccessory(pet.equippedAccessoryId) &&
-              isAdultCapeRestricted(pet.speciesId, nextStage);
             return {
               ...pet,
               exp: nextExp,
               stage: nextStage,
               level: nextLevel,
               levelExp: nextLevelExp,
-              equippedAccessoryId: autoStripCape ? null : pet.equippedAccessoryId,
+              equippedAccessoryId: null,
               adultAchievedAt: becameAdult ? today : pet.adultAchievedAt,
             };
           });
@@ -904,7 +927,7 @@ export const useGameStore = create<GameStore>()(
 
       buyDecorItem: (itemId) => {
         const item = getDecorItemById(itemId);
-        if (!item || item.giftBoxExclusive) return false;
+        if (!item) return false;
 
         const state = get();
         if (state.ownedDecorIds.includes(itemId)) return false;
@@ -1003,30 +1026,7 @@ export const useGameStore = create<GameStore>()(
         });
       },
 
-      togglePetAccessory: (petId, itemId) => {
-        const item = getDecorItemById(itemId);
-        const state = get();
-        if (!item || item.category !== 'accessory' || !state.ownedDecorIds.includes(itemId)) {
-          return false;
-        }
-        const targetPet = state.pets.find((p) => p.id === petId);
-        if (!targetPet) return false;
-
-        // 성체 기본 망토가 있는 펫에게는 망토류 중복 착용 차단
-        if (isCapeAccessory(itemId) && isAdultCapeRestricted(targetPet.speciesId, targetPet.stage)) {
-          return false;
-        }
-
-        const curAcc = state.petAccessories[petId] ?? targetPet.equippedAccessoryId ?? null;
-        const nextAcc = curAcc === itemId ? null : itemId;
-        set({
-          petAccessories: { ...state.petAccessories, [petId]: nextAcc },
-          pets: state.pets.map((pet) =>
-            pet.id === petId ? { ...pet, equippedAccessoryId: nextAcc } : pet,
-          ),
-        });
-        return true;
-      },
+      togglePetAccessory: () => false,
 
       toggleEquipDecorItem: (itemId, targetPetId) => {
         const item = getDecorItemById(itemId);
@@ -1235,8 +1235,9 @@ export const useGameStore = create<GameStore>()(
       adoptPetEgg: (speciesId) => {
         const { stars, pets } = get();
         if (!get().isCurrentPetAdult()) return false;
-        if (stars < NEW_PET_EGG_PRICE) return false;
         if (pets.some((p) => p.speciesId === speciesId)) return false;
+        const price = getPetAdoptionPrice(speciesId);
+        if (stars < price) return false;
 
         const meta = getPetSpeciesById(speciesId);
         const newPet: OwnedPet = {
@@ -1262,7 +1263,7 @@ export const useGameStore = create<GameStore>()(
             state.unlockedBadgeDates,
           );
           return {
-            stars: stars - NEW_PET_EGG_PRICE + bonusStars,
+            stars: stars - price + bonusStars,
             pets: nextPets,
             petAccessories: { ...state.petAccessories, [newPet.id]: null },
             petSkillLevels: { ...state.petSkillLevels, [newPet.id]: 1 },
@@ -1628,6 +1629,12 @@ export const useGameStore = create<GameStore>()(
         return pets.find((p) => p.id === currentPetId) ?? pets[0] ?? createInitialPet();
       },
 
+      getAdventureEntryPrice: () => {
+        const today = getTodayDateString();
+        const todayRec = get().dailyRecords[today];
+        return getAdventureEntryPriceByCount(todayRec?.adventuresPlayed ?? 0);
+      },
+
       startAdventureRun: () => {
         const { stars, parentSettings, dailyRecords } = get();
         const advPet = get().getAdventurePet();
@@ -1636,16 +1643,18 @@ export const useGameStore = create<GameStore>()(
         const today = getTodayDateString();
         const todayRec = dailyRecords[today] ?? createEmptyDailyRecord(today);
 
+        // 학부모 설정 일일 모험 횟수 제한은 첫 무료 판에도 동일하게 적용(우회 불가)
         if (
           parentSettings.dailyAdventureLimit !== null &&
           todayRec.adventuresPlayed >= parentSettings.dailyAdventureLimit
         ) {
           return false;
         }
-        if (stars < ADVENTURE_TICKET_PRICE) return false;
+        const entryPrice = getAdventureEntryPriceByCount(todayRec.adventuresPlayed);
+        if (stars < entryPrice) return false;
 
         set({
-          stars: stars - ADVENTURE_TICKET_PRICE,
+          stars: stars - entryPrice,
           dailyRecords: {
             ...dailyRecords,
             [today]: {
@@ -1744,18 +1753,26 @@ export const useGameStore = create<GameStore>()(
         }));
       },
 
-      unlockAllStages: () => {
-        set((state) => {
-          const next = { ...state.stageProgress };
-          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((lv) => {
-            if (next[lv]) next[lv] = { ...next[lv], unlocked: true };
-          });
-          return {
-            stageProgress: next,
-            currentStage: Math.min(MAX_INTERNAL_STAGE, state.currentStage + 5),
-          };
-        });
-      },
+      ...(import.meta.env.DEV
+        ? {
+            devGrantTestStars: (amount: number) => {
+              if (amount <= 0) return;
+              set((state) => ({ stars: state.stars + amount }));
+            },
+            devUnlockStages: () => {
+              set((state) => {
+                const next = { ...state.stageProgress };
+                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((lv) => {
+                  if (next[lv]) next[lv] = { ...next[lv], unlocked: true };
+                });
+                return {
+                  stageProgress: next,
+                  currentStage: Math.min(MAX_INTERNAL_STAGE, state.currentStage + 5),
+                };
+              });
+            },
+          }
+        : {}),
 
       exportSaveJson: () => {
         const s = get();
@@ -1805,6 +1822,7 @@ export const useGameStore = create<GameStore>()(
               totalAttendanceDays: s.totalAttendanceDays,
               parentSettings: s.parentSettings,
               dailyRecords: s.dailyRecords,
+              expFormulaVersion: s.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
             },
           },
           null,
@@ -1860,7 +1878,7 @@ export const useGameStore = create<GameStore>()(
 
       getTodayRecord: () => {
         const today = getTodayDateString();
-        return get().dailyRecords[today] ?? createEmptyDailyRecord(today);
+        return get().dailyRecords[today] ?? getCachedEmptyDailyRecord(today);
       },
 
       isCurrentPetAdult: () => get().getCurrentPet().stage === 'adult',
@@ -1869,7 +1887,7 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'starry-pets-storage-v4',
-      version: 8,
+      version: 10,
       migrate: (persistedState) => {
         const state = persistedState as Partial<GameState> | undefined;
         if (!state) return createInitialGameState();
@@ -1938,6 +1956,7 @@ export const useGameStore = create<GameStore>()(
         totalAttendanceDays: state.totalAttendanceDays,
         parentSettings: state.parentSettings,
         dailyRecords: state.dailyRecords,
+        expFormulaVersion: state.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
       }),
     },
   ),

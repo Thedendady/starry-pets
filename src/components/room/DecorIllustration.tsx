@@ -19,7 +19,7 @@ export function DecorIllustration({
 }: DecorIllustrationProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const isTheme = item.category === 'theme';
-  const imgFailed = failedUrl === item.imageUrl;
+  const imgFailed = !item.imageUrl || failedUrl === item.imageUrl;
 
   if (!imgFailed) {
     return (

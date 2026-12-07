@@ -320,4 +320,6 @@ export interface GameState {
   /** 학부모 설정 및 일일 기록 */
   parentSettings: ParentSettings;
   dailyRecords: Record<string, DailyRecord>;
+  /** 성체 펫 경험치 공식 마이그레이션 버전 (멱등성 보장용: 2 = V5 재설계 공식) */
+  expFormulaVersion: number;
 }

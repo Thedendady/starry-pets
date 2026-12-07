@@ -308,3 +308,10 @@
 .animate-star-burst {
   animation: star-burst-up 0.85s ease-out forwards;
 }
+
+@keyframes floating-notice {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.floating-notice { animation: floating-notice 1.8s ease-out both; }
+#root { isolation: isolate; }

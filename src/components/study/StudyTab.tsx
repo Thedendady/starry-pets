@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,7 +37,8 @@ import {
   playQuizCompleteSound,
   playWrongSound,
 } from '../../utils/sound';
-import { speakEnglishSlow, speakText, stopSpeech } from '../../utils/tts';
+import { quizSpeech } from '../../data/englishSpeech';
+import { speakText, stopSpeech } from '../../utils/tts';
 import { QuizInput } from './QuizInput';
 import { QuizMultiple } from './QuizMultiple';
 import { QuizOrder } from './QuizOrder';
@@ -113,6 +115,22 @@ export function StudyTab() {
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [starBurstKey, setStarBurstKey] = useState(0);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  /** 모바일 자동 재생 차단 시 '눌러서 듣기' 펄스 힌트 표시 */
+  const [audioBlockedHint, setAudioBlockedHint] = useState(false);
+
+  // 모바일 OS 가상 키보드 열림 감지 (visualViewport 기반 초압축 대응)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const handleResize = () => {
+      const open = vv.height < window.innerHeight * 0.78;
+      setIsKeyboardOpen(open);
+    };
+    vv.addEventListener('resize', handleResize);
+    handleResize();
+    return () => vv.removeEventListener('resize', handleResize);
+  }, []);
 
   const lockedGrade = fixedGradeBySubject[subject];
   const effectiveGrade: StudyGradeLevel = lockedGrade ?? selectedGrade;
@@ -120,31 +138,36 @@ export function StudyTab() {
   const currentQuestion =
     phase === 'playing' || phase === 'review' ? questions[currentIdx] : undefined;
 
-  // 컴포넌트 언마운트 시 TTS 정리
+  const autoTimer = useRef<number | undefined>(undefined);
+  const graded = Boolean(feedback);
+  const clip = quizSpeech(currentQuestion, graded);
+  const speechText = clip?.text;
+  const speechKey = clip?.key;
+  const speechLang = clip?.lang;
+  const soundEnabled = useGameStore((s) => s.soundEnabled);
+
   useEffect(() => {
-    return () => stopSpeech();
-  }, []);
-
-  // 문제 전환 시 TTS 자동 재생 (사운드가 켜져 있고 ttsText가 있는 경우)
-  useEffect(() => {
-    if (!currentQuestion?.ttsText) return;
-    const soundEnabled = useGameStore.getState().soundEnabled;
-    if (!soundEnabled) return;
-
-    const timer = window.setTimeout(() => {
-      speakText(
-        currentQuestion.ttsText!,
-        currentQuestion.ttsLang ?? 'en-US',
-        1.0,
-        currentQuestion.id,
-      );
-    }, 220);
-
+    setAudioBlockedHint(false);
+    if (soundEnabled && speechText && (!graded || currentQuestion?.subject === 'english')) {
+      autoTimer.current = window.setTimeout(() => {
+        speakText(speechText, speechLang, 1, speechKey, {
+          isAutoPlay: true,
+          onAutoPlayBlocked: () => setAudioBlockedHint(true),
+        });
+      }, 180);
+    }
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(autoTimer.current);
       stopSpeech();
     };
-  }, [currentQuestion?.id, phase]);
+  }, [currentQuestion?.id, currentQuestion?.subject, graded, phase, speechText, speechKey, speechLang, soundEnabled]);
+
+  const listen = (rate: number) => {
+    if (!clip) return;
+    window.clearTimeout(autoTimer.current);
+    setAudioBlockedHint(false);
+    speakText(clip.text, clip.lang, rate, clip.key);
+  };
 
   const startQuizSet = () => {
     playClickSound();
@@ -520,9 +543,9 @@ export function StudyTab() {
         </div>
 
         {/* 90% 이상 3회 연속 달성 시 다음 단계 도전 추천 팝업 (자동 승급 없음) */}
-        {showPromoteModal && effectiveGrade < 6 && (
+        {showPromoteModal && effectiveGrade < 6 && createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#3D2314]/65 p-4"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#3D2314]/65 p-4"
             role="dialog"
             aria-modal="true"
           >
@@ -569,7 +592,8 @@ export function StudyTab() {
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
       </section>
     );
@@ -582,20 +606,22 @@ export function StudyTab() {
   const isReviewMode = phase === 'review';
 
   return (
-    <section className="p-3.5 space-y-3">
-      {/* 상단 진행 바 & 나가기 */}
+    <section className={isKeyboardOpen ? 'p-2 space-y-1.5' : 'p-2.5 space-y-2.5'}>
+      {/* 상단 진행 바 & 나가기 (키보드 열림 시 초압축) */}
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={exitToSetup}
           aria-label="학습 목록으로 나가기"
-          className="cartoon-btn w-9 h-9 flex items-center justify-center bg-[#FFFDF5] text-[#2B2338] shrink-0"
+          className={`cartoon-btn flex items-center justify-center bg-[#FFFDF5] text-[#2B2338] shrink-0 ${
+            isKeyboardOpen ? 'w-7 h-7' : 'w-8 h-8'
+          }`}
         >
           <ArrowLeft className="w-4 h-4 stroke-[3]" />
         </button>
 
-        <div className="flex-1 space-y-1">
-          <div className="flex items-center justify-between text-xs font-extrabold">
+        <div className="flex-1 space-y-0.5">
+          <div className="flex items-center justify-between text-[11px] font-extrabold">
             <span className={isReviewMode ? 'text-[#EA580C]' : 'text-[#2B2338]'}>
               {isReviewMode
                 ? `오답 복습 ${currentIdx + 1} / ${questions.length}`
@@ -605,12 +631,16 @@ export function StudyTab() {
               <img
                 src="/assets/items/star_coin.png"
                 alt="별"
-                className="w-4 h-4 object-contain"
+                className="w-3.5 h-3.5 object-contain"
               />
               +{earnedQuestionStars}★
             </span>
           </div>
-          <div className="h-3.5 w-full bg-[#EFE3CC] border-[2.5px] border-[#3D2314] rounded-full overflow-hidden shadow-[inset_0_2px_0_rgba(61,35,20,0.12)]">
+          <div
+            className={`w-full bg-[#EFE3CC] border-2 border-[#3D2314] rounded-full overflow-hidden ${
+              isKeyboardOpen ? 'h-2' : 'h-3'
+            }`}
+          >
             <div
               className={`h-full transition-all duration-300 rounded-full relative ${
                 isReviewMode
@@ -625,11 +655,17 @@ export function StudyTab() {
         </div>
       </div>
 
-      {/* 질문 카드 */}
-      <div className="cartoon-card bg-[#FFFDF5] p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <span className="cartoon-badge bg-[#FFF8E7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#5C4F73]">
+      {/* 질문 카드 (키보드 열림 시 상단 고정 컴팩트 헤더로 문제 가림 차단) */}
+      <div
+        className={`cartoon-card bg-[#FFFDF5] ${
+          isKeyboardOpen
+            ? 'sticky top-0 z-10 p-2.5 space-y-1.5 shadow-md'
+            : 'p-3 space-y-2'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1">
+            <span className="cartoon-badge bg-[#FFF8E7] px-2 py-0.5 text-[10px] font-extrabold text-[#5C4F73]">
               {STUDY_GRADE_LABELS[currentQuestion.grade].short} ·{' '}
               {currentQuestion.type === 'multiple'
                 ? '객관식'
@@ -650,35 +686,30 @@ export function StudyTab() {
             </span>
           </div>
 
-          {/* TTS 듣기 버튼 (사운드 꺼짐 상태에서도 직접 클릭 시 재생) */}
-          {currentQuestion.ttsText && (
-            <div className="flex items-center gap-1.5">
+          {/* TTS 듣기 버튼 (상단 음소거 여부와 무관하게 동기 즉시 재생 + 자동재생 차단 시 펄스 힌트) */}
+          {clip && (
+            <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() =>
-                  speakText(
-                    currentQuestion.ttsText!,
-                    currentQuestion.ttsLang ?? 'en-US',
-                    1.0,
-                    currentQuestion.id,
-                  )
-                }
-                className="cartoon-btn bg-[#4CC9F0] text-[#3D2314] px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1"
+                onClick={() => listen(1)}
+                className={`cartoon-btn px-2 py-0.5 text-[10px] font-extrabold flex items-center gap-1 ${
+                  audioBlockedHint
+                    ? 'bg-[#FF6B9D] text-[#FFFDF7] animate-pulse ring-2 ring-[#FFCE31]'
+                    : 'bg-[#4CC9F0] text-[#3D2314]'
+                }`}
               >
-                <Volume2 className="w-3.5 h-3.5 stroke-[2.5]" />
-                다시 듣기
+                <Volume2 className="w-3 h-3 stroke-[2.5]" />
+                {audioBlockedHint ? '눌러서 듣기' : graded ? '모범 발음' : '다시 듣기'}
               </button>
 
-              {currentQuestion.ttsLang === 'en-US' && (
+              {clip.lang === 'en-US' && (
                 <button
                   type="button"
-                  onClick={() =>
-                    speakEnglishSlow(currentQuestion.ttsText!, currentQuestion.id)
-                  }
-                  className="cartoon-btn bg-[#FFCF33] text-[#3D2314] px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1"
+                  onClick={() => listen(0.72)}
+                  className="cartoon-btn bg-[#FFCF33] text-[#3D2314] px-2 py-0.5 text-[10px] font-extrabold flex items-center gap-1"
                 >
-                  <Snail className="w-3.5 h-3.5 stroke-[2.5]" />
-                  느리게 0.72x
+                  <Snail className="w-3 h-3 stroke-[2.5]" />
+                  느리게
                 </button>
               )}
             </div>
@@ -686,13 +717,21 @@ export function StudyTab() {
         </div>
 
         {/* 문제 텍스트 */}
-        <h3 className="text-base sm:text-lg font-extrabold text-[#2B2338] leading-snug break-keep">
+        <h3
+          className={`font-extrabold text-[#2B2338] leading-snug break-keep ${
+            isKeyboardOpen ? 'text-sm' : 'text-base sm:text-lg'
+          }`}
+        >
           {currentQuestion.prompt}
         </h3>
 
         {/* 보조 제시문 / 이모지 / 예문 */}
         {currentQuestion.subPrompt && (
-          <div className="cartoon-card-sm bg-[#FFF8E7] px-3 py-2.5 text-center text-sm sm:text-base font-extrabold text-[#4A3F5C] break-keep">
+          <div
+            className={`cartoon-card-sm bg-[#FFF8E7] text-center font-extrabold text-[#4A3F5C] break-keep ${
+              isKeyboardOpen ? 'px-2 py-1 text-xs' : 'px-3 py-2 text-sm sm:text-base'
+            }`}
+          >
             {currentQuestion.subPrompt}
           </div>
         )}
@@ -714,6 +753,7 @@ export function StudyTab() {
         <QuizInput
           question={currentQuestion}
           isLocked={Boolean(feedback)}
+          isKeyboardOpen={isKeyboardOpen}
           onSubmit={(_ans, isCorrect) => handleAnswerEvaluated(isCorrect)}
         />
       )}

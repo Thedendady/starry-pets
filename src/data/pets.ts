@@ -14,16 +14,26 @@ export const MAX_PET_LEVEL = 9999;
 /** 성체 달성 시 기본 모험 전투 능력치 보너스 (+35%) */
 export const ADULT_COMBAT_STAT_BONUS = 0.35;
 
-/** 성체 이후 레벨업 필요 경험치 지수 곡선 (초반엔 빠르게, 후반엔 가파르게 상승) */
-export function getNextPetLevelExp(level: number): number {
+/** 구(V5 초기) 성체 레벨업 필요 경험치 공식 (구 세이브 진행률 비례 마이그레이션 전용) */
+export function getLegacyPetLevelExp(level: number): number {
   const safeLv = Math.max(1, Math.min(MAX_PET_LEVEL, level));
   return Math.floor(120 * Math.pow(safeLv, 1.35) + 40 * safeLv);
 }
 
-/** 성체 레벨 비례 추가 전투력 보너스 (0 ~ 2.00, 즉 0% ~ +200%) */
+/** 성체 이후 레벨업 필요 경험치 재설계 곡선 (현실적 장기 성장: floor(80 + 18 * L^0.72)) */
+export function getNextPetLevelExp(level: number): number {
+  const safeLv = Math.max(1, Math.min(MAX_PET_LEVEL, level));
+  return Math.floor(80 + 18 * Math.pow(safeLv, 0.72));
+}
+
+/**
+ * 성체 레벨 비례 추가 전투력 점감 보너스 (0 ~ 2.95, 점근 상한 +300%)
+ * - 기존 성체 Lv.1~100 능력치 하락을 방지(동등~소폭 우위)하면서 기존 Lv.150 하드캡(+200%)을 해소
+ */
 export function getPetLevelCombatBonus(level: number): number {
   if (level <= 1) return 0;
-  const extra = Math.min(200, (level - 1) * 1.2 + Math.sqrt(level - 1) * 2.2);
+  const d = level - 1;
+  const extra = 240 * (d / (d + 85)) + 60 * (d / (d + 600));
   return Math.round(extra) / 100;
 }
 

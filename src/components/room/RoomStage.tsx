@@ -54,6 +54,94 @@ const ROOM_SPEECH_LINES = [
   '여기가 세상에서 제일 좋아!',
 ];
 
+const DEFAULT_EGG_FLOOR_ANCHOR = { x: 50, y: 76 };
+const EGG_MIN_SEPARATION = 11.5;
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
+/**
+ * 러그 기준 알 배치 좌표 계산
+ * - 첫 번째 알은 러그 실제 중앙(러그가 없으면 방 기본 안전 위치 50%, 76%)에 배치
+ * - 여러 개의 알은 러그 크기와 방 경계를 고려해 서로 겹치지 않도록 자동 분산
+ */
+function computeEggPositions(
+  eggPets: OwnedPet[],
+  rug: PlacedDecor | null,
+  rugWidthPct: number,
+): Record<string, { x: number; y: number }> {
+  const result: Record<string, { x: number; y: number }> = {};
+  if (eggPets.length === 0) return result;
+
+  const anchorX = clamp(rug ? rug.x : DEFAULT_EGG_FLOOR_ANCHOR.x, 14, 86);
+  const anchorY = clamp(rug ? rug.y : DEFAULT_EGG_FLOOR_ANCHOR.y, 58, 88);
+
+  // 러그 너비에 맞춘 수평 간격(최소 13%, 최대 16%)으로 22% 폭 알들이 겹치지 않게 유지
+  const stepX = clamp(rugWidthPct * 0.36, 13, 16);
+
+  const offsetCandidates: [number, number][] = [
+    [0, 0],
+    [-stepX, 2],
+    [stepX, 2],
+    [-stepX * 1.8, 5],
+    [stepX * 1.8, 5],
+    [-stepX * 0.8, -7],
+    [stepX * 0.8, -7],
+    [0, 8],
+    [-stepX * 2.5, 2],
+    [stepX * 2.5, 2],
+  ];
+
+  const placed: { x: number; y: number }[] = [];
+
+  eggPets.forEach((pet, idx) => {
+    if (idx === 0) {
+      const first = { x: anchorX, y: anchorY };
+      placed.push(first);
+      result[pet.id] = first;
+      return;
+    }
+
+    let chosen: { x: number; y: number } | null = null;
+    for (let c = 1; c < offsetCandidates.length; c++) {
+      const [dx, dy] = offsetCandidates[c];
+      const candX = clamp(anchorX + dx, 12, 88);
+      const candY = clamp(anchorY + dy, 58, 90);
+      const overlaps = placed.some(
+        (p) => Math.hypot(p.x - candX, p.y - candY) < EGG_MIN_SEPARATION,
+      );
+      if (!overlaps) {
+        chosen = { x: candX, y: candY };
+        break;
+      }
+    }
+
+    // 모든 후보가 겹치면 방 바닥 가로선에서 가장 먼 빈 자리 선택
+    if (!chosen) {
+      let best = { x: clamp(anchorX + stepX * idx, 12, 88), y: anchorY };
+      let bestMinDist = -1;
+      for (let gx = 14; gx <= 86; gx += 12) {
+        for (const gy of [76, 68, 84]) {
+          const minDist = Math.min(
+            ...placed.map((p) => Math.hypot(p.x - gx, p.y - gy)),
+          );
+          if (minDist > bestMinDist) {
+            bestMinDist = minDist;
+            best = { x: gx, y: gy };
+          }
+        }
+      }
+      chosen = best;
+    }
+
+    placed.push(chosen);
+    result[pet.id] = chosen;
+  });
+
+  return result;
+}
+
 /**
  * V5 Phase 2 내 방 4:3 스테이지
  * - 펫 55~60% / 가구 70~75% 컴팩트 비율로 넓고 쾌적한 공간감 확보
@@ -70,7 +158,6 @@ export function RoomStage({
 
   const roomPlacement = useGameStore((s) => s.roomPlacement);
   const pets = useGameStore((s) => s.pets);
-  const petAccessories = useGameStore((s) => s.petAccessories);
   const currentPet = useGameStore((s) => s.getCurrentPet());
   const activeRoomPetIds = useGameStore((s) => s.activeRoomPetIds);
   const adultPetFigures = useGameStore((s) => s.adultPetFigures);
@@ -95,11 +182,16 @@ export function RoomStage({
 
   // 방에 표시할 펫 목록:
   // 1) 부화 완료되어 방에 켜 둔 activeRoomPetIds (최대 6마리)
-  // 2) 보유 중인 모든 알(egg) 단계 펫(특히 모찌 알 등 새로 입양한 알이 방에 반드시 보이도록!)
+  // 2) 보유 중인 모든 알(egg) 단계 펫(현재 대표 펫이 알이면 첫 번째로 우선 배치해 러그 정중앙에 표시)
   const hatchedActivePets: OwnedPet[] = pets
     .filter((p) => p.stage !== 'egg' && activeRoomPetIds.includes(p.id))
     .slice(0, 6);
-  const eggPets: OwnedPet[] = pets.filter((p) => p.stage === 'egg');
+  const rawEggPets: OwnedPet[] = pets.filter((p) => p.stage === 'egg');
+  const eggPets: OwnedPet[] = [...rawEggPets].sort((a, b) => {
+    if (a.id === currentPet.id) return -1;
+    if (b.id === currentPet.id) return 1;
+    return 0;
+  });
   const displayPets: OwnedPet[] = [
     ...hatchedActivePets,
     ...eggPets.filter((e) => !hatchedActivePets.some((h) => h.id === e.id)),
@@ -107,6 +199,19 @@ export function RoomStage({
   if (displayPets.length === 0) {
     displayPets.push(currentPet);
   }
+
+  // 러그 정보 기반 알 실시간 배치 좌표 계산
+  const placedRugItem = roomPlacement.rug
+    ? getDecorItemById(roomPlacement.rug.id)
+    : undefined;
+  const eggPositions = computeEggPositions(
+    eggPets,
+    roomPlacement.rug,
+    placedRugItem?.width ?? 38,
+  );
+  const rugSyncKey = roomPlacement.rug
+    ? `${roomPlacement.rug.id}:${roomPlacement.rug.x.toFixed(2)}:${roomPlacement.rug.y.toFixed(2)}`
+    : 'none';
 
   // 멀티 펫 자율 행동 상태 (FSM)
   const [aiStates, setAiStates] = useState<Record<string, RoamingPetState>>({});
@@ -117,23 +222,37 @@ export function RoomStage({
     if (!isEditMode) setSelectedDecor(null);
   }, [isEditMode]);
 
-  // displayPets 변경 시 초기 위치 부여
+  // displayPets 또는 러그 위치/교체 변경 시 초기 위치 및 알 좌표 동기화
   useEffect(() => {
     const now = performance.now();
     setAiStates((prev) => {
       const next: Record<string, RoamingPetState> = {};
       displayPets.forEach((pet, idx) => {
+        if (pet.stage === 'egg') {
+          const eggPos = eggPositions[pet.id] ?? DEFAULT_EGG_FLOOR_ANCHOR;
+          const existing = prev[pet.id];
+          next[pet.id] = {
+            petId: pet.id,
+            x: eggPos.x,
+            y: eggPos.y,
+            tx: eggPos.x,
+            ty: eggPos.y,
+            facingLeft: false,
+            behavior: 'idle',
+            nextDecisionAt: existing?.nextDecisionAt ?? now + 1800 + idx * 700,
+            speech: existing?.speech ?? null,
+            speechUntil: existing?.speechUntil ?? 0,
+            bounceUntil: existing?.bounceUntil ?? 0,
+          };
+          return;
+        }
+
         if (prev[pet.id]) {
           next[pet.id] = prev[pet.id];
         } else {
           const startX =
-            pet.stage === 'egg'
-              ? Math.min(82, 46 + (idx % 3) * 14)
-              : displayPets.length === 1
-                ? 50
-                : 24 + ((idx * 17) % 54);
-          const startY =
-            pet.stage === 'egg' ? 76 : 64 + ((idx * 9) % 20);
+            displayPets.length === 1 ? 50 : 24 + ((idx * 17) % 54);
+          const startY = 64 + ((idx * 9) % 20);
           next[pet.id] = {
             petId: pet.id,
             x: startX,
@@ -152,7 +271,7 @@ export function RoomStage({
       return next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayPets.map((p) => `${p.id}:${p.stage}`).join(',')]);
+  }, [displayPets.map((p) => `${p.id}:${p.stage}`).join(','), rugSyncKey]);
 
   // 펫 자율 AI 루프 (20fps 부드러운 이동 및 3~7초 행동 상태 전환)
   useEffect(() => {
@@ -278,8 +397,9 @@ export function RoomStage({
     const pickedLine = lines[Math.floor(Math.random() * lines.length)];
 
     const cur = aiStates[pet.id];
-    const hx = cur?.x ?? 50;
-    const hy = cur?.y ?? 72;
+    const eggPos = pet.stage === 'egg' ? eggPositions[pet.id] : undefined;
+    const hx = eggPos?.x ?? cur?.x ?? 50;
+    const hy = eggPos?.y ?? cur?.y ?? 72;
     const hid = ++heartIdRef.current;
     setHearts((prev) => [...prev.slice(-5), { id: hid, x: hx, y: hy - 12 }]);
     window.setTimeout(() => {
@@ -504,11 +624,14 @@ export function RoomStage({
         {/* Layer 5: 다중 펫 자율 AI 배회 (기존 대비 55~60% 컴팩트 크기 + Y축 동적 z-index) */}
         {displayPets.map((pet) => {
           const st = aiStates[pet.id];
-          const px = st?.x ?? 50;
-          const py = st?.y ?? 74;
+          const eggPos = pet.stage === 'egg' ? eggPositions[pet.id] : undefined;
+          const px = eggPos?.x ?? st?.x ?? 50;
+          const py = eggPos?.y ?? st?.y ?? 74;
           const behavior = st?.behavior ?? 'idle';
           const isBouncing = (st?.bounceUntil ?? 0) > nowTs;
           const isMoving = st ? Math.hypot(st.tx - st.x, st.ty - st.y) > 1.2 : false;
+          // 알 PNG 하단 여백(~1.5%)과 바닥 그림자 중심을 보정해 러그 실제 중앙에 안착
+          const topPct = pet.stage === 'egg' ? py + 1.5 : py + 8;
 
           const bodyTransform =
             behavior === 'lie'
@@ -525,7 +648,7 @@ export function RoomStage({
               className="absolute -translate-x-1/2 -translate-y-full transition-[left,top] duration-75"
               style={{
                 left: `${px}%`,
-                top: `${py + 8}%`,
+                top: `${topPct}%`,
                 width: '22%',
                 height: '29%',
                 zIndex: Math.round(20 + py),
@@ -579,7 +702,6 @@ export function RoomStage({
                   <PetIllustration
                     speciesId={pet.speciesId}
                     stage={pet.stage}
-                    equippedAccessoryId={petAccessories[pet.id] ?? pet.equippedAccessoryId}
                   />
                 </div>
               </button>

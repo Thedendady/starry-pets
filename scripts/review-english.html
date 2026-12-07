@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>영어 음성 검수 · Starry Pets</title>
+<style>body{font:1rem/1.65 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#35291f}li{padding:.75rem;border-bottom:1px solid #ddd}audio{display:block;width:min(100%,26rem)}small{display:block}</style>
+<h1>영어 음성 검수</h1><p>대본 일치 후보 69개와 문장부호 확인 후보 1개입니다. 차례로 들어보며 미국식 발음, 강세·억양, 잘림, 잡음과 음량 차이를 확인하세요. 같은 대본은 더 또렷한 파일을 선택하세요.</p>
+<p>배포 권리와 청취 결과는 별도로 검수합니다. 동사 read의 현재형 /riːd/와 과거형 /rɛd/는 신규 제작 시 두 발음을 구분해 확인하세요.</p>
+<label>재생 속도 <select id="speed"><option value="1">보통</option><option value="0.72">느리게 (0.72배)</option></select></label>
+<ol></ol>
+<script type="module">
+import rows from './english-audio-candidates.json';
+const speed=document.querySelector('#speed');
+speed.addEventListener('change',()=>document.querySelectorAll('audio').forEach(player=>{
+  player.playbackRate=Number(speed.value);
+  player.preservesPitch=true;
+}));
+for (const r of rows) {
+  const item=document.createElement('li');
+  const title=document.createElement('strong');
+  title.textContent=r.text;
+  const info=document.createElement('small');
+  info.textContent=r.file+' · '+(r.match==='exact'?'대본 일치':'끝 마침표와 문장 끝 억양 확인');
+  const player=document.createElement('audio');
+  player.controls=true;
+  player.preload='none';
+  player.src='/audio/en/'+r.file;
+  player.addEventListener('play',()=>document.querySelectorAll('audio').forEach(other=>{if(other!==player)other.pause()}));
+  item.append(title, info, player);
+  document.querySelector('ol').append(item);
+}
+</script></html>

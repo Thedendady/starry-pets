@@ -1,3 +1,4 @@
+import { useFloatingToast } from '../layout/FloatingToast';
 import { useState } from 'react';
 import {
   Check,
@@ -19,7 +20,7 @@ import {
   FOOD_CATALOG,
   GIFT_BOX_DUPLICATE_REFUND,
   GIFT_BOX_PRICE,
-  NEW_PET_EGG_PRICE,
+  getPetAdoptionPrice,
   useGameStore,
 } from '../../store/useGameStore';
 import type {
@@ -33,7 +34,7 @@ import { DecorIllustration } from '../room/DecorIllustration';
 import { PetIllustration } from '../room/PetIllustration';
 import { GiftBoxModal } from './GiftBoxModal';
 
-type ShopSubTab = 'giftbox' | 'food' | 'accessory' | 'room' | 'egg' | 'charge';
+type ShopSubTab = 'giftbox' | 'food' | 'room' | 'egg' | 'charge';
 
 const SUB_TABS: {
   id: ShopSubTab;
@@ -43,7 +44,6 @@ const SUB_TABS: {
 }[] = [
   { id: 'giftbox', label: '선물 상자', icon: Gift, activeBg: 'bg-[#FF6B9D] text-[#FFFDF5]' },
   { id: 'food', label: '먹이', icon: Cookie, activeBg: 'bg-[#FF924C] text-[#2B2338]' },
-  { id: 'accessory', label: '펫 꾸미기', icon: Sparkles, activeBg: 'bg-[#4CC9F0] text-[#2B2338]' },
   { id: 'room', label: '방 꾸미기', icon: Home, activeBg: 'bg-[#4ADE80] text-[#2B2338]' },
   { id: 'egg', label: '새 알', icon: Egg, activeBg: 'bg-[#A78BFA] text-[#FFFDF5]' },
   { id: 'charge', label: '별 충전', icon: Zap, activeBg: 'bg-[#FFCE31] text-[#2B2338]' },
@@ -55,7 +55,7 @@ const ROOM_FILTER_CATS = DECOR_CATEGORY_META.filter((c) => c.group === 'room');
 export function ShopTab() {
   const [subTab, setSubTab] = useState<ShopSubTab>('giftbox');
   const [roomFilter, setRoomFilter] = useState<DecorCategory>('theme');
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast: toast, show: showToast } = useFloatingToast();
   const [giftResult, setGiftResult] = useState<GiftBoxResult | null>(null);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
 
@@ -73,11 +73,6 @@ export function ShopTab() {
   const openGiftBox = useGameStore((s) => s.openGiftBox);
   const adoptPetEgg = useGameStore((s) => s.adoptPetEgg);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 2000);
-  };
 
   const handleOpenGiftBox = () => {
     const res = openGiftBox();
@@ -119,9 +114,7 @@ export function ShopTab() {
   };
 
   const isDecorEquipped = (item: DecorItem): boolean => {
-    if (item.category === 'accessory') {
-      return currentPet.equippedAccessoryId === item.id;
-    }
+    if (item.category === 'accessory') return false;
     if (item.category === 'theme') return roomPlacement.theme === item.id;
     if (item.category === 'toy') {
       return roomPlacement.toys.some((t) => t.id === item.id);
@@ -179,24 +172,15 @@ export function ShopTab() {
             <Check className="w-3.5 h-3.5 stroke-[3]" />
             {equipped ? '장착 중' : '즉시 장착'}
           </button>
-        ) : item.giftBoxExclusive ? (
-          <button
-            type="button"
-            onClick={() => {
-              playClickSound();
-              setSubTab('giftbox');
-            }}
-            className="cartoon-btn w-full py-1.5 text-[11px] font-extrabold bg-[#EDE9FE] text-[#6D28D9]"
-          >
-            선물 상자 전용
-          </button>
         ) : (
           <button
             type="button"
             onClick={() => handleBuyDecor(item)}
             className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
               canAfford
-                ? 'bg-[#FFCF33] text-[#3D2314]'
+                ? item.giftBoxExclusive
+                  ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                  : 'bg-[#FFCF33] text-[#3D2314]'
                 : 'bg-[#E5DFD0] text-[#8E83A3]'
             }`}
           >
@@ -213,9 +197,9 @@ export function ShopTab() {
   };
 
   return (
-    <section className="p-3 space-y-3">
-      {/* 6개 서브 탭 바 (3x2 깔끔한 카툰 버튼 그리드) */}
-      <div className="grid grid-cols-3 gap-1.5">
+    <section className="p-2.5 space-y-2.5">
+      {/* 5개 서브 탭 바 (컴팩트 한눈에 보기 그리드) */}
+      <div className="grid grid-cols-5 gap-1">
         {SUB_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.id;
@@ -227,23 +211,19 @@ export function ShopTab() {
                 playClickSound();
                 setSubTab(tab.id);
               }}
-              className={`cartoon-btn py-2 px-1.5 flex items-center justify-center gap-1 text-xs font-extrabold ${
+              className={`cartoon-btn py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold ${
                 active ? tab.activeBg : 'bg-[#FFFDF5] text-[#5C4F73]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
-              <span className="truncate">{tab.label}</span>
+              <span className="truncate leading-none">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* 구매/장착 알림 토스트 */}
-      {toast && (
-        <div className="cartoon-card-sm bg-[#FFF3B0] px-3 py-2 text-center text-xs font-extrabold text-[#2B2338] animate-pop-in">
-          {toast}
-        </div>
-      )}
+      {/* 구매/장착 알림: 문서 흐름 완전 분리 고정 플로팅 토스트 (버튼 밀림 0px) */}
+      {toast}
 
       {/* 1) 선물 상자 탭 */}
       {subTab === 'giftbox' && (
@@ -274,7 +254,7 @@ export function ShopTab() {
                 랜덤 꾸미기 선물 상자
               </h2>
               <p className="text-xs font-bold text-[#6B5E80] mt-1">
-                방 테마·가구·펫 액세서리 중 1종이 무작위로 나와요!
+                방 테마·가구 중 1종이 무작위로 나와요! (희귀 6종은 400별 직구도 가능)
                 <br />
                 이미 가진 아이템이 나오면{' '}
                 <span className="text-[#D97706] font-extrabold">
@@ -377,14 +357,7 @@ export function ShopTab() {
         </div>
       )}
 
-      {/* 3) 펫 꾸미기 (액세서리) 탭 */}
-      {subTab === 'accessory' && (
-        <div className="grid grid-cols-2 gap-2.5">
-          {DECOR_ITEMS.filter((i) => i.category === 'accessory').map(renderDecorCard)}
-        </div>
-      )}
-
-      {/* 4) 방 꾸미기 탭 */}
+      {/* 3) 방 꾸미기 탭 */}
       {subTab === 'room' && (
         <div className="space-y-2.5">
           <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -429,7 +402,8 @@ export function ShopTab() {
           <div className="grid grid-cols-2 gap-2.5">
             {PET_SPECIES_LIST.map((species) => {
               const alreadyOwned = pets.some((p) => p.speciesId === species.id);
-              const canAdopt = isAdult && !alreadyOwned && stars >= NEW_PET_EGG_PRICE;
+              const adoptionPrice = getPetAdoptionPrice(species.id);
+              const canAdopt = isAdult && !alreadyOwned && stars >= adoptionPrice;
               return (
                 <div
                   key={species.id}
@@ -462,7 +436,7 @@ export function ShopTab() {
                         const ok = adoptPetEgg(species.id);
                         if (!ok) {
                           playClickSound();
-                          showToast(`학습 별 ${NEW_PET_EGG_PRICE}개가 필요해요!`);
+                          showToast(`학습 별 ${adoptionPrice.toLocaleString()}개가 필요해요!`);
                           return;
                         }
                         playPurchaseSound();
@@ -479,6 +453,8 @@ export function ShopTab() {
                         <>
                           <Lock className="w-3.5 h-3.5" /> 성체 필요
                         </>
+                      ) : adoptionPrice === 0 ? (
+                        <>무료 입양</>
                       ) : (
                         <>
                           <img
@@ -486,7 +462,7 @@ export function ShopTab() {
                             alt="별"
                             className="w-4 h-4 object-contain"
                           />
-                          {NEW_PET_EGG_PRICE}별 입양
+                          {adoptionPrice.toLocaleString()}별 입양
                         </>
                       )}
                     </button>

@@ -297,10 +297,12 @@ export class AdventureEngine {
   private skillChargeRate = 1.0;
   private healOnKill = 0;
 
-  // 세트 고정 패시브 상태
+  // 세트 고정 패시브 & 이속 초과 대시 버프 상태
   private activeSetPassive: SetPassiveId | null = null;
   private invulnShieldCd = 0;
   private dashBerserkTimer = 0;
+  private dashPostAtkBonus = 0;
+  private dashPostAtkTimer = 0;
   private shockAuraTimer = 0;
   private inToxicBoost = false;
 
@@ -458,11 +460,13 @@ export class AdventureEngine {
     let spd = 200 + Math.min(18, statUpgrades.moveSpeed) * 9;
     let aspdBonus = statUpgrades.attackSpeed * 0.06;
 
-    // 이동속도 초과 레벨은 대시 쿨타임 단축으로 환산 (조작감 유지)
-    this.dashMaxCooldown = Math.max(
-      0.55,
-      1.5 - Math.max(0, statUpgrades.moveSpeed - 18) * 0.006,
+    // 이동속도 초과 레벨(Lv.19~200): 대시 쿨타임 점감 단축 + 대시 후 2초 공격력 점감 보너스로 전환 (무효 구간 0%)
+    const moveOverflow = Math.max(0, statUpgrades.moveSpeed - 18);
+    this.dashMaxCooldown = Number(
+      Math.max(0.65, 1.5 - 0.85 * (moveOverflow / (moveOverflow + 50))).toFixed(3),
     );
+    this.dashPostAtkBonus =
+      moveOverflow > 0 ? 0.3 * (moveOverflow / (moveOverflow + 90)) : 0;
 
     // 펫별 스킬 레벨 효율 반영
     this.skillChargeRate += Math.max(0, petSkillLevel - 1) * 0.015;
@@ -517,15 +521,26 @@ export class AdventureEngine {
     const activeSet = resolveActiveSetBonus(equippedHat, equippedCape, equippedCharm);
     this.activeSetPassive = activeSet.passiveId;
     if (this.activeSetPassive === 'crit_surge') {
-      this.critChance += 0.18;
-      this.critMultiplier += 0.35;
+      this.critChance += 0.12;
+      this.critMultiplier += 0.25;
     } else if (this.activeSetPassive === 'skill_overdrive') {
       this.skillChargeRate += 0.55;
     } else if (this.activeSetPassive === 'room_barrier') {
       this.roomShieldPerRoom += 2;
     }
 
-    // 성체 펫 +35% 각성 보너스 + 성체 Lv.9,999 성장 보너스 반영
+    // 공격속도 최소 간격(0.11초) 도달 이후 초과분 → 방안 B 쌍곡선 점감으로 치명타 확률·피해 전환 (폭주 차단)
+    const aspdCapBonus = 0.46 / 0.11 - 1; // ≈ 3.1818 (기본 공속 Lv.54 도달 지점)
+    const aspdOverflowLv = Math.max(0, (aspdBonus - aspdCapBonus) / 0.06);
+    if (aspdOverflowLv > 0) {
+      this.critChance += 0.25 * (aspdOverflowLv / (aspdOverflowLv + 120));
+      this.critMultiplier += 1.2 * (aspdOverflowLv / (aspdOverflowLv + 180));
+    }
+    // 치명타 확률 100% 초과 및 치명타 피해 과도한 중첩 방지 상한
+    this.critChance = Math.min(0.88, this.critChance);
+    this.critMultiplier = Math.min(3.5, this.critMultiplier);
+
+    // 성체 펫 +35% 각성 보너스 + 성체 Lv.9,999 점감 성장 보너스 반영
     const levelBonus = isAdult ? getPetLevelCombatBonus(petLevel) : 0;
     const totalMult = (isAdult ? 1 + ADULT_COMBAT_STAT_BONUS : 1) + levelBonus;
 
@@ -581,6 +596,9 @@ export class AdventureEngine {
     this.dashTimer = 0.2;
     this.invulnTimer = Math.max(this.invulnTimer, 0.3);
     this.dashCooldown = this.dashMaxCooldown;
+    if (this.dashPostAtkBonus > 0) {
+      this.dashPostAtkTimer = 2.0;
+    }
     if (this.activeSetPassive === 'dash_berserk') {
       this.dashBerserkTimer = 2.5;
       this.spawnFloatingText(this.px, this.py - 30, '폭주 +40%!', '#F97316', '#7C2D12', 14);
@@ -682,8 +700,8 @@ export class AdventureEngine {
       this.damageEnemiesInRadius(this.px, this.py, 320, dmg, '#38BDF8');
       this.showBanner(this.config.isAdult ? '🛡️ 다이아 수호 빛기둥!' : '🛡️ 철벽 수호 방패!');
     } else if (species === 'mochi') {
-      // 모찌: 쫀득 별빛 회복 파동
-      const healAmt = Math.round(this.maxHp * 0.25);
+      // 모찌: 쫀득 별빛 회복 파동 (회복량 25% -> 14% 밸런스 조정)
+      const healAmt = Math.round(this.maxHp * 0.14);
       this.hp = Math.min(this.maxHp, this.hp + healAmt);
       this.spawnFloatingText(this.px, this.py - 26, `+${healAmt}`, '#4ADE80', '#14532D', 16);
       this.skillRings.push({
@@ -837,8 +855,14 @@ export class AdventureEngine {
       this.bulletScale = Math.min(2.2, this.bulletScale + (tier === 'legend' ? 0.8 : tier === 'rare' ? 0.5 : 0.3));
       this.baseAttack = Math.round(this.baseAttack * (1 + 0.25 * mult));
     } else if (id === 'critPower') {
-      this.critChance += tier === 'legend' ? 0.24 : tier === 'rare' ? 0.16 : 0.1;
-      this.critMultiplier += tier === 'legend' ? 0.8 : tier === 'rare' ? 0.5 : 0.3;
+      this.critChance = Math.min(
+        0.95,
+        this.critChance + (tier === 'legend' ? 0.24 : tier === 'rare' ? 0.16 : 0.1),
+      );
+      this.critMultiplier = Math.min(
+        3.8,
+        this.critMultiplier + (tier === 'legend' ? 0.8 : tier === 'rare' ? 0.5 : 0.3),
+      );
     } else if (id === 'shieldRegen') {
       const addSh = tier === 'legend' ? 3 : tier === 'rare' ? 2 : 1;
       this.shieldCharges += addSh;
@@ -1248,6 +1272,7 @@ export class AdventureEngine {
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
     if (this.invulnShieldCd > 0) this.invulnShieldCd = Math.max(0, this.invulnShieldCd - dt);
     if (this.dashBerserkTimer > 0) this.dashBerserkTimer = Math.max(0, this.dashBerserkTimer - dt);
+    if (this.dashPostAtkTimer > 0) this.dashPostAtkTimer = Math.max(0, this.dashPostAtkTimer - dt);
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.skillFlashTimer > 0) this.skillFlashTimer -= dt;
     if (this.speedBoostTimer > 0) this.speedBoostTimer -= dt;
@@ -1467,7 +1492,9 @@ export class AdventureEngine {
 
     const species = this.config.speciesId;
     const speciesMeta = getPetSpeciesById(species);
-    const berserkMult = this.dashBerserkTimer > 0 ? 1.4 : 1.0;
+    const berserkMult =
+      (this.dashBerserkTimer > 0 ? 1.4 : 1.0) *
+      (this.dashPostAtkTimer > 0 ? 1 + this.dashPostAtkBonus : 1.0);
 
     // 펫 6종 고유 기본 공격 차별화 (시너지 카드 효과 모두 정상 중첩)
     const isCat = species === 'cat';
@@ -1490,18 +1517,33 @@ export class AdventureEngine {
         ? count + 1
         : count;
     const shotSpread = isCat ? 0.1 : isCloudy ? 0.24 : spread;
-    const effectiveCrit = this.critChance + (isCat ? 0.2 : 0);
+    const effectiveCrit = Math.min(0.95, this.critChance + (isCat ? 0.12 : 0));
+    const effectiveCritMult = Math.min(3.8, this.critMultiplier);
 
     for (let i = 0; i < totalShots; i++) {
       const offset = (i - (totalShots - 1) / 2) * shotSpread;
       const angle = baseAngle + offset;
       const isCrit = Math.random() < effectiveCrit;
-      const styleAtkMult = isCat ? 0.62 : isCloudy ? 0.72 : isTyranno ? 1.15 : 1.0;
+      const styleAtkMult = isCorgi
+        ? 1.08
+        : isCat
+          ? 0.48
+          : isTyranno
+            ? 1.15
+            : isTricera
+              ? 1.1
+              : isMochi
+                ? 1.15
+                : isCloudy
+                  ? 0.72
+                  : isSpino
+                    ? 1.2
+                    : 1.0;
       const dmg = Math.round(
         this.baseAttack *
           styleAtkMult *
           berserkMult *
-          (isCrit ? this.critMultiplier : 1.0),
+          (isCrit ? effectiveCritMult : 1.0),
       );
 
       let speed = 460;
@@ -1531,7 +1573,7 @@ export class AdventureEngine {
         color = '#FF6B9D';
       } else if (isTyranno) {
         attackStyle = 'fireball';
-        speed = 420;
+        speed = 490;
         r = 10.5 * this.bulletScale;
         color = '#EF4444';
         splashRadius = 94;
@@ -1596,15 +1638,15 @@ export class AdventureEngine {
       });
     }
 
-    // 세트 패시브: 추적 미사일 지원 (25% 확률)
-    if (this.activeSetPassive === 'extra_missile' && Math.random() < 0.25) {
+    // 세트 패시브: 추적 미사일 지원 (20% 확률, 1.25배 피해)
+    if (this.activeSetPassive === 'extra_missile' && Math.random() < 0.2) {
       this.projectiles.push({
         x: this.muzzleX,
         y: this.muzzleY,
         vx: Math.cos(baseAngle) * 420,
         vy: Math.sin(baseAngle) * 420,
         r: 8,
-        damage: Math.round(this.baseAttack * 1.45),
+        damage: Math.round(this.baseAttack * 1.25),
         fromPlayer: true,
         isMissile: true,
         color: '#F97316',
@@ -2253,7 +2295,7 @@ export class AdventureEngine {
 
     const bossMult =
       e.isBoss && this.activeSetPassive === 'boss_slayer' ? 1.25 : 1.0;
-    const wetMult = e.wetTimer > 0 ? 1.15 : 1.0;
+    const wetMult = e.wetTimer > 0 ? 1.22 : 1.0;
     const finalDamage = Math.round(damage * bossMult * wetMult);
 
     e.hp -= finalDamage;

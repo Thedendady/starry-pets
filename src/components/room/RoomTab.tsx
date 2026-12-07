@@ -1,9 +1,10 @@
+import { useFloatingToast } from '../layout/FloatingToast';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Crown,
   Palette,
   ShoppingBag,
-  Sparkles,
   Utensils,
 } from 'lucide-react';
 import { getPetLevelCombatBonus, getPetSpeciesById } from '../../data/pets';
@@ -32,12 +33,12 @@ export function RoomTab() {
   const feedCurrentPet = useGameStore((s) => s.feedCurrentPet);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
 
-  const [drawerMode, setDrawerMode] = useState<'room' | 'pet' | null>(null);
+  const [isDecoOpen, setIsDecoOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [isBadgeModalOpen, setIsBadgeModalOpen] = useState(false);
   const [evolutionInfo, setEvolutionInfo] = useState<FeedResult | null>(null);
-  const [feedToast, setFeedToast] = useState<string | null>(null);
+  const { toast: feedToast, show: setFeedToast } = useFloatingToast();
 
   const speciesMeta = getPetSpeciesById(currentPet.speciesId);
   const growth = getPetGrowthProgress(
@@ -53,7 +54,6 @@ export function RoomTab() {
     if (growth.isMax) {
       playClickSound();
       setFeedToast('이미 최대 레벨(Lv.9,999)에 도달했어요!');
-      window.setTimeout(() => setFeedToast(null), 2400);
       return;
     }
 
@@ -74,26 +74,24 @@ export function RoomTab() {
       setFeedToast(
         `🎉 Lv.${result.newLevel} 달성! 보너스 +${result.levelsGained * PET_LEVELUP_BONUS_STARS}별!`,
       );
-      window.setTimeout(() => setFeedToast(null), 2600);
     } else {
       playFeedSound();
       setFeedToast(`냠냠! 경험치 +${result.expGained} 획득!`);
-      window.setTimeout(() => setFeedToast(null), 1800);
     }
   };
 
-  const toggleDrawer = (mode: 'room' | 'pet') => {
+  const toggleRoomDeco = () => {
     playClickSound();
-    setDrawerMode((prev) => {
-      const next = prev === mode ? null : mode;
-      setIsEditMode(next === 'room');
+    setIsDecoOpen((prev) => {
+      const next = !prev;
+      setIsEditMode(next);
       return next;
     });
   };
 
   return (
-    <section className="p-3 space-y-2.5">
-      {/* 1. 상단 4:3 고정 비율 방 스테이지 (서랍이 열려도 절대 가려지지 않음) */}
+    <section className="p-2.5 space-y-2">
+      {/* 1. 상단 4:3 고정 비율 방 스테이지 */}
       <RoomStage
         isEditMode={isEditMode}
         onToggleEditMode={() => setIsEditMode((v) => !v)}
@@ -101,55 +99,35 @@ export function RoomTab() {
         onOpenBadges={() => setIsBadgeModalOpen(true)}
       />
 
-      {/* 먹이 피드백 토스트 */}
-      {feedToast && (
-        <div className="cartoon-card-sm bg-[#FFF3B0] px-3 py-1.5 text-center text-xs font-extrabold text-[#2B2338] animate-pop-in">
-          {feedToast}
-        </div>
-      )}
+      {/* 먹이 피드백 토스트 (고정 플로팅으로 방 화면 흔들림 차단) */}
+      {feedToast}
 
-      {/* 2. 방 꾸미기 / 펫 꾸미기 서랍 열기 버튼 */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => toggleDrawer('room')}
-          className={`cartoon-btn py-2 px-3 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold ${
-            drawerMode === 'room'
-              ? 'bg-[#4CC9F0] text-[#2B2338]'
-              : 'bg-[#FFFDF5] text-[#2B2338]'
-          }`}
-        >
-          <Palette className="w-4 h-4 stroke-[2.5]" />
-          <span>방 꾸미기</span>
-        </button>
+      {/* 2. 방 꾸미기 단독 버튼 (펫 꾸미기 전면 삭제) */}
+      <button
+        type="button"
+        onClick={toggleRoomDeco}
+        className={`cartoon-btn w-full py-2 px-3 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold ${
+          isDecoOpen
+            ? 'bg-[#4CC9F0] text-[#2B2338]'
+            : 'bg-[#FFFDF5] text-[#2B2338]'
+        }`}
+      >
+        <Palette className="w-4 h-4 stroke-[2.5]" />
+        <span>{isDecoOpen ? '방 꾸미기 닫기' : '방 꾸미기'}</span>
+      </button>
 
-        <button
-          type="button"
-          onClick={() => toggleDrawer('pet')}
-          className={`cartoon-btn py-2 px-3 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold ${
-            drawerMode === 'pet'
-              ? 'bg-[#FF6B9D] text-[#FFFDF5]'
-              : 'bg-[#FFFDF5] text-[#2B2338]'
-          }`}
-        >
-          <Sparkles className="w-4 h-4 stroke-[2.5]" />
-          <span>펫 꾸미기</span>
-        </button>
-      </div>
-
-      {/* 3. 하단 서랍형 꾸미기 OR 퀵 먹이 주기 & 펫 정보 */}
-      {drawerMode ? (
+      {/* 3. 하단 서랍형 방 꾸미기 OR 퀵 먹이 주기 & 펫 정보 */}
+      {isDecoOpen ? (
         <DecoDrawer
-          mode={drawerMode}
           onClose={() => {
-            setDrawerMode(null);
+            setIsDecoOpen(false);
             setIsEditMode(false);
           }}
         />
       ) : (
-        <div className="space-y-2.5">
-          {/* 퀵 먹이 주기 바 */}
-          <div className="cartoon-card p-3 bg-[#FFFDF5] space-y-2">
+        <div className="space-y-2">
+          {/* 퀵 먹이 주기 바 (컴팩트 1화면 맞춤) */}
+          <div className="cartoon-card p-2.5 bg-[#FFFDF5] space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#2B2338]">
                 <Utensils className="w-4 h-4 text-[#FF924C] stroke-[2.5]" />
@@ -263,66 +241,102 @@ export function RoomTab() {
         onClose={() => setIsBadgeModalOpen(false)}
       />
 
-      {/* 진화 축하 모달 */}
-      {evolutionInfo && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B2338]/65 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="cartoon-card w-full max-w-sm bg-[#FFFDF5] overflow-hidden text-center animate-pop-in">
-            <div className="bg-[#FFCE31] border-b-[3px] border-[#2B2338] px-4 py-3">
-              <h2 className="text-lg font-extrabold text-[#2B2338]">
-                {evolutionInfo.becameAdult ? '축하해요! 성체 진화 완성!' : '짜잔! 펫이 진화했어요!'}
-              </h2>
-            </div>
-
-            <div className="p-5 flex flex-col items-center space-y-3">
-              <div className="w-36 h-36">
-                <PetIllustration
-                  speciesId={currentPet.speciesId}
-                  stage={evolutionInfo.nextStage}
-                  equippedAccessoryId={currentPet.equippedAccessoryId}
-                />
+      {/* 진화 축하 모달 (Portal 최상위 z-[9999] + 배경 블러로 방 펫/가구 비침·겹침 완전 차단) */}
+      {evolutionInfo &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="evolution-modal-title"
+          >
+            <div className="cartoon-card w-full max-w-[360px] max-h-[85dvh] flex flex-col bg-[#FFFDF5] overflow-hidden text-center animate-pop-in">
+              <div className="bg-[#FFCE31] border-b-[3px] border-[#2B2338] px-4 py-3 shrink-0">
+                <h2
+                  id="evolution-modal-title"
+                  className="text-lg font-extrabold text-[#2B2338]"
+                >
+                  {evolutionInfo.becameAdult
+                    ? '축하해요! 성체 진화 완성!'
+                    : '짜잔! 펫이 진화했어요!'}
+                </h2>
               </div>
 
-              <div className="cartoon-badge bg-[#FFF3B0] px-4 py-1 text-sm font-extrabold text-[#2B2338]">
-                {getPetStageLabel(evolutionInfo.prevStage)} →{' '}
-                <span className="text-[#FF6B9D]">
-                  {getPetStageLabel(evolutionInfo.nextStage)}
-                </span>
-              </div>
+              <div className="p-5 flex-1 min-h-0 overflow-y-auto flex flex-col items-center space-y-3">
+                {/* 단일 진화 캐릭터 스테이지 (주변 반짝임/별 파티클만 배치) */}
+                <div className="relative w-40 h-40 rounded-3xl bg-gradient-to-b from-[#FFF8E7] to-[#FFFDF5] border-2 border-[#EFE3CC] flex items-center justify-center overflow-hidden shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2.5 left-3 text-lg animate-star-twinkle pointer-events-none select-none"
+                  >
+                    ✨
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-3 right-3 text-base animate-bounce pointer-events-none select-none"
+                  >
+                    ⭐
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-3 left-4 text-sm animate-bounce pointer-events-none select-none"
+                  >
+                    🌟
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-2.5 right-3.5 text-lg animate-star-twinkle pointer-events-none select-none"
+                  >
+                    ✨
+                  </span>
 
-              {evolutionInfo.becameAdult ? (
-                <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1">
-                  <p className="font-extrabold text-[#2B2338]">
-                    황금 오라 & 왕관 획득! 모험 전투 능력치 +35%!
-                  </p>
-                  <p>각성 스킬 [{speciesMeta.awakenedSkillName}]이 열렸어요!</p>
-                  <p className="text-[#7C3AED]">
-                    명예 진열장 피규어 전시 & 상점 새 펫 알 입양이 해금되었어요!
-                  </p>
+                  <div className="w-32 h-32 relative z-10">
+                    <PetIllustration
+                      speciesId={currentPet.speciesId}
+                      stage={evolutionInfo.nextStage}
+                      showShadow={false}
+                    />
+                  </div>
                 </div>
-              ) : (
-                <p className="text-xs font-bold text-[#6B5E80]">
-                  {currentPet.nickname}가 한 단계 더 멋지게 자랐어요!
-                </p>
-              )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound();
-                  setEvolutionInfo(null);
-                }}
-                className="cartoon-btn w-full bg-[#4ADE80] py-2.5 text-sm font-extrabold text-[#2B2338]"
-              >
-                멋져요! 확인
-              </button>
+                <div className="cartoon-badge bg-[#FFF3B0] px-4 py-1 text-sm font-extrabold text-[#2B2338]">
+                  {getPetStageLabel(evolutionInfo.prevStage)} →{' '}
+                  <span className="text-[#FF6B9D]">
+                    {getPetStageLabel(evolutionInfo.nextStage)}
+                  </span>
+                </div>
+
+                {evolutionInfo.becameAdult ? (
+                  <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
+                    <p className="font-extrabold text-[#2B2338]">
+                      황금 오라 & 왕관 획득! 모험 전투 능력치 +35%!
+                    </p>
+                    <p>각성 스킬 [{speciesMeta.awakenedSkillName}]이 열렸어요!</p>
+                    <p className="text-[#7C3AED]">
+                      명예 진열장 피규어 전시 & 상점 새 펫 알 입양이 해금되었어요!
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs font-bold text-[#6B5E80]">
+                    {currentPet.nickname}가 한 단계 더 멋지게 자랐어요!
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setEvolutionInfo(null);
+                  }}
+                  className="cartoon-btn w-full bg-[#4ADE80] py-2.5 text-sm font-extrabold text-[#2B2338]"
+                >
+                  멋져요! 확인
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

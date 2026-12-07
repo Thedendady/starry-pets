@@ -1,3 +1,4 @@
+import { useFloatingToast } from '../layout/FloatingToast';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -28,6 +29,7 @@ import { STAGE_THEMES, getStageConfig } from '../../data/stages';
 import {
   ADVENTURE_TICKET_PRICE,
   MAX_SKILL_LEVEL,
+  getAdventureEntryPriceByCount,
   getMaxStatLevel,
   getPetStageLabel,
   getSkillUpgradeCost,
@@ -53,8 +55,8 @@ const STAT_META: {
 }[] = [
   { key: 'attackPower', label: '공격력', desc: '탄환·스킬 데미지 영구 증가', color: 'bg-[#FF6B9D]' },
   { key: 'maxHp', label: '체력', desc: '최대 체력 +22 영구 증가', color: 'bg-[#4ADE80]' },
-  { key: 'attackSpeed', label: '공격 속도', desc: '연사 속도 +6% 영구 가속', color: 'bg-[#FFCE31]' },
-  { key: 'moveSpeed', label: '이동 속도', desc: '기동력 증가 (고레벨 시 대시 쿨감)', color: 'bg-[#4CC9F0]' },
+  { key: 'attackSpeed', label: '공격 속도', desc: '연사 가속 (최대 도달 후 치명타 확률·피해 점감 상승)', color: 'bg-[#FFCE31]' },
+  { key: 'moveSpeed', label: '이동 속도', desc: '기동력 증가 (고레벨 시 대시 쿨감·대시 후 화력 상승)', color: 'bg-[#4CC9F0]' },
 ];
 
 interface BulkDeleteConfirm {
@@ -68,7 +70,7 @@ interface BulkDeleteConfirm {
 export function AdventureTab() {
   const [subTab, setSubTab] = useState<AdventureSubTab>('lobby');
   const [inBattle, setInBattle] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast: toast, show: showToast } = useFloatingToast();
 
   // 장비 필터 & 일괄 삭제 확인 상태
   const [slotFilter, setSlotFilter] = useState<EquipmentSlot | 'all'>('all');
@@ -101,10 +103,6 @@ export function AdventureTab() {
   const stageCfg = getStageConfig(currentStage);
   const stageTheme = STAGE_THEMES[stageCfg.theme];
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 2600);
-  };
 
   if (inBattle) {
     return (
@@ -120,7 +118,9 @@ export function AdventureTab() {
       ? null
       : Math.max(0, dailyAdventureLimit - todayRecord.adventuresPlayed);
   const limitReached = remainingRuns !== null && remainingRuns <= 0;
-  const canStart = !isEggLocked && !limitReached && stars >= ADVENTURE_TICKET_PRICE;
+  const entryPrice = getAdventureEntryPriceByCount(todayRecord.adventuresPlayed);
+  const isFreeFirstRun = entryPrice === 0;
+  const canStart = !isEggLocked && !limitReached && stars >= entryPrice;
 
   const handleStartBattle = () => {
     if (isEggLocked) {
@@ -133,9 +133,9 @@ export function AdventureTab() {
       showToast('오늘 설정된 모험 횟수를 모두 사용했어요!');
       return;
     }
-    if (stars < ADVENTURE_TICKET_PRICE) {
+    if (stars < entryPrice) {
       playClickSound();
-      showToast(`입장권 ${ADVENTURE_TICKET_PRICE}별이 필요해요! 학습에서 별을 모아오세요.`);
+      showToast(`입장권 ${entryPrice}별이 필요해요! 학습에서 별을 모아오세요.`);
       return;
     }
     if (startAdventureRun()) {
@@ -240,11 +240,7 @@ export function AdventureTab() {
         </button>
       </div>
 
-      {toast && (
-        <div className="cartoon-card-sm bg-[#FFF3B0] px-3 py-2 text-center text-xs font-extrabold text-[#2B2338] animate-pop-in">
-          {toast}
-        </div>
-      )}
+      {toast}
 
       {/* ==================== 1. 출전 준비 로비 ==================== */}
       {subTab === 'lobby' && (
@@ -287,7 +283,6 @@ export function AdventureTab() {
                       <PetIllustration
                         speciesId={pet.speciesId}
                         stage={pet.stage}
-                        equippedAccessoryId={pet.equippedAccessoryId}
                         showShadow={false}
                       />
                       {locked && (
@@ -402,25 +397,36 @@ export function AdventureTab() {
             </div>
           </div>
 
-          {/* 100★ 모험 출발 버튼 */}
-          <button
-            type="button"
-            onClick={handleStartBattle}
-            className={`cartoon-btn w-full py-3.5 text-base font-extrabold flex items-center justify-center gap-2 ${
-              canStart
-                ? 'bg-[#FF6B9D] text-[#FFFDF5]'
-                : 'bg-[#E5DFD0] text-[#8E83A3]'
-            }`}
-          >
-            <Swords className="w-5 h-5 stroke-[2.6]" />
-            <span>
-              {isEggLocked
-                ? '부화한 펫을 선택해 주세요'
-                : limitReached
-                  ? '오늘 모험 횟수 완료'
-                  : `${ADVENTURE_TICKET_PRICE}★ STAGE ${currentStage} 출발하기!`}
-            </span>
-          </button>
+          {/* 모험 출발 버튼 (하루 첫 모험 무료 · 두 번째부터 50★) */}
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={handleStartBattle}
+              className={`cartoon-btn w-full py-3.5 text-base font-extrabold flex items-center justify-center gap-2 ${
+                canStart
+                  ? isFreeFirstRun
+                    ? 'bg-[#4ADE80] text-[#2B2338]'
+                    : 'bg-[#FF6B9D] text-[#FFFDF5]'
+                  : 'bg-[#E5DFD0] text-[#8E83A3]'
+              }`}
+            >
+              <Swords className="w-5 h-5 stroke-[2.6]" />
+              <span>
+                {isEggLocked
+                  ? '부화한 펫을 선택해 주세요'
+                  : limitReached
+                    ? '오늘 모험 횟수 완료'
+                    : isFreeFirstRun
+                      ? `오늘 첫 모험 무료! STAGE ${currentStage} 출발!`
+                      : `${entryPrice}★ STAGE ${currentStage} 출발하기!`}
+              </span>
+            </button>
+            <p className="text-center text-[11px] font-bold text-[#7D5A44]">
+              {isFreeFirstRun
+                ? `부화 펫 하루 첫 모험 무료 · 두 번째부터 ${ADVENTURE_TICKET_PRICE}별`
+                : `오늘 무료 모험 완료 · 추가 모험 ${ADVENTURE_TICKET_PRICE}별`}
+            </p>
+          </div>
         </div>
       )}
 
@@ -891,6 +897,8 @@ export function AdventureTab() {
         createPortal(
           <div
             className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/60"
+            role="dialog"
+            aria-modal="true"
             onClick={() => setBulkConfirm(null)}
           >
             <div

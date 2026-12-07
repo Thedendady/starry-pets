@@ -1,3 +1,5 @@
+import { useFloatingToast } from '../layout/FloatingToast';
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
@@ -52,8 +54,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [unlocked, setUnlocked] = useState(false);
   const [quiz, setQuiz] = useState(createMultiplicationQuiz);
   const [quizInput, setQuizInput] = useState('');
-  const [quizError, setQuizError] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const { show: flashMsg, toast } = useFloatingToast('bg-[#DCFCE7]');
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -64,36 +65,33 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
   const importSaveJson = useGameStore((s) => s.importSaveJson);
   const resetAllData = useGameStore((s) => s.resetAllData);
-  const addStars = useGameStore((s) => s.addStars);
-  const unlockAllStages = useGameStore((s) => s.unlockAllStages);
+  const devGrantTestStars = useGameStore((s) =>
+    import.meta.env.DEV ? s.devGrantTestStars : undefined,
+  );
+  const devUnlockStages = useGameStore((s) =>
+    import.meta.env.DEV ? s.devUnlockStages : undefined,
+  );
 
   useEffect(() => {
     if (isOpen) {
       setUnlocked(false);
       setQuiz(createMultiplicationQuiz());
       setQuizInput('');
-      setQuizError(false);
-      setStatusMsg(null);
       setConfirmReset(false);
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const flashMsg = (msg: string) => {
-    setStatusMsg(msg);
-    window.setTimeout(() => setStatusMsg(null), 2400);
-  };
 
   const handleUnlockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (Number(quizInput.trim()) === quiz.answer) {
       playCorrectSound();
       setUnlocked(true);
-      setQuizError(false);
     } else {
       playWrongSound();
-      setQuizError(true);
+      flashMsg('정답이 틀렸어요! 새 문제를 다시 풀어주세요.');
       setQuizInput('');
       setQuiz(createMultiplicationQuiz());
     }
@@ -130,13 +128,14 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     e.target.value = '';
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B2338]/65 p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B2338]/65 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="parent-modal-title"
     >
+      {toast}
       <div className="cartoon-card w-full max-w-sm max-h-[86vh] flex flex-col bg-[#FFFDF5] overflow-hidden animate-pop-in">
         {/* 헤더 */}
         <div className="flex items-center justify-between bg-[#A78BFA] border-b-[3px] border-[#2B2338] px-4 py-3 text-[#FFFDF5] shrink-0">
@@ -173,11 +172,6 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               {quiz.a} × {quiz.b} = ?
             </div>
 
-            {quizError && (
-              <p className="text-xs font-extrabold text-[#BE123C]">
-                정답이 틀렸어요! 새 문제를 다시 풀어주세요.
-              </p>
-            )}
 
             <div className="flex gap-2">
               <input
@@ -201,11 +195,6 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
         ) : (
           /* 2. 인증 완료 후 학부모 설정 본문 */
           <div className="p-4 space-y-4 scroll-area">
-            {statusMsg && (
-              <div className="cartoon-card-sm bg-[#DCFCE7] px-3 py-2 text-center text-xs font-extrabold text-[#14532D]">
-                {statusMsg}
-              </div>
-            )}
 
             {/* 오늘의 학습 리포트 */}
             <div className="space-y-2">
@@ -387,42 +376,45 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               )}
             </div>
 
-            {/* 하단 접힘 영역: 최종 검증용 테스트 도구 */}
-            <details className="cartoon-card-sm bg-[#FFF8E7] px-3 py-2">
-              <summary className="text-[11px] font-extrabold text-[#6B5E80] cursor-pointer flex items-center justify-between list-none">
-                <span>[테스트 도구] 검증용 치트 열기</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </summary>
-              <div className="grid grid-cols-2 gap-2 mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    addStars(500);
-                    playPurchaseSound();
-                    flashMsg('테스트용 학습 별 +500 지급!');
-                  }}
-                  className="cartoon-btn bg-[#4ADE80] text-[#2B2338] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
-                >
-                  <Star className="w-3.5 h-3.5 fill-[#FFCE31] text-[#2B2338]" />
-                  별 +500
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    unlockAllStages();
-                    playPurchaseSound();
-                    flashMsg('Lv.1~Lv.10 스테이지 전체 해금!');
-                  }}
-                  className="cartoon-btn bg-[#FFCE31] text-[#2B2338] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
-                >
-                  <Unlock className="w-3.5 h-3.5 stroke-[2.5]" />
-                  스테이지 전체 해금
-                </button>
-              </div>
-            </details>
+            {/* 개발 환경 전용 테스트 도구 (정식 프로덕션 빌드에서는 UI와 실행 경로 모두 완전 제거됨) */}
+            {import.meta.env.DEV && devGrantTestStars && devUnlockStages && (
+              <details className="cartoon-card-sm bg-[#FFF8E7] px-3 py-2">
+                <summary className="text-[11px] font-extrabold text-[#6B5E80] cursor-pointer flex items-center justify-between list-none">
+                  <span>[개발 전용 테스트 도구] 검증용 치트 열기</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </summary>
+                <div className="grid grid-cols-2 gap-2 mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      devGrantTestStars(500);
+                      playPurchaseSound();
+                      flashMsg('테스트용 학습 별 +500 지급!');
+                    }}
+                    className="cartoon-btn bg-[#4ADE80] text-[#2B2338] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <Star className="w-3.5 h-3.5 fill-[#FFCE31] text-[#2B2338]" />
+                    별 +500
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      devUnlockStages();
+                      playPurchaseSound();
+                      flashMsg('Lv.1~Lv.10 스테이지 전체 해금!');
+                    }}
+                    className="cartoon-btn bg-[#FFCE31] text-[#2B2338] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <Unlock className="w-3.5 h-3.5 stroke-[2.5]" />
+                    스테이지 전체 해금
+                  </button>
+                </div>
+              </details>
+            )}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

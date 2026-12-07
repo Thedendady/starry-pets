@@ -32,7 +32,7 @@ export const RARITY_META: Record<
     text: '#15803D',
     border: '#22C55E',
     order: 2,
-    statMult: 1.35,
+    statMult: 1.22,
   },
   rare: {
     label: '희귀',
@@ -40,7 +40,7 @@ export const RARITY_META: Record<
     text: '#1D4ED8',
     border: '#3B82F6',
     order: 3,
-    statMult: 1.8,
+    statMult: 1.48,
   },
   epic: {
     label: '영웅',
@@ -48,7 +48,7 @@ export const RARITY_META: Record<
     text: '#6D28D9',
     border: '#8B5CF6',
     order: 4,
-    statMult: 2.45,
+    statMult: 1.8,
   },
   legendary: {
     label: '전설',
@@ -56,7 +56,7 @@ export const RARITY_META: Record<
     text: '#B45309',
     border: '#F59E0B',
     order: 5,
-    statMult: 3.4,
+    statMult: 2.2,
     isRainbow: true,
   },
 };
@@ -153,7 +153,7 @@ export const SET_PASSIVE_POOL: SetPassiveMeta[] = [
     id: 'extra_missile',
     name: '추적 미사일 지원',
     icon: '🚀',
-    description: '공격 시 25% 확률로 유도 별빛 미사일 추가 발사',
+    description: '공격 시 20% 확률로 유도 별빛 미사일 추가 발사 (1.25배 피해)',
   },
   {
     id: 'boss_slayer',
@@ -171,7 +171,7 @@ export const SET_PASSIVE_POOL: SetPassiveMeta[] = [
     id: 'crit_surge',
     name: '치명타 극대화',
     icon: '💥',
-    description: '치명타 확률 +18% & 치명타 피해 배율 +35%',
+    description: '치명타 확률 +12% & 치명타 피해 배율 +25%',
   },
   {
     id: 'skill_overdrive',
@@ -361,27 +361,51 @@ export function getRarityVisualClasses(rarity: EquipmentRarity): {
 }
 
 /**
- * 5등급 희귀도 추첨
- * - 기본 가중치: 일반 52%, 고급 26%, 희귀 14%, 영웅 6.5%, 전설 1.5%
- * - 고스테이지/보스 드랍 시 희귀 이상 소폭 보정 (전설 최대 4.5%로 희소성 유지)
+ * 스테이지 및 보스 여부에 따른 5등급 장비 획득 확률 계산 (합계 항상 1.000000 보장)
+ * - Stage 1~10 일반 상자: 일반 58%, 고급 28%, 희귀 10%, 영웅 3.2%, 전설 0.8%
+ * - Stage 50+ 일반 상자: 일반 36%, 고급 28%, 희귀 21%, 영웅 11.5%, 전설 3.5%
+ * - Stage 11~49: 선형 보간
+ * - 보스 보상: 일반 확률에서 6%p를 희귀(+3%p)·영웅(+2%p)·전설(+1%p)로 이전해 확실한 보스 우대
+ */
+export function getEquipmentRarityRates(
+  stageLevel: number,
+  isBossDrop = false,
+): Record<EquipmentRarity, number> {
+  const safeStage = Math.max(1, Math.floor(stageLevel) || 1);
+  const t = Math.max(0, Math.min(1, (safeStage - 10) / 40));
+
+  const uncommon = 0.28;
+  const baseRare = 0.1 + t * (0.21 - 0.1);
+  const baseEpic = 0.032 + t * (0.115 - 0.032);
+  const baseLegendary = 0.008 + t * (0.035 - 0.008);
+
+  const rare = baseRare + (isBossDrop ? 0.03 : 0);
+  const epic = baseEpic + (isBossDrop ? 0.02 : 0);
+  const legendary = baseLegendary + (isBossDrop ? 0.01 : 0);
+  const common = Math.max(0, Number((1 - (uncommon + rare + epic + legendary)).toFixed(6)));
+
+  return {
+    common,
+    uncommon,
+    rare: Number(rare.toFixed(6)),
+    epic: Number(epic.toFixed(6)),
+    legendary: Number(legendary.toFixed(6)),
+  };
+}
+
+/**
+ * 5등급 희귀도 추첨 (Stage 1~10 / 11~49 보간 / 50+ 및 보스 차별화)
  */
 export function rollEquipmentRarity(
   stageLevel: number,
   isBossDrop = false,
 ): EquipmentRarity {
-  const s = Math.max(0, Math.min(100, stageLevel - 1));
-  const bossBonus = isBossDrop ? 1.0 : 0;
-
-  const legChance = Math.min(0.045, 0.015 + s * 0.00025 + bossBonus * 0.01);
-  const epicChance = Math.min(0.14, 0.065 + s * 0.0006 + bossBonus * 0.025);
-  const rareChance = Math.min(0.24, 0.14 + s * 0.0008 + bossBonus * 0.03);
-  const uncommonChance = 0.26;
-
+  const rates = getEquipmentRarityRates(stageLevel, isBossDrop);
   const roll = Math.random();
-  if (roll < legChance) return 'legendary';
-  if (roll < legChance + epicChance) return 'epic';
-  if (roll < legChance + epicChance + rareChance) return 'rare';
-  if (roll < legChance + epicChance + rareChance + uncommonChance) return 'uncommon';
+  if (roll < rates.legendary) return 'legendary';
+  if (roll < rates.legendary + rates.epic) return 'epic';
+  if (roll < rates.legendary + rates.epic + rates.rare) return 'rare';
+  if (roll < rates.legendary + rates.epic + rates.rare + rates.uncommon) return 'uncommon';
   return 'common';
 }
 

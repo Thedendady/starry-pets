@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useFloatingToast } from '../layout/FloatingToast';
+import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Gift, Sparkles, X } from 'lucide-react';
 import {
   GIFT_BOX_DUPLICATE_REFUND,
@@ -27,16 +29,24 @@ export function GiftBoxModal({
   const equipDecorItem = useGameStore((s) => s.equipDecorItem);
 
   const [phase, setPhase] = useState<'shaking' | 'revealed'>('shaking');
+  const isOpeningRef = useRef(false);
+  const { show, toast } = useFloatingToast();
   const [equippedNow, setEquippedNow] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || !result?.success) return;
+    if (!isOpen || !result?.success) {
+      isOpeningRef.current = false;
+      return;
+    }
+    isOpeningRef.current = true;
     setPhase('shaking');
     setEquippedNow(false);
     playGiftBoxOpenSound();
 
     const timer = window.setTimeout(() => {
+      isOpeningRef.current = false;
       setPhase('revealed');
+      show(result.isDuplicate ? `중복 아이템 · +${result.refund ?? GIFT_BOX_DUPLICATE_REFUND}별 환급!` : `새 아이템 · ${result.item?.name} 획득!`);
     }, 850);
 
     return () => window.clearTimeout(timer);
@@ -46,17 +56,26 @@ export function GiftBoxModal({
 
   const wonItem = result.item;
   const canOpenAgain = stars >= GIFT_BOX_PRICE;
+  const isOpenAnotherDisabled = !canOpenAgain || phase === 'shaking';
 
-  return (
+  const handleOpenAnotherClick = () => {
+    if (isOpenAnotherDisabled || isOpeningRef.current) return;
+    isOpeningRef.current = true;
+    setPhase('shaking');
+    onOpenAnother();
+  };
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B2338]/70 p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B2338]/70 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gift-box-modal-title"
     >
-      <div className="cartoon-card w-full max-w-sm bg-[#FFFDF5] overflow-hidden text-center animate-pop-in">
+      {toast}
+      <div className="cartoon-card w-full max-w-sm h-[min(28rem,90dvh)] flex flex-col bg-[#FFFDF5] overflow-hidden text-center animate-pop-in">
         {/* 헤더 */}
-        <div className="flex items-center justify-between bg-[#FF6B9D] border-b-[3px] border-[#2B2338] px-4 py-3 text-[#FFFDF5]">
+        <div className="shrink-0 min-h-14 flex items-center justify-between bg-[#FF6B9D] border-b-[3px] border-[#2B2338] px-4 py-3 text-[#FFFDF5]">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 stroke-[2.5]" />
             <h2 id="gift-box-modal-title" className="text-base font-extrabold">
@@ -79,7 +98,7 @@ export function GiftBoxModal({
         </div>
 
         {/* 본문 */}
-        <div className="p-5 flex flex-col items-center space-y-3.5">
+        <div className="p-5 flex-1 min-h-0 overflow-y-auto flex flex-col items-center space-y-3.5">
           {phase === 'shaking' ? (
             <div className="py-7 flex flex-col items-center space-y-4">
               <div className="w-32 h-32 rounded-3xl bg-[#FFF6DF] border-[3.5px] border-[#3D2314] border-b-[6px] flex items-center justify-center p-3 animate-gift-shake">
@@ -161,42 +180,42 @@ export function GiftBoxModal({
                   </button>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClickSound();
-                      onClose();
-                    }}
-                    className="cartoon-btn bg-[#FFF8E7] text-[#2B2338] py-2.5 text-xs font-extrabold"
-                  >
-                    닫기
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canOpenAgain}
-                    onClick={() => {
-                      onOpenAnother();
-                    }}
-                    className={`cartoon-btn py-2.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
-                      canOpenAgain
-                        ? 'bg-[#FFCE31] text-[#2B2338]'
-                        : 'bg-[#E5DFD0] text-[#8E83A3] cursor-not-allowed'
-                    }`}
-                  >
-                    <img
-                      src="/assets/items/star_coin.png"
-                      alt="별"
-                      className="w-4 h-4 object-contain"
-                    />
-                    한 번 더 ({GIFT_BOX_PRICE}별)
-                  </button>
-                </div>
+
               </div>
             </>
           )}
         </div>
+        <div className="shrink-0 grid grid-cols-2 gap-2 px-5 pb-4">
+          <button
+            type="button"
+            onClick={() => {
+              playClickSound();
+              onClose();
+            }}
+            className="cartoon-btn bg-[#FFF8E7] text-[#2B2338] py-2.5 text-xs font-extrabold"
+          >
+            닫기
+          </button>
+          <button
+            type="button"
+            disabled={isOpenAnotherDisabled}
+            onClick={handleOpenAnotherClick}
+            className={`cartoon-btn py-2.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
+              !isOpenAnotherDisabled
+                ? 'bg-[#FFCE31] text-[#2B2338]'
+                : 'bg-[#E5DFD0] text-[#8E83A3] cursor-not-allowed'
+            }`}
+          >
+            <img
+              src="/assets/items/star_coin.png"
+              alt="별"
+              className="w-4 h-4 object-contain"
+            />
+            한 번 더 ({GIFT_BOX_PRICE}별)
+          </button>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

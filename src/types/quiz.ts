@@ -33,6 +33,8 @@ export interface QuizQuestion {
   subPrompt?: string;
   /** TTS로 읽어줄 텍스트 */
   ttsText?: string;
+  /** 영어는 재도전 중에도 제출 전 대본만 허용한다. */
+  englishAudio?: { before: string | null; after: string; pronunciation?: string };
   /** TTS 언어 */
   ttsLang?: 'en-US' | 'ko-KR';
   /** 객관식 보기 (4개) */
