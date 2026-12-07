@@ -1,6 +1,6 @@
 import recordings from '../data/english-recordings.json';
 
-const catalog: Record<string, { file: string; status: string }> = recordings;
+const catalog: Record<string, { file: string; status: string; sha256?: string }> = recordings;
 // 모바일(Android Chrome, iOS Safari PWA) 호환 원어민 Neural MP3 + Web Speech API 2단계 폴백 유틸리티
 
 /** 0.05초 무음 WAV (첫 터치 시 모바일 HTMLAudioElement 잠금 해제용) */
@@ -188,6 +188,7 @@ export function stopSpeech() {
     sharedAudio.onerror = null;
     sharedAudio.onloadedmetadata = null;
     sharedAudio.onplaying = null;
+    sharedAudio.ontimeupdate = null;
     sharedAudio.pause();
     try {
       sharedAudio.currentTime = 0;
@@ -299,7 +300,8 @@ export function speakText(
 
     audio.volume = 1;
     audio.defaultPlaybackRate = targetRate;
-    audio.src = `/audio/en/${entry.file}`;
+    const cacheBustQuery = entry.sha256 ? `?v=${entry.sha256.slice(0, 8)}` : '';
+    audio.src = `/audio/en/${entry.file}${cacheBustQuery}`;
     applyPlaybackRate();
 
     let fallbackTriggered = false;
@@ -309,6 +311,7 @@ export function speakText(
       speakWithWebSpeechFallback(text, lang, targetRate, token, options);
     };
 
+    let syncedOnFirstTimeUpdate = false;
     audio.onloadedmetadata = () => {
       applyPlaybackRate();
     };
@@ -317,11 +320,22 @@ export function speakText(
       applyPlaybackRate();
     };
 
+    // 안드로이드 크롬에서 재생 직후 playbackRate가 1.0으로 풀리는 현상을 첫 timeupdate 시점에서 재확인·보정
+    audio.ontimeupdate = () => {
+      if (token !== activeRequestToken || syncedOnFirstTimeUpdate) return;
+      syncedOnFirstTimeUpdate = true;
+      if (Math.abs(audio.playbackRate - targetRate) > 0.01) {
+        audio.playbackRate = targetRate;
+      }
+      audio.ontimeupdate = null;
+    };
+
     audio.onended = () => {
       if (token === activeRequestToken) {
         audio.onended = null;
         audio.onloadedmetadata = null;
         audio.onplaying = null;
+        audio.ontimeupdate = null;
       }
     };
 
