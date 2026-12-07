@@ -77,6 +77,8 @@ export function TutorialOverlay() {
 
   const [rects, setRects] = useState<SpotlightRect[]>([]);
   const [domTick, setDomTick] = useState(0);
+  const [bubbleHeight, setBubbleHeight] = useState(144);
+  const bubbleRef = useRef<HTMLDivElement>(null);
   const lastScrolledSelectorRef = useRef<string>('');
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 390,
@@ -326,6 +328,10 @@ export function TutorialOverlay() {
         .map((sel) => measureRect(sel, sel.includes('room-pet') ? 10 : 6))
         .filter((r): r is SpotlightRect => r !== null);
       setRects(measured);
+      if (bubbleRef.current) {
+        const h = Math.ceil(bubbleRef.current.getBoundingClientRect().height);
+        if (h > 0) setBubbleHeight(h);
+      }
       setDomTick((t) => (t + 1) % 10000);
     };
 
@@ -386,31 +392,61 @@ export function TutorialOverlay() {
     });
   };
 
-  // 말풍선 Y 위치 자동 결정 (대상 요소 가림 방지)
+  // 말풍선 카드 위치 계산: 가로 중앙(좌우 최소 16px) + 세로 상하 16px 안전 여백 clamp
   const computeBubbleStyle = (): React.CSSProperties => {
+    const SAFE_EDGE = 16;
+    const POINTER_GAP = 46;
+    const baseHorizontal: React.CSSProperties = {
+      left: '50%',
+      width: 'min(calc(100vw - 32px), 360px)',
+      maxWidth: 'calc(100vw - 32px)',
+      boxSizing: 'border-box',
+    };
+
     if (guide.showUpgradeConfirmCard || guide.showFinishCard) {
       return {
+        ...baseHorizontal,
         top: '50%',
         transform: 'translate(-50%, -50%)',
+        maxHeight: 'calc(100dvh - 32px)',
       };
     }
+
+    const minTop = SAFE_EDGE;
+    const maxTop = Math.max(minTop, viewport.h - bubbleHeight - SAFE_EDGE);
+    const clampTop = (val: number) => Math.round(Math.max(minTop, Math.min(val, maxTop)));
+
     if (!primaryRect) {
-      return { top: '88px', transform: 'translateX(-50%)' };
-    }
-    const targetCenterY = primaryRect.top + primaryRect.height / 2;
-    if (targetCenterY > viewport.h * 0.55) {
-      const bottomOffset = Math.max(120, viewport.h - primaryRect.top + 18);
       return {
-        bottom: `${Math.min(bottomOffset, viewport.h - 140)}px`,
+        ...baseHorizontal,
+        top: `${clampTop(64)}px`,
         transform: 'translateX(-50%)',
       };
     }
-    const topOffset = Math.min(
-      primaryRect.top + primaryRect.height + 22,
-      viewport.h - 170,
-    );
+
+    const targetCenterY = primaryRect.top + primaryRect.height / 2;
+    const isTargetLowerHalf = targetCenterY > viewport.h * 0.52;
+
+    if (isTargetLowerHalf) {
+      // 강조 대상이 화면 하단(하단 탭바·하단 버튼 등)이면 강조 영역 위쪽에 배치
+      const aboveTop = primaryRect.top - POINTER_GAP - bubbleHeight;
+      return {
+        ...baseHorizontal,
+        top: `${clampTop(aboveTop)}px`,
+        transform: 'translateX(-50%)',
+      };
+    }
+
+    // 강조 대상이 화면 상단·중앙이면 강조 영역 아래쪽에 배치 (공간 부족 시 위쪽 폴백)
+    const belowTop = primaryRect.top + primaryRect.height + POINTER_GAP;
+    const desiredTop =
+      belowTop + bubbleHeight + SAFE_EDGE <= viewport.h
+        ? belowTop
+        : primaryRect.top - POINTER_GAP - bubbleHeight;
+
     return {
-      top: `${Math.max(64, topOffset)}px`,
+      ...baseHorizontal,
+      top: `${clampTop(desiredTop)}px`,
       transform: 'translateX(-50%)',
     };
   };
@@ -435,12 +471,21 @@ export function TutorialOverlay() {
 
       {/* 1) 퀴즈 풀이 중 비차단 모드 */}
       {guide.nonBlocking ? (
-        <div className="pointer-events-none fixed top-[max(52px,calc(env(safe-area-inset-top)+44px))] inset-x-0 flex justify-center px-3 z-[9600]">
-          <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-2.5 text-center shadow-xl max-w-[330px] border-[3px] border-[#3D2314]">
+        <div
+          className="pointer-events-none fixed z-[9600]"
+          style={{
+            left: '50%',
+            top: 'max(52px, calc(env(safe-area-inset-top) + 44px))',
+            transform: 'translateX(-50%)',
+            width: 'min(calc(100vw - 32px), 360px)',
+            maxWidth: 'calc(100vw - 32px)',
+          }}
+        >
+          <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-2.5 text-center shadow-xl border-[3px] border-[#3D2314]">
             <div className="inline-block cartoon-badge bg-[#FFCF33] px-2.5 py-0.5 text-[10px] font-extrabold text-[#3D2314] mb-1">
               {guide.stepNumber}/6 단계
             </div>
-            <p className="font-display text-base font-extrabold text-[#3D2314] leading-snug">
+            <p className="font-display text-base font-extrabold text-[#3D2314] leading-snug break-keep">
               {guide.line1}
               <br />
               {guide.line2}
@@ -494,11 +539,16 @@ export function TutorialOverlay() {
             />
           ))}
 
+          {/* 위치 래퍼(translate)와 애니메이션 래퍼(animate-pop-in)를 분리해 transform 덮어쓰기 방지 */}
           <div
-            className="pointer-events-auto fixed left-1/2 w-[min(336px,calc(100vw-28px))] z-[9600] animate-pop-in"
+            ref={bubbleRef}
+            className="pointer-events-auto fixed z-[9600]"
             style={computeBubbleStyle()}
           >
-            <div className="cartoon-card bg-[#FFFDF5] p-4 text-center space-y-3 border-[3.5px] border-[#3D2314] shadow-[0_8px_0_#3D2314]">
+            <div
+              className="cartoon-card bg-[#FFFDF5] p-4 text-center space-y-3 border-[3.5px] border-[#3D2314] shadow-[0_8px_0_#3D2314] animate-pop-in overflow-y-auto"
+              style={{ maxHeight: 'calc(100dvh - 32px)' }}
+            >
               <div className="inline-flex items-center gap-1 cartoon-badge bg-[#FFCF33] px-3 py-0.5 text-xs font-extrabold text-[#3D2314]">
                 {guide.showUpgradeConfirmCard ? (
                   <>
@@ -524,7 +574,7 @@ export function TutorialOverlay() {
                 </div>
               )}
 
-              <p className="font-display text-lg font-extrabold text-[#3D2314] leading-snug">
+              <p className="font-display text-base sm:text-lg font-extrabold text-[#3D2314] leading-snug break-keep">
                 {guide.line1}
                 <br />
                 {guide.line2}
@@ -610,16 +660,16 @@ export function TutorialOverlay() {
                 className="fixed pointer-events-none z-[9610] text-3xl drop-shadow-[0_3px_2px_rgba(0,0,0,0.45)] animate-bounce"
                 style={{
                   left: Math.min(
-                    viewport.w - 40,
-                    Math.max(12, primaryRect.left + primaryRect.width / 2 - 14),
+                    viewport.w - 48,
+                    Math.max(16, primaryRect.left + primaryRect.width / 2 - 16),
                   ),
                   top:
-                    primaryRect.top + primaryRect.height / 2 > viewport.h * 0.6
-                      ? Math.max(8, primaryRect.top - 38)
-                      : Math.min(viewport.h - 44, primaryRect.top + primaryRect.height + 4),
+                    primaryRect.top + primaryRect.height / 2 > viewport.h * 0.52
+                      ? Math.max(16, primaryRect.top - 40)
+                      : Math.min(viewport.h - 48, primaryRect.top + primaryRect.height + 6),
                 }}
               >
-                {primaryRect.top + primaryRect.height / 2 > viewport.h * 0.6
+                {primaryRect.top + primaryRect.height / 2 > viewport.h * 0.52
                   ? '👇'
                   : '👆'}
               </div>
@@ -628,16 +678,17 @@ export function TutorialOverlay() {
             <div className="fixed inset-0 bg-[#1A1328]/60 pointer-events-none" />
           )}
 
-          {/* 큰 글씨 최대 2줄 말풍선 */}
+          {/* 큰 글씨 최대 2줄 말풍선 (항상 화면 중앙 정렬 + 좌우/상하 최소 16px 안전 여백) */}
           <div
-            className="pointer-events-auto fixed left-1/2 w-[min(330px,calc(100vw-28px))] z-[9600]"
+            ref={bubbleRef}
+            className="pointer-events-auto fixed z-[9600]"
             style={computeBubbleStyle()}
           >
             <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-3 text-center border-[3.5px] border-[#3D2314] shadow-[0_6px_0_#3D2314] space-y-1.5">
               <div className="inline-block cartoon-badge bg-[#FFCF33] px-2.5 py-0.5 text-[11px] font-extrabold text-[#3D2314]">
                 {guide.stepNumber}/6 단계
               </div>
-              <p className="font-display text-lg font-extrabold text-[#3D2314] leading-snug">
+              <p className="font-display text-base sm:text-lg font-extrabold text-[#3D2314] leading-snug break-keep">
                 {guide.line1}
                 <br />
                 {guide.line2}
