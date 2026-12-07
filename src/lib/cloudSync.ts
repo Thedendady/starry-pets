@@ -65,27 +65,48 @@ export async function flushPendingBackups(): Promise<boolean> {
   if (!isSupabaseConfigured || !isNavigatorOnline()) return false;
   if (isFlushing) return false;
 
-  const meta = loadLocalBackupMeta();
-  if (!meta.pendingBackup || meta.dirtyKeys.length === 0) {
+  const startMeta = loadLocalBackupMeta();
+  if (!startMeta.pendingBackup || startMeta.dirtyKeys.length === 0) {
     useGameStore.getState().setPendingBackup(false);
     return true;
   }
 
   isFlushing = true;
+  const uploadedAtByKey: Partial<Record<BackupRecordKey, string>> = {};
+  const failedKeys = new Set<BackupRecordKey>();
+
   try {
     const store = useGameStore.getState();
-    const remainingDirty: BackupRecordKey[] = [];
-    const updatedAtByKey = { ...meta.updatedAtByKey };
 
-    for (const key of meta.dirtyKeys) {
+    for (const key of startMeta.dirtyKeys) {
       const payload = store.getBackupRecordPayload(key);
       if (!payload) continue;
-      const updatedAt = updatedAtByKey[key] ?? new Date().toISOString();
+      const updatedAt = startMeta.updatedAtByKey[key] ?? new Date().toISOString();
       const ok = await upsertBackupRecord(key, payload, updatedAt);
       if (ok) {
-        updatedAtByKey[key] = updatedAt;
+        uploadedAtByKey[key] = updatedAt;
       } else {
+        failedKeys.add(key);
+      }
+    }
+
+    // 업로드 도중 발생한 신규 변경분이 유실되지 않도록 최신 로컬 메타를 기준으로 잔여 dirtyKeys 산출
+    const latestMeta = loadLocalBackupMeta();
+    const mergedUpdatedAt = { ...latestMeta.updatedAtByKey };
+    const remainingDirty: BackupRecordKey[] = [];
+
+    for (const key of latestMeta.dirtyKeys) {
+      if (failedKeys.has(key)) {
         remainingDirty.push(key);
+        continue;
+      }
+      const sentAt = uploadedAtByKey[key];
+      const latestAt = latestMeta.updatedAtByKey[key];
+      // 업로드 완료 후 새로 수정된 키라면 다음 턴에 다시 백업되도록 유지
+      if (!sentAt || (latestAt && latestAt !== sentAt)) {
+        remainingDirty.push(key);
+      } else {
+        mergedUpdatedAt[key] = sentAt;
       }
     }
 
@@ -93,9 +114,16 @@ export async function flushPendingBackups(): Promise<boolean> {
     saveLocalBackupMeta({
       pendingBackup: stillPending,
       dirtyKeys: remainingDirty,
-      updatedAtByKey,
+      updatedAtByKey: mergedUpdatedAt,
     });
     useGameStore.getState().setPendingBackup(stillPending);
+
+    // 업로드 도중 새 변경이 추가된 경우(실패가 아닌 신규 dirty) 즉시 1초 디바운스로 재예약
+    const hasFreshDirty = remainingDirty.some((k) => !failedKeys.has(k));
+    if (hasFreshDirty && isNavigatorOnline()) {
+      scheduleDebouncedBackup();
+    }
+
     return !stillPending;
   } finally {
     isFlushing = false;
@@ -114,7 +142,7 @@ function scheduleDebouncedBackup() {
   }, BACKUP_DEBOUNCE_MS);
 }
 
-/** 앱 최초 실행 시 온라인 & pendingBackup===false이면 updated_at 최신 항목만 자동 복원 */
+/** 앱 최초 실행 시 온라인 상태 처리: 미백업 우선 업로드 / 원격 최신 복원 / DB 미존재 키 최초 시드 백업 */
 async function restoreLatestBackupsOnStartup(): Promise<void> {
   if (!isSupabaseConfigured || !isNavigatorOnline()) return;
 
@@ -126,10 +154,12 @@ async function restoreLatestBackupsOnStartup(): Promise<void> {
   }
 
   const rows = await fetchBackupRecords(ALL_BACKUP_RECORD_KEYS);
-  if (!rows || rows.length === 0) return;
+  // 네트워크/권한 오류(null)인 경우 로컬 데이터를 유지하고 중단
+  if (rows === null) return;
 
   const store = useGameStore.getState();
   const nextUpdatedAt = { ...meta.updatedAtByKey };
+  const rowMap = new Map(rows.map((r) => [r.record_key, r]));
   let restoredAny = false;
 
   isApplyingRestore = true;
@@ -165,6 +195,28 @@ async function restoreLatestBackupsOnStartup(): Promise<void> {
     }
   } finally {
     isApplyingRestore = false;
+  }
+
+  // DB에 아직 행이 없는 현재 활성 키(예: 최초 Supabase 연결 시 theo, shared)는 현재 로컬 상태로 초기 백업 수행
+  const activeKeys: BackupRecordKey[] = [store.activeProfileKey, 'shared'];
+  const missingInCloud = activeKeys.filter((key) => {
+    if (rowMap.has(key)) return false;
+    return store.getBackupRecordPayload(key) !== null;
+  });
+
+  if (missingInCloud.length > 0) {
+    const nowIso = new Date().toISOString();
+    const seedUpdatedAt = { ...nextUpdatedAt };
+    for (const key of missingInCloud) {
+      seedUpdatedAt[key] = nowIso;
+    }
+    saveLocalBackupMeta({
+      pendingBackup: true,
+      dirtyKeys: missingInCloud,
+      updatedAtByKey: seedUpdatedAt,
+    });
+    useGameStore.getState().setPendingBackup(true);
+    await flushPendingBackups();
   }
 }
 
