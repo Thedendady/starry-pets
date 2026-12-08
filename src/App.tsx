@@ -34,7 +34,7 @@ const TutorialOverlay = lazy(() =>
 function TabLoadingFallback() {
   return (
     <div className="h-full w-full flex items-center justify-center p-6">
-      <div className="cartoon-card-sm bg-[#FFFDF5] px-4 py-2.5 text-xs font-extrabold text-[#4A3F5C]">
+      <div className="cartoon-card-sm bg-[#FFFDF7] px-4 py-2.5 text-xs font-extrabold text-[#6B4630]">
         화면을 불러오고 있어요...
       </div>
     </div>
@@ -126,9 +126,43 @@ export function App() {
   };
 
   return (
-    <div inert={isParentModalOpen || showStarterPicker} className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#CBEBFF] via-[#E5F6FF] to-[#FFF3D1] sm:py-4 sm:px-4">
+    <div
+      inert={isParentModalOpen || showStarterPicker}
+      className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#C7EBFF] via-[#E8F6FF] to-[#FFF2D2] sm:py-4 sm:px-4 relative overflow-hidden"
+    >
+      {/* 태블릿/PC 바깥 배경의 은은한 동화 구름·별빛 장식 (모바일 미노출, 클릭 방해 없음) */}
+      <div
+        aria-hidden="true"
+        className="hidden sm:block pointer-events-none fixed inset-0 overflow-hidden z-0"
+      >
+        <div className="absolute top-[9%] left-[7%] w-36 h-12 rounded-full bg-white/55 blur-[1px] animate-cloud-drift" />
+        <div
+          className="absolute top-[18%] right-[8%] w-44 h-14 rounded-full bg-white/50 blur-[1px] animate-cloud-drift"
+          style={{ animationDelay: '-4s' }}
+        />
+        <div
+          className="absolute bottom-[16%] left-[10%] w-28 h-10 rounded-full bg-[#FFFDF7]/50 blur-[1px] animate-cloud-drift"
+          style={{ animationDelay: '-7s' }}
+        />
+        <span className="absolute top-[13%] left-[22%] text-[#FFCF33]/80 text-xl animate-star-twinkle">
+          ✦
+        </span>
+        <span
+          className="absolute top-[28%] right-[19%] text-[#FF87B2]/70 text-lg animate-star-twinkle"
+          style={{ animationDelay: '-1.1s' }}
+        >
+          ✦
+        </span>
+        <span
+          className="absolute bottom-[24%] right-[14%] text-[#FFCF33]/75 text-2xl animate-star-twinkle"
+          style={{ animationDelay: '-0.6s' }}
+        >
+          ✦
+        </span>
+      </div>
+
       {/* 모바일 전체 화면 / 태블릿·PC 중앙 정렬 상용 2D 카툰 앱 프레임 */}
-      <div className="w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col bg-[#FFF9EC] sm:border-[4px] sm:border-[#3D2314] sm:rounded-[2.2rem] sm:shadow-[0_10px_0_#3D2314,0_20px_32px_rgba(61,35,20,0.22)] overflow-hidden relative">
+      <div className="relative z-10 w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col bg-gradient-to-b from-[#FFFBF2] to-[#FFF5E1] sm:border-[3.5px] sm:border-[#3D2314] sm:rounded-[2.3rem] sm:shadow-[0_10px_0_#3D2314,0_22px_38px_rgba(61,35,20,0.20)] overflow-hidden">
         <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />
 
         {tutorialToast ? (

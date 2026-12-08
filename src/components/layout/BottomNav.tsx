@@ -51,7 +51,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="메인 메뉴"
-      className="shrink-0 bg-gradient-to-b from-[#FFF6DF] to-[#FBE5B5] border-t-[3px] border-[#3D2314] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] z-20"
+      className="shrink-0 bg-gradient-to-b from-[#FFF7E2] to-[#FCE4B3] border-t-[2.5px] border-[#3D2314] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(61,35,20,0.08)] z-20"
     >
       <div className="grid grid-cols-4 gap-1.5">
         {NAV_ITEMS.map((item) => {
@@ -67,18 +67,22 @@ export function BottomNav() {
                 setActiveTab(item.id);
               }}
               aria-current={isActive ? 'page' : undefined}
-              className={`cartoon-btn flex flex-col items-center justify-center py-1.5 px-1 gap-0.5 transition-all ${
+              className={`cartoon-btn flex flex-col items-center justify-center py-1.5 px-1 gap-0.5 rounded-2xl transition-all ${
                 isActive
-                  ? `${item.activeBg} ${item.activeText} -translate-y-1 scale-[1.02]`
+                  ? `${item.activeBg} ${item.activeText} -translate-y-1 scale-[1.03]`
                   : 'bg-[#FFFDF7] text-[#7D5A44]'
               }`}
             >
-              <Icon
-                className={`w-5 h-5 stroke-[2.6] ${
-                  isActive ? 'scale-110 transition-transform' : ''
+              <span
+                className={`w-7 h-7 rounded-xl flex items-center justify-center transition-transform ${
+                  isActive
+                    ? 'bg-white/45 scale-105'
+                    : 'bg-[#FFF6E3]'
                 }`}
-              />
-              <span className="font-display text-xs leading-none">
+              >
+                <Icon className="w-4 h-4 stroke-[2.7]" />
+              </span>
+              <span className="font-display text-[11px] leading-none">
                 {item.label}
               </span>
             </button>

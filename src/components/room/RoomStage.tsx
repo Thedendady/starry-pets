@@ -1,20 +1,59 @@
 import { useEffect, useRef, useState } from 'react';
-import { Heart, Medal, Move, RotateCcw, X } from 'lucide-react';
+import { EyeOff, Heart, Medal, Move, RotateCcw, Sparkles, X } from 'lucide-react';
 import { ALL_BADGES } from '../../data/badges';
-import { getDecorItemById } from '../../data/decorations';
+import {
+  DECOR_THEME_SETS,
+  getDecorItemById,
+  type DecorThemeSetMeta,
+} from '../../data/decorations';
 import { getPetSpeciesById } from '../../data/pets';
 import { useGameStore } from '../../store/useGameStore';
-import type { DecorItem, OwnedPet, PlacedDecor } from '../../types/game';
+import type { DecorItem, FoodType, OwnedPet, PlacedDecor } from '../../types/game';
 import { playClickSound, playPetBounceSound } from '../../utils/sound';
 import { DecorIllustration } from './DecorIllustration';
 import { PetIllustration } from './PetIllustration';
 
 interface RoomStageProps {
   isEditMode: boolean;
+  isViewMode?: boolean;
   onToggleEditMode: () => void;
+  onExitViewMode?: () => void;
   onOpenShowcase: () => void;
   onOpenBadges: () => void;
+  previewItem?: DecorItem | null;
+  lastFedEvent?: { id: number; foodType: FoodType } | null;
 }
+
+/** 가구 ID별 펫 맞춤 상호작용 대사 (신규 5세트 포함) */
+const FURNITURE_SPEECH_MAP: Record<string, string[]> = {
+  'toy-wooden-telescope': ['저기 반짝이는 별이 보여! 🔭', '달님이 인사하는 것 같아! 🌙'],
+  'toy-acorn-mailbox': ['오늘 반가운 편지가 왔을까? 💌', '도토리 우체통이 너무 귀여워!'],
+  'toy-seahorse-rocker': ['이랴이랴! 흔들목마 신난다! 🐴', '바다 친구랑 같이 노는 기분이야!'],
+  'toy-strawberry-pastry-case': ['딸기 케이크 냄새가 달콤해~ 🍓', '맛있는 빵이 가득해 보여!'],
+  'toy-firefly-lamp': ['반딧불이 반짝반짝 예뻐! ✨', '따뜻한 불빛 아래서 책 읽자! 📖'],
+  'bed-observatory-dome': ['별빛 돔 아래서 자면 꿀잠이야! 🌙'],
+  'bed-acorn-house': ['도토리 집이 아늑하고 폭신해~ 🌰'],
+  'bed-pearl-shell': ['진주조개 쿠션이 정말 부드러워! 🐚'],
+  'bed-strawberry-brioche': ['빵 냄새 나는 폭신한 침대야~ 🍓'],
+  'bed-open-storybook': ['동화책 침대에서 꿈나라 여행! 📖'],
+};
+
+/** 조명 발광 효과가 적용되는 가구별 빛 스타일 */
+const GLOWING_LAMPS: Record<string, string> = {
+  'toy-firefly-lamp':
+    'radial-gradient(circle, rgba(254,240,138,0.62) 0%, rgba(134,239,172,0.28) 48%, rgba(254,240,138,0) 74%)',
+  'toy-star-lamp':
+    'radial-gradient(circle, rgba(255,224,102,0.58) 0%, rgba(253,230,138,0.22) 50%, rgba(255,224,102,0) 74%)',
+};
+
+const AMBIENT_PARTICLE_SLOTS = [
+  { left: '16%', top: '34%', dx: '10px', dy: '-24px', dur: '4.4s', delay: '0s', size: 7 },
+  { left: '34%', top: '52%', dx: '-8px', dy: '-28px', dur: '5.1s', delay: '1.1s', size: 6 },
+  { left: '53%', top: '40%', dx: '9px', dy: '-22px', dur: '4.8s', delay: '0.5s', size: 8 },
+  { left: '70%', top: '48%', dx: '-10px', dy: '-26px', dur: '5.4s', delay: '1.8s', size: 6 },
+  { left: '84%', top: '38%', dx: '7px', dy: '-20px', dur: '4.6s', delay: '2.4s', size: 7 },
+  { left: '44%', top: '66%', dx: '-6px', dy: '-22px', dur: '5.0s', delay: '2.9s', size: 5 },
+];
 
 type PetAiBehavior = 'walk' | 'idle' | 'lie' | 'sleep' | 'play';
 
@@ -155,9 +194,13 @@ function computeEggPositions(
  */
 export function RoomStage({
   isEditMode,
+  isViewMode = false,
   onToggleEditMode,
+  onExitViewMode,
   onOpenShowcase,
   onOpenBadges,
+  previewItem = null,
+  lastFedEvent = null,
 }: RoomStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -177,14 +220,47 @@ export function RoomStage({
   const tutorialStep1HoldRef = useRef(false);
   tutorialStep1HoldRef.current = tutorialActive && tutorialStep === 1;
 
+  const [feedingAnim, setFeedingAnim] = useState<{
+    id: number;
+    foodType: FoodType;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+
   useEffect(() => {
     if (!tutorialActive || tutorialStep !== 1) {
       tutorialTouchTriggeredRef.current = false;
     }
   }, [tutorialActive, tutorialStep]);
 
+  const effectiveThemeId =
+    previewItem?.category === 'theme' ? previewItem.id : roomPlacement.theme;
   const themeItem =
-    getDecorItemById(roomPlacement.theme) ?? getDecorItemById('theme-sunny-room')!;
+    getDecorItemById(effectiveThemeId) ?? getDecorItemById('theme-sunny-room')!;
+  const isNightTheme =
+    effectiveThemeId === 'theme-starry-night' ||
+    effectiveThemeId === 'theme-forest-night';
+
+  // 현재 방에 배치된 가구 기준으로 활성 테마 세트 분위기 감지 (순수 시각 연출 전용)
+  const placedItemsForSetCheck: DecorItem[] = [
+    roomPlacement.bed ? getDecorItemById(roomPlacement.bed.id) : undefined,
+    roomPlacement.rug ? getDecorItemById(roomPlacement.rug.id) : undefined,
+    ...roomPlacement.toys.map((t) => getDecorItemById(t.id)),
+  ].filter((x): x is DecorItem => Boolean(x));
+
+  const setCountMap: Record<string, number> = {};
+  for (const it of placedItemsForSetCheck) {
+    if (it.setName) {
+      setCountMap[it.setName] = (setCountMap[it.setName] ?? 0) + 1;
+    }
+  }
+  const completedSetMeta: DecorThemeSetMeta | null =
+    DECOR_THEME_SETS.find((s) => (setCountMap[s.name] ?? 0) >= 3) ?? null;
+  const dominantSetMeta: DecorThemeSetMeta | null =
+    completedSetMeta ??
+    DECOR_THEME_SETS.find((s) => (setCountMap[s.name] ?? 0) >= 1) ??
+    null;
 
   const [selectedDecor, setSelectedDecor] = useState<SelectedDecor | null>(null);
   const [hearts, setHearts] = useState<FloatingHeart[]>([]);
@@ -236,8 +312,52 @@ export function RoomStage({
   placementRef.current = roomPlacement;
 
   useEffect(() => {
-    if (!isEditMode) setSelectedDecor(null);
+    if (!isEditMode) {
+      setSelectedDecor(null);
+      setDraggingKey(null);
+    }
   }, [isEditMode]);
+
+  // 먹이 주기 시 방 안 대표 펫에게 날아가는 먹이 + 기쁨 점프 + 하트 연출
+  useEffect(() => {
+    if (!lastFedEvent) return;
+    const now = performance.now();
+    const curSt = aiStates[currentPet.id];
+    const eggPos = currentPet.stage === 'egg' ? eggPositions[currentPet.id] : undefined;
+    const fx = eggPos?.x ?? curSt?.x ?? 50;
+    const fy = eggPos?.y ?? curSt?.y ?? 72;
+
+    setFeedingAnim({ id: lastFedEvent.id, foodType: lastFedEvent.foodType, x: fx, y: fy - 14 });
+    const hid = ++heartIdRef.current;
+    setHearts((prev) => [...prev.slice(-4), { id: hid, x: fx + 4, y: fy - 16 }]);
+    setAiStates((prev) => {
+      const target = prev[currentPet.id];
+      if (!target) return prev;
+      return {
+        ...prev,
+        [currentPet.id]: {
+          ...target,
+          speech:
+            lastFedEvent.foodType === 'specialMeal'
+              ? '우와! 특제 영양식 최고야! 😋✨'
+              : '냠냠! 너무 맛있어! 🍪',
+          speechUntil: now + 2400,
+          bounceUntil: now + 650,
+        },
+      };
+    });
+    const t1 = window.setTimeout(() => {
+      setFeedingAnim((cur) => (cur?.id === lastFedEvent.id ? null : cur));
+    }, 1050);
+    const t2 = window.setTimeout(() => {
+      setHearts((prev) => prev.filter((h) => h.id !== hid));
+    }, 950);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastFedEvent?.id]);
 
   // displayPets 또는 러그 위치/교체 변경 시 초기 위치 및 알 좌표 동기화
   useEffect(() => {
@@ -348,8 +468,14 @@ export function RoomStage({
               ty = y;
             } else if (roll < 0.7) {
               behavior = 'lie';
-              tx = x;
-              ty = y;
+              // 러그가 있으면 러그 위에서 포근히 쉬기
+              if (rp.rug) {
+                tx = Math.max(16, Math.min(84, rp.rug.x + (Math.random() - 0.5) * 10));
+                ty = Math.max(60, Math.min(84, rp.rug.y + (Math.random() - 0.5) * 4));
+              } else {
+                tx = x;
+                ty = y;
+              }
             } else if (roll < 0.85) {
               behavior = 'sleep';
               const sleepTarget = rp.bed ?? rp.rug;
@@ -366,16 +492,23 @@ export function RoomStage({
               }
             }
 
-            // 가끔 귀여운 말풍선 (22% 확률)
-            if (!speech && Math.random() < 0.22) {
+            // 가끔 귀여운 말풍선 (28% 확률 — 배치된 가구 ID 맞춤 대사 우선)
+            if (!speech && Math.random() < 0.28) {
               const meta = getPetSpeciesById(pet.speciesId);
               const nearOther = entries.some(
                 (other) => other.petId !== st.petId && Math.hypot(other.x - x, other.y - y) < 18,
               );
+              const nearToy = rp.toys.find((t) => Math.hypot(t.x - x, t.y - y) < 18);
+              const toyLines = nearToy ? FURNITURE_SPEECH_MAP[nearToy.id] : undefined;
+              const bedLines = rp.bed ? FURNITURE_SPEECH_MAP[rp.bed.id] : undefined;
               if (nearOther) {
-                speech = '안녕! 같이 놀자~!';
+                speech = '안녕! 같이 놀자~! 💕';
               } else if (behavior === 'sleep' && rp.bed) {
-                speech = '침대가 너무 폭신해~';
+                speech = bedLines
+                  ? bedLines[Math.floor(Math.random() * bedLines.length)]
+                  : '침대가 너무 폭신해~';
+              } else if (behavior === 'play' && toyLines) {
+                speech = toyLines[Math.floor(Math.random() * toyLines.length)];
               } else if (behavior === 'play' && rp.toys.length > 0) {
                 speech = '장난감 최고야! 🎵';
               } else {
@@ -474,10 +607,11 @@ export function RoomStage({
     category: DraggableCategory,
     id: string,
   ) => {
-    if (!isEditMode) return;
+    if (!isEditMode || isViewMode) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setSelectedDecor({ category, id });
+    setDraggingKey(`${category}-${id}`);
     dragRef.current = { category, id, pointerId: e.pointerId };
   };
 
@@ -493,10 +627,11 @@ export function RoomStage({
   const endDecorDrag = (e: React.PointerEvent) => {
     if (dragRef.current?.pointerId === e.pointerId) {
       dragRef.current = null;
+      setDraggingKey(null);
     }
   };
 
-  /** 드래그 가능한 가구 아이템 공통 렌더러 */
+  /** 드래그 가능한 가구 아이템 공통 렌더러 (자연스러운 바닥 접지 그림자 + 조명 발광 포함) */
   const renderPlacedItem = (
     placed: PlacedDecor,
     category: DraggableCategory,
@@ -504,22 +639,29 @@ export function RoomStage({
   ) => {
     const item = getDecorItemById(placed.id);
     if (!item) return null;
+    const itemKey = `${category}-${placed.id}`;
     const isSelected =
       isEditMode &&
+      !isViewMode &&
       selectedDecor?.category === category &&
       selectedDecor?.id === placed.id;
+    const isDragging = draggingKey === itemKey;
+    const lampGlow = GLOWING_LAMPS[item.id];
+    const needsFloorShadow = category === 'bed' || category === 'toy';
 
     return (
       <div
-        key={`${category}-${placed.id}`}
+        key={itemKey}
         onPointerDown={(e) => startDecorDrag(e, category, placed.id)}
-        className={`absolute -translate-x-1/2 -translate-y-1/2 ${
-          isEditMode ? 'cursor-grab active:cursor-grabbing touch-none' : 'pointer-events-none'
+        className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
+          isEditMode && !isViewMode
+            ? 'cursor-grab active:cursor-grabbing touch-none'
+            : 'pointer-events-none'
         } ${
           isSelected
-            ? 'ring-2 ring-dashed ring-[#3D2314] bg-[#FFCF33]/20 rounded-xl'
+            ? 'ring-2 ring-dashed ring-[#3D2314] bg-[#FFCF33]/20 rounded-2xl'
             : ''
-        }`}
+        } ${isDragging ? 'scale-105' : ''}`}
         style={{
           left: `${placed.x}%`,
           top: `${placed.y}%`,
@@ -528,7 +670,44 @@ export function RoomStage({
           zIndex: isSelected ? 140 : zIndex,
         }}
       >
-        <DecorIllustration item={item} className="w-full h-full" />
+        {/* 바닥 접지 그림자 (침대·바닥 소품이 방 바닥에 자연스럽게 안착) */}
+        {needsFloorShadow && (
+          <div
+            aria-hidden="true"
+            className="absolute bottom-[-3%] left-1/2 -translate-x-1/2 pointer-events-none rounded-full"
+            style={{
+              width: '84%',
+              height: '20%',
+              background:
+                'radial-gradient(ellipse, rgba(61,35,20,0.26) 0%, rgba(61,35,20,0.08) 55%, rgba(61,35,20,0) 78%)',
+            }}
+          />
+        )}
+
+        {/* 조명 가구(반딧불 독서등 / 별빛 무드등) 은은한 따뜻한 빛 번짐 */}
+        {lampGlow && (
+          <div
+            aria-hidden="true"
+            className="absolute left-1/2 top-[42%] pointer-events-none rounded-full animate-lamp-glow"
+            style={{
+              width: '195%',
+              height: '155%',
+              background: lampGlow,
+            }}
+          />
+        )}
+
+        <DecorIllustration item={item} className="w-full h-full relative z-10" />
+
+        {/* 희귀 가구 배치 시 은은한 작은 별 반짝임 */}
+        {item.giftBoxExclusive && !isSelected && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-0.5 text-[11px] text-[#FFE066] drop-shadow-[0_1px_1px_rgba(61,35,20,0.5)] animate-star-twinkle pointer-events-none z-20"
+          >
+            ✦
+          </span>
+        )}
 
         {isSelected && (
           <>
@@ -584,71 +763,212 @@ export function RoomStage({
           <DecorIllustration item={themeItem} className="w-full h-full" />
         </div>
 
-        {/* 편집 모드 안내 띠 */}
-        {isEditMode && (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[150] pointer-events-none">
-            <span className="cartoon-badge bg-[#FFCF33] px-3 py-0.5 text-[10px] font-extrabold text-[#3D2314] whitespace-nowrap">
-              가구를 드래그해서 자유롭게 옮겨보세요!
-            </span>
+        {/* Layer 1.5: 은은한 창문 햇살 빔(낮 테마) 또는 밤빛 별 반짝임(밤 테마) + 테마 세트 환경 파티클 */}
+        {!isNightTheme ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[5] pointer-events-none overflow-hidden"
+          >
+            <div
+              className="absolute -top-6 left-[12%] w-[40%] h-[82%] animate-sunbeam"
+              style={{
+                background:
+                  'linear-gradient(155deg, rgba(255,250,224,0.44) 0%, rgba(255,244,200,0.16) 52%, rgba(255,244,200,0) 85%)',
+              }}
+            />
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[5] pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 28%, rgba(255,234,150,0.12) 0%, rgba(30,27,75,0.18) 100%)',
+            }}
+          />
+        )}
+
+        {dominantSetMeta && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[135] pointer-events-none overflow-hidden"
+          >
+            {(completedSetMeta
+              ? AMBIENT_PARTICLE_SLOTS
+              : AMBIENT_PARTICLE_SLOTS.slice(0, 3)
+            ).map((pt, idx) => {
+              const color =
+                idx % 2 === 0
+                  ? dominantSetMeta.particleColor
+                  : dominantSetMeta.particleSecondary;
+              const isBubble = dominantSetMeta.particleSymbol === 'bubble';
+              const isStar = dominantSetMeta.particleSymbol === 'star';
+              return (
+                <span
+                  key={idx}
+                  className="absolute animate-ambient-float"
+                  style={
+                    {
+                      left: pt.left,
+                      top: pt.top,
+                      '--dx': pt.dx,
+                      '--dy': pt.dy,
+                      '--dur': pt.dur,
+                      '--delay': pt.delay,
+                    } as React.CSSProperties
+                  }
+                >
+                  {isStar ? (
+                    <span
+                      style={{
+                        color,
+                        fontSize: `${pt.size + 4}px`,
+                        textShadow: '0 0 6px rgba(255,224,102,0.75)',
+                      }}
+                    >
+                      ✦
+                    </span>
+                  ) : isBubble ? (
+                    <span
+                      className="block rounded-full border border-white/80"
+                      style={{
+                        width: `${pt.size + 2}px`,
+                        height: `${pt.size + 2}px`,
+                        backgroundColor: `${color}55`,
+                      }}
+                    />
+                  ) : (
+                    <span
+                      className="block rounded-full"
+                      style={{
+                        width: `${pt.size}px`,
+                        height: `${pt.size}px`,
+                        backgroundColor: color,
+                        boxShadow: `0 0 8px ${color}`,
+                      }}
+                    />
+                  )}
+                </span>
+              );
+            })}
           </div>
         )}
 
-        {/* 상단 좌측: 배치 편집 토글 버튼 */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            playClickSound();
-            onToggleEditMode();
-          }}
-          className={`absolute top-[4.5%] left-[3%] z-[150] cartoon-btn px-2.5 py-1 flex items-center gap-1 text-[11px] font-extrabold ${
-            isEditMode
-              ? 'bg-[#FFCF33] text-[#3D2314]'
-              : 'bg-[#FFFDF7]/95 text-[#3D2314]'
-          }`}
-        >
-          <Move className="w-3.5 h-3.5 stroke-[2.6]" />
-          <span>{isEditMode ? '배치 완료' : '배치 편집'}</span>
-        </button>
+        {/* 방 구경 모드 전용: 방 HUD를 모두 숨기고 우상단 돌아가기 칩만 표시 */}
+        {isViewMode ? (
+          <>
+            {completedSetMeta && (
+              <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[150] pointer-events-none">
+                <span
+                  className="cartoon-badge px-3 py-0.5 text-[10px] font-extrabold flex items-center gap-1 whitespace-nowrap"
+                  style={{
+                    backgroundColor: completedSetMeta.accentBg,
+                    color: completedSetMeta.accentText,
+                  }}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  {completedSetMeta.name} 테마 완성
+                </span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                playClickSound();
+                onExitViewMode?.();
+              }}
+              className="absolute top-[4.5%] right-[3%] z-[150] cartoon-btn bg-[#FFFDF7]/92 px-2.5 py-1 flex items-center gap-1 text-[11px] font-extrabold text-[#3D2314]"
+            >
+              <EyeOff className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>구경 끝</span>
+            </button>
+          </>
+        ) : (
+          <>
+            {/* 편집 모드 안내 띠 */}
+            {isEditMode && (
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[150] pointer-events-none">
+                <span className="cartoon-badge bg-[#FFE066] px-3 py-0.5 text-[10px] font-extrabold text-[#3D2314] whitespace-nowrap">
+                  가구를 드래그해서 자유롭게 옮겨보세요!
+                </span>
+              </div>
+            )}
 
-        {/* 상단 우측: 뱃지 도감 + 명예 진열장 버튼 */}
-        <div className="absolute top-[4.5%] right-[3%] z-[150] flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              playClickSound();
-              onOpenBadges();
-            }}
-            aria-label="뱃지 도감 열기"
-            className="cartoon-btn bg-[#FF6B9D] px-2 py-1 flex items-center gap-1 text-[#FFFDF7]"
-          >
-            <Medal className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span className="font-num text-[10px] font-extrabold leading-none">
-              {unlockedBadgeIds.length}/{ALL_BADGES.length}
-            </span>
-          </button>
+            {/* 테마 3종 완성 시 하단 좌측 은은한 테마 이름표 (편집 모드 제외) */}
+            {!isEditMode && completedSetMeta && (
+              <div className="absolute bottom-2 left-2.5 z-[145] pointer-events-none">
+                <span
+                  className="cartoon-badge px-2.5 py-0.5 text-[10px] font-extrabold flex items-center gap-1 whitespace-nowrap opacity-95"
+                  style={{
+                    backgroundColor: completedSetMeta.accentBg,
+                    color: completedSetMeta.accentText,
+                  }}
+                >
+                  <Sparkles className="w-2.5 h-2.5" />
+                  {completedSetMeta.name}
+                </span>
+              </div>
+            )}
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              playClickSound();
-              onOpenShowcase();
-            }}
-            aria-label="명예 진열장 열기"
-            className="cartoon-btn bg-[#FFCF33] px-2 py-1 flex items-center gap-1 text-[#3D2314]"
-          >
-            <img
-              src="/assets/furniture/shelf_trophy.png"
-              alt="진열장"
-              className="w-4 h-4 object-contain"
-            />
-            <span className="text-[10px] font-extrabold leading-none">
-              진열장 {adultPetFigures.length}
-            </span>
-          </button>
-        </div>
+            {/* 상단 좌측: 배치 편집 토글 버튼 */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                playClickSound();
+                onToggleEditMode();
+              }}
+              className={`absolute top-[4.5%] left-[3%] z-[150] cartoon-btn px-2.5 py-1 flex items-center gap-1 text-[11px] font-extrabold ${
+                isEditMode
+                  ? 'bg-[#FFCF33] text-[#3D2314]'
+                  : 'bg-[#FFFDF7]/95 text-[#3D2314]'
+              }`}
+            >
+              <Move className="w-3.5 h-3.5 stroke-[2.6]" />
+              <span>{isEditMode ? '배치 완료' : '배치 편집'}</span>
+            </button>
+
+            {/* 상단 우측: 뱃지 도감 + 명예 진열장 버튼 */}
+            <div className="absolute top-[4.5%] right-[3%] z-[150] flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playClickSound();
+                  onOpenBadges();
+                }}
+                aria-label="뱃지 도감 열기"
+                className="cartoon-btn bg-[#FF78A9] px-2 py-1 flex items-center gap-1 text-[#FFFDF7]"
+              >
+                <Medal className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span className="font-num text-[10px] font-extrabold leading-none">
+                  {unlockedBadgeIds.length}/{ALL_BADGES.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playClickSound();
+                  onOpenShowcase();
+                }}
+                aria-label="명예 진열장 열기"
+                className="cartoon-btn bg-[#FFE066] px-2 py-1 flex items-center gap-1 text-[#3D2314]"
+              >
+                <img
+                  src="/assets/furniture/shelf_trophy.png"
+                  alt="진열장"
+                  className="w-4 h-4 object-contain"
+                />
+                <span className="text-[10px] font-extrabold leading-none">
+                  진열장 {adultPetFigures.length}
+                </span>
+              </button>
+            </div>
+          </>
+        )}
 
         {/* Layer 2: 러그 (항상 바닥 가장 아래 고정 z=8) */}
         {roomPlacement.rug && renderPlacedItem(roomPlacement.rug, 'rug', 8)}
@@ -668,7 +988,28 @@ export function RoomStage({
           renderPlacedItem(t, 'toy', Math.round(20 + t.y)),
         )}
 
-        {/* Layer 5: 다중 펫 자율 AI 배회 (기존 대비 55~60% 컴팩트 크기 + Y축 동적 z-index) */}
+        {/* 구매 전 임시 미리보기 오버레이 (저장 데이터 미변경) */}
+        {previewItem && previewItem.category !== 'theme' && previewItem.category !== 'accessory' && (
+          <div
+            aria-label={`${previewItem.name} 미리보기`}
+            className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-[138]"
+            style={{
+              left: `${previewItem.x}%`,
+              top: `${previewItem.y}%`,
+              width: `${previewItem.width}%`,
+              height: `${previewItem.height}%`,
+            }}
+          >
+            <div className="w-full h-full rounded-2xl ring-2 ring-dashed ring-[#F59E0B] bg-[#FFE066]/20 p-0.5 animate-pop-in">
+              <DecorIllustration item={previewItem} className="w-full h-full opacity-95" />
+            </div>
+            <span className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#FFE066] text-[#3D2314] border-[1.5px] border-[#3D2314] rounded-full px-2 py-0.2 text-[9px] font-extrabold shadow-sm">
+              미리보기
+            </span>
+          </div>
+        )}
+
+        {/* Layer 5: 다중 펫 자율 AI 배회 (기존 대비 55~60% 컴팩트 크기 + Y축 동적 z-index + 호흡 모션) */}
         {displayPets.map((pet) => {
           const st = aiStates[pet.id];
           const eggPos = pet.stage === 'egg' ? eggPositions[pet.id] : undefined;
@@ -737,7 +1078,7 @@ export function RoomStage({
                       ? 'animate-bounce'
                       : isMoving
                         ? 'animate-bounce'
-                        : ''
+                        : 'animate-pet-breath'
                 }`}
               >
                 {/* 펫 이미지와 착용 액세서리만 좌우 반전 (말풍선·Zzz는 상위 래퍼에 있어 반전되지 않음) */}
@@ -756,6 +1097,25 @@ export function RoomStage({
             </div>
           );
         })}
+
+        {/* 먹이 주기 포물선 간식 연출 */}
+        {feedingAnim && (
+          <div
+            key={feedingAnim.id}
+            className="absolute pointer-events-none z-[165] animate-feed-arc"
+            style={{ left: `${feedingAnim.x}%`, top: `${feedingAnim.y}%` }}
+          >
+            <img
+              src={
+                feedingAnim.foodType === 'specialMeal'
+                  ? '/assets/items/food_feast.png'
+                  : '/assets/items/food_snack.png'
+              }
+              alt="먹이"
+              className="w-10 h-10 object-contain drop-shadow-[0_3px_4px_rgba(61,35,20,0.3)]"
+            />
+          </div>
+        )}
 
         {/* 터치 하트 파티클 */}
         {hearts.map((h) => (

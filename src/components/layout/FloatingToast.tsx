@@ -6,7 +6,7 @@ export function FloatingToast({ children, secondary = false, color = 'bg-[#FFF3B
 }) {
   return createPortal(
     <div role="status" className={`pointer-events-none fixed inset-x-0 z-[10000] flex justify-center px-3 ${secondary ? 'bottom-20' : 'top-[max(12px,env(safe-area-inset-top))]'}`}>
-      <div className={`floating-notice cartoon-card-sm max-w-sm px-3.5 py-2 text-center text-xs font-extrabold text-[#2B2338] shadow-lg ${color}`}>{children}</div>
+      <div className={`floating-notice cartoon-badge max-w-sm px-4 py-2 text-center text-xs font-extrabold text-[#3D2314] shadow-[0_6px_16px_rgba(61,35,20,0.18)] ${color}`}>{children}</div>
     </div>, document.body,
   );
 }

@@ -13,6 +13,7 @@ import {
 import {
   DECOR_CATEGORY_META,
   DECOR_ITEMS,
+  DECOR_THEME_SETS,
   GIFT_BOX_POOL,
 } from '../../data/decorations';
 import { PET_SPECIES_LIST } from '../../data/pets';
@@ -59,6 +60,7 @@ const ROOM_FILTER_CATS = DECOR_CATEGORY_META.filter((c) => c.group === 'room');
 export function ShopTab() {
   const [subTab, setSubTab] = useState<ShopSubTab>('giftbox');
   const [roomFilter, setRoomFilter] = useState<DecorCategory>('theme');
+  const [setFilter, setSetFilter] = useState<string | null>(null);
   const { toast: toast, show: showToast } = useFloatingToast();
   const [giftResult, setGiftResult] = useState<GiftBoxResult | null>(null);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
@@ -142,27 +144,27 @@ export function ShopTab() {
         }`}
       >
         <div>
-          <div className="relative h-20 rounded-xl bg-[#FFF8E7] border-2 border-[#2B2338] p-2 flex items-center justify-center overflow-hidden">
+          <div className="relative h-20 rounded-xl bg-[#FFF8E7] border-2 border-[#3D2314] p-2 flex items-center justify-center overflow-hidden">
             <DecorIllustration item={item} className="w-full h-full" />
             {item.giftBoxExclusive ? (
-              <span className="absolute top-1 left-1 bg-[#A78BFA] text-[#FFFDF5] border border-[#2B2338] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
+              <span className="absolute top-1 left-1 bg-[#A78BFA] text-[#FFFDF7] border border-[#3D2314] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
                 희귀
               </span>
             ) : item.setName ? (
-              <span className="absolute top-1 left-1 bg-[#FFFDF5]/95 text-[#3D2314] border border-[#2B2338] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none max-w-[78%] truncate">
+              <span className="absolute top-1 left-1 bg-[#FFFDF7]/95 text-[#3D2314] border border-[#3D2314] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none max-w-[78%] truncate">
                 {item.setName}
               </span>
             ) : null}
             {owned && (
-              <span className="absolute top-1 right-1 bg-[#4ADE80] text-[#2B2338] border border-[#2B2338] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
+              <span className="absolute top-1 right-1 bg-[#52E082] text-[#3D2314] border border-[#3D2314] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
                 보유
               </span>
             )}
           </div>
-          <div className="mt-2 text-xs font-extrabold text-[#2B2338] truncate">
+          <div className="mt-2 text-xs font-extrabold text-[#3D2314] truncate">
             {item.name}
           </div>
-          <div className="text-[10px] font-bold text-[#6B5E80] line-clamp-1">
+          <div className="text-[10px] font-bold text-[#7D5A44] line-clamp-1">
             {item.description}
           </div>
         </div>
@@ -372,19 +374,21 @@ export function ShopTab() {
       {/* 3) 방 꾸미기 탭 */}
       {subTab === 'room' && (
         <div className="space-y-2.5">
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {/* 카테고리 필터 (스크롤바 숨김) */}
+          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
             {ROOM_FILTER_CATS.map((cat) => {
-              const active = roomFilter === cat.id;
+              const active = setFilter === null && roomFilter === cat.id;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => {
                     playClickSound();
+                    setSetFilter(null);
                     setRoomFilter(cat.id);
                   }}
-                  className={`shrink-0 px-3 py-1 rounded-full border-2 border-[#2B2338] text-xs font-extrabold cursor-pointer ${
-                    active ? 'bg-[#4ADE80] text-[#2B2338]' : 'bg-[#FFFDF5] text-[#6B5E80]'
+                  className={`shrink-0 px-3 py-1 rounded-full border-2 border-[#3D2314] text-xs font-extrabold cursor-pointer ${
+                    active ? 'bg-[#52E082] text-[#3D2314]' : 'bg-[#FFFDF7] text-[#6B4630]'
                   }`}
                 >
                   {cat.label}
@@ -393,8 +397,43 @@ export function ShopTab() {
             })}
           </div>
 
+          {/* 5대 테마 세트 모아보기 칩 */}
+          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+            {DECOR_THEME_SETS.map((setMeta) => {
+              const setItems = DECOR_ITEMS.filter((i) => i.setName === setMeta.name);
+              const ownedCnt = setItems.filter((i) => ownedDecorIds.includes(i.id)).length;
+              const active = setFilter === setMeta.name;
+              return (
+                <button
+                  key={setMeta.name}
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setSetFilter(active ? null : setMeta.name);
+                  }}
+                  className={`shrink-0 px-2.5 py-1 rounded-full border-[1.5px] border-[#3D2314] text-[11px] font-extrabold cursor-pointer flex items-center gap-1 ${
+                    active ? 'ring-2 ring-[#FFE066]' : ''
+                  }`}
+                  style={{
+                    backgroundColor: active ? setMeta.accentBg : '#FFF8E7',
+                    color: active ? setMeta.accentText : '#6B4630',
+                  }}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>{setMeta.shortLabel}</span>
+                  <span className="font-num opacity-85">
+                    {ownedCnt}/{setItems.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-2 gap-2.5">
-            {DECOR_ITEMS.filter((i) => i.category === roomFilter).map(renderDecorCard)}
+            {(setFilter
+              ? DECOR_ITEMS.filter((i) => i.setName === setFilter)
+              : DECOR_ITEMS.filter((i) => i.category === roomFilter)
+            ).map(renderDecorCard)}
           </div>
         </div>
       )}

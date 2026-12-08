@@ -33,6 +33,17 @@ import {
   type SynergyCardOffer,
   type SynergyId,
 } from './types';
+import {
+  buildMeadowRoomDecor,
+  createMeadowGrassPattern,
+  drawMeadowArenaWorld,
+  drawMeadowObstacle,
+  updateAndDrawMeadowAmbience,
+  type MeadowRoomDecor,
+} from './meadowThemeRenderer';
+
+/** 전투 파티클 상한 (다수 몬스터 동시 처치 시 모바일 프레임 드랍 방지) */
+const MAX_COMBAT_PARTICLES = 140;
 
 // 뷰포트(캔버스 논리 해상도) — 모바일 세로 비율 유지
 const VIEW_W = 400;
@@ -360,6 +371,13 @@ export class AdventureEngine {
   private lightningArcs: LightningArc[] = [];
   private droppedGears: CombatEquipment[] = [];
 
+  // V6 Phase B 시범 테마(푸른 초원) 캐시 및 환경 애니메이션 상태
+  private meadowGrassPattern: CanvasPattern | null = null;
+  private meadowDecor: MeadowRoomDecor | null = null;
+  private worldTime = 0;
+  private smoothDt = 1 / 60;
+  private lastStepDt = 1 / 60;
+
   // 입력 (키보드 + 가상 조이스틱)
   private keys = new Set<string>();
   private joyX = 0;
@@ -379,6 +397,9 @@ export class AdventureEngine {
 
     this.initPlayerStats();
     this.preloadAssets();
+    if (this.theme.id === 'meadow') {
+      this.meadowGrassPattern = createMeadowGrassPattern(this.ctx);
+    }
 
     this.boundKeyDown = (e) => {
       const k = e.key.toLowerCase();
@@ -948,6 +969,18 @@ export class AdventureEngine {
     }
 
     this.generateObstacles(room === 4);
+    if (this.theme.id === 'meadow') {
+      this.meadowDecor = buildMeadowRoomDecor(
+        ARENA,
+        DOOR,
+        this.obstacles,
+        room,
+        WORLD_W,
+        WORLD_H,
+      );
+    } else {
+      this.meadowDecor = null;
+    }
 
     if (room < 4) {
       const totalForRoom = this.stageConfig.baseEnemyCount + (room - 1) * 3;
@@ -1265,6 +1298,9 @@ export class AdventureEngine {
   }
 
   private update(dt: number) {
+    this.worldTime += dt;
+    this.lastStepDt = dt;
+    this.smoothDt = this.smoothDt * 0.92 + dt * 0.08;
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) this.bannerText = null;
@@ -2307,11 +2343,11 @@ export class AdventureEngine {
     if (isCrit) {
       this.spawnFloatingText(
         e.x + (Math.random() - 0.5) * 14,
-        e.y - e.r - 6,
-        `${finalDamage}!`,
+        e.y - e.r - 8,
+        `★${finalDamage}!`,
         '#FACC15',
-        '#78350F',
-        17,
+        '#3D2314',
+        18,
       );
       this.addShake(0.08, 3);
     } else {
@@ -2597,7 +2633,9 @@ export class AdventureEngine {
     count: number,
     shape: 'circle' | 'shard' | 'star' = 'circle',
   ) {
-    for (let i = 0; i < count; i++) {
+    const remaining = Math.max(0, MAX_COMBAT_PARTICLES - this.particles.length);
+    const actualCount = Math.min(count, remaining);
+    for (let i = 0; i < actualCount; i++) {
       const a = Math.random() * Math.PI * 2;
       const spd = 45 + Math.random() * 165;
       const maxLife = 0.26 + Math.random() * 0.28;
@@ -2753,6 +2791,17 @@ export class AdventureEngine {
     this.drawProjectiles(ctx);
     this.drawLightningArcs(ctx);
     this.drawParticles(ctx);
+    // 푸른 초원 시범 맵 부유 햇살 꽃가루·민들레 홀씨 (상한 24개, 저성능 시 자동 축소)
+    if (this.theme.id === 'meadow' && this.meadowDecor) {
+      const perfScale = this.smoothDt > 0.036 ? 0.5 : 1.0;
+      updateAndDrawMeadowAmbience(ctx, this.meadowDecor.motes, {
+        arena: ARENA,
+        dt: this.paused || this.ended ? 0 : this.lastStepDt,
+        time: this.worldTime,
+        perfScale,
+        isVisible: (x, y, m) => this.isVisible(x, y, m),
+      });
+    }
     this.drawFloatingTexts(ctx);
 
     ctx.restore();
@@ -2769,6 +2818,24 @@ export class AdventureEngine {
   }
 
   private drawArenaWorld(ctx: CanvasRenderingContext2D) {
+    if (this.theme.id === 'meadow' && this.meadowDecor) {
+      drawMeadowArenaWorld(ctx, {
+        arena: ARENA,
+        door: DOOR,
+        camX: this.camX,
+        camY: this.camY,
+        visibleW: VISIBLE_W,
+        visibleH: VISIBLE_H,
+        doorOpen: this.doorOpen,
+        ink: INK,
+        time: this.worldTime,
+        grassPattern: this.meadowGrassPattern,
+        decor: this.meadowDecor,
+        isVisible: (x, y, m) => this.isVisible(x, y, m),
+      });
+      return;
+    }
+
     // 외곽 벽 배경 (줌 아웃 가시 영역 전체를 여백 없이 채우기)
     ctx.fillStyle = this.theme.wallColor;
     ctx.fillRect(this.camX - 32, this.camY - 32, VISIBLE_W + 64, VISIBLE_H + 64);
@@ -2949,8 +3016,13 @@ export class AdventureEngine {
   }
 
   private drawObstacles(ctx: CanvasRenderingContext2D) {
+    const isMeadow = this.theme.id === 'meadow';
     for (const o of this.obstacles) {
       if (!this.isVisible(o.x + o.w / 2, o.y + o.h / 2, 90)) continue;
+      if (isMeadow) {
+        drawMeadowObstacle(ctx, o, INK);
+        continue;
+      }
       ctx.save();
       // 그림자
       ctx.fillStyle = 'rgba(43, 35, 56, 0.22)';
@@ -3056,6 +3128,23 @@ export class AdventureEngine {
         ctx.textAlign = 'center';
         ctx.fillText('♥', 0, 4);
       } else if (this.lootChestImg && this.lootChestLoaded) {
+        // 보물상자 황금 빛기둥 & 바닥 반짝이 오라 (보상 순간의 시각적 쾌감)
+        const pulse = 0.72 + Math.sin(pk.bobTime * 1.3) * 0.25;
+        ctx.save();
+        const beamGrad = ctx.createLinearGradient(0, 14, 0, -76);
+        beamGrad.addColorStop(0, `rgba(255, 224, 102, ${0.52 * pulse})`);
+        beamGrad.addColorStop(0.6, `rgba(255, 245, 180, ${0.24 * pulse})`);
+        beamGrad.addColorStop(1, 'rgba(255, 245, 180, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(-16, -76, 32, 90);
+
+        ctx.strokeStyle = `rgba(255, 214, 70, ${0.75 * pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 14 - bob, 22, 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
         ctx.drawImage(this.lootChestImg, -20, -20, 40, 40);
       } else {
         ctx.fillStyle = '#FFCE31';
@@ -3130,14 +3219,16 @@ export class AdventureEngine {
         ctx.fill();
       }
 
-      // 스프라이트 렌더링
+      // 스프라이트 렌더링 (피격 시 탄성 스쿼시 + 소프트 플래시로 타격감 강화 및 ctx.filter 비용 절감)
       const drawSize = e.r * 2.35;
       let drewSprite = false;
+      const hitSquash = e.hitFlash > 0;
+      const squashX = hitSquash ? 1.13 : 1;
+      const squashY = hitSquash ? 0.87 : 1;
 
       if (e.isBoss && this.bossImg && this.bossImgLoaded) {
         ctx.save();
-        if (e.facingLeft) ctx.scale(-1, 1);
-        if (e.hitFlash > 0) ctx.filter = 'brightness(1.8)';
+        ctx.scale(e.facingLeft ? -squashX : squashX, squashY);
         ctx.drawImage(this.bossImg, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
         ctx.restore();
         drewSprite = true;
@@ -3145,12 +3236,18 @@ export class AdventureEngine {
         const mob = this.mobImgs[e.spriteKey];
         if (mob?.loaded) {
           ctx.save();
-          if (e.facingLeft) ctx.scale(-1, 1);
-          if (e.hitFlash > 0) ctx.filter = 'brightness(1.8)';
+          ctx.scale(e.facingLeft ? -squashX : squashX, squashY);
           ctx.drawImage(mob.img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
           ctx.restore();
           drewSprite = true;
         }
+      }
+
+      if (hitSquash && drewSprite) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r * 0.92, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (!drewSprite) {
@@ -3367,8 +3464,14 @@ export class AdventureEngine {
       const ang = Math.atan2(p.vy, p.vx);
 
       if (p.attackStyle === 'boomerang') {
-        // 코기 황금 뼈다귀 부메랑
+        // 코기 황금 뼈다귀 부메랑 + 회전 잔상 링
         ctx.translate(p.x, p.y);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.52)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r * 1.25, 0, Math.PI * 2);
+        ctx.stroke();
+
         ctx.rotate(p.spinAngle ?? 0);
         ctx.fillStyle = '#FACC15';
         ctx.strokeStyle = INK;
@@ -3385,6 +3488,41 @@ export class AdventureEngine {
             ctx.stroke();
           }
         }
+      } else if (p.attackStyle === 'mochi') {
+        // 모찌 파스텔 쫀득 떡탄 + 반짝 하이라이트
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = '#FBCFE8';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.15, p.r * 0.88, ang * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.ellipse(-p.r * 0.32, -p.r * 0.25, p.r * 0.35, p.r * 0.22, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.attackStyle === 'fireball') {
+        // 티라노 화염구 (이중 불꽃 코어 + 외곽 열기)
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-p.r * 0.45, 0, p.r * 1.4, p.r * 0.95, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#EF4444';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(p.r * 0.15, -p.r * 0.1, p.r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
       } else if (p.attackStyle === 'claw') {
         // 치즈냥 핑크 발톱 베기 아크
         ctx.translate(p.x, p.y);
@@ -3485,6 +3623,19 @@ export class AdventureEngine {
         ctx.translate(pt.x, pt.y);
         ctx.rotate(pt.life * 10);
         ctx.fillRect(-pt.r, -pt.r * 0.5, pt.r * 2, pt.r);
+      } else if (pt.shape === 'star') {
+        // 4각 반짝 스파클 별 모양 (크리티컬·스킬·처치 타격감)
+        const s = pt.r * (0.65 + alpha * 0.65);
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.life * 4);
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 1.35);
+        ctx.quadraticCurveTo(s * 0.25, -s * 0.25, s * 1.35, 0);
+        ctx.quadraticCurveTo(s * 0.25, s * 0.25, 0, s * 1.35);
+        ctx.quadraticCurveTo(-s * 0.25, s * 0.25, -s * 1.35, 0);
+        ctx.quadraticCurveTo(-s * 0.25, -s * 0.25, 0, -s * 1.35);
+        ctx.closePath();
+        ctx.fill();
       } else {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.r * alpha + 1, 0, Math.PI * 2);
@@ -3497,16 +3648,20 @@ export class AdventureEngine {
   private drawFloatingTexts(ctx: CanvasRenderingContext2D) {
     for (const ft of this.floatingTexts) {
       if (!this.isVisible(ft.x, ft.y, 40)) continue;
-      const alpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+      const ratio = ft.life / ft.maxLife;
+      const alpha = Math.min(1, ratio * 1.4);
+      const popScale = ratio > 0.78 ? 1 + (ratio - 0.78) * 1.2 : 1;
       ctx.save();
       ctx.globalAlpha = alpha;
+      ctx.translate(ft.x, ft.y);
+      if (popScale !== 1) ctx.scale(popScale, popScale);
       ctx.font = `900 ${ft.size}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.strokeStyle = ft.stroke;
       ctx.lineWidth = 3.5;
-      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.strokeText(ft.text, 0, 0);
       ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, 0, 0);
       ctx.restore();
     }
   }

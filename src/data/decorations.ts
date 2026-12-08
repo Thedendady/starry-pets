@@ -110,6 +110,65 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'wall-heart-wreath', name: '꽃잎 하트 리스', category: 'wall', price: 400, x: 42, y: 24, width: 16, height: 18, giftBoxExclusive: true, imageUrl: '/assets/furniture/wall_wreath.png', primaryColor: '#FF6B9D', secondaryColor: '#52E082', description: '[희귀] 예쁜 꽃잎으로 엮은 하트 모양 리스예요. (상자 또는 400별 직구)' },
 ];
 
+/** 신규 5대 디자인 테마 세트 메타 정보 (순수 시각·수집 분류용, 별도 능력치/보상 없음) */
+export interface DecorThemeSetMeta {
+  name: string;
+  shortLabel: string;
+  accentBg: string;
+  accentText: string;
+  particleColor: string;
+  particleSecondary: string;
+  particleSymbol: 'star' | 'leaf' | 'bubble' | 'petal' | 'firefly';
+}
+
+export const DECOR_THEME_SETS: DecorThemeSetMeta[] = [
+  {
+    name: '달빛 천문대',
+    shortLabel: '달빛 천문대',
+    accentBg: '#E0E7FF',
+    accentText: '#3730A3',
+    particleColor: '#FFE066',
+    particleSecondary: '#A5B4FC',
+    particleSymbol: 'star',
+  },
+  {
+    name: '도토리 우체국',
+    shortLabel: '도토리 우체국',
+    accentBg: '#FEF3C7',
+    accentText: '#92400E',
+    particleColor: '#F59E0B',
+    particleSecondary: '#A3E635',
+    particleSymbol: 'leaf',
+  },
+  {
+    name: '산호 조개마을',
+    shortLabel: '산호 조개마을',
+    accentBg: '#CCFBF1',
+    accentText: '#0F766E',
+    particleColor: '#7DD3FC',
+    particleSecondary: '#FDA4AF',
+    particleSymbol: 'bubble',
+  },
+  {
+    name: '딸기 빵집',
+    shortLabel: '딸기 빵집',
+    accentBg: '#FFE4E6',
+    accentText: '#BE123C',
+    particleColor: '#FB7185',
+    particleSecondary: '#FDE68A',
+    particleSymbol: 'petal',
+  },
+  {
+    name: '반딧불 서재',
+    shortLabel: '반딧불 서재',
+    accentBg: '#F3E8FF',
+    accentText: '#6B21A8',
+    particleColor: '#FDE047',
+    particleSecondary: '#86EFAC',
+    particleSymbol: 'firefly',
+  },
+];
+
 /** ID 기준 빠른 조회 맵 */
 export const DECOR_ITEM_MAP: Record<string, DecorItem> = Object.fromEntries(
   DECOR_ITEMS.map((item) => [item.id, item]),

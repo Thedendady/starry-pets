@@ -174,30 +174,30 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
   const dashReady = hud.dashCooldownRatio <= 0.01;
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#2B2338] select-none overflow-hidden">
+    <div className="relative w-full h-full flex flex-col bg-[#2D4728] select-none overflow-hidden">
       {/* 상단 전투 HUD */}
-      <div className="shrink-0 bg-[#FFFDF5] border-b-[3px] border-[#2B2338] px-2.5 py-2 space-y-1.5 z-20">
+      <div className="shrink-0 bg-gradient-to-b from-[#FFFDF7] to-[#FFF6E0] border-b-[3px] border-[#3D2314] px-2.5 py-2 space-y-1.5 z-20">
         <div className="flex items-center justify-between gap-2">
           {/* 체력 바 + 보호막 */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-[#2B2338]">
-              <span className="flex items-center gap-1">
-                <Heart className="w-3.5 h-3.5 fill-[#FF6B9D] text-[#2B2338]" />
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-[#3D2314]">
+              <span className="flex items-center gap-1 font-num">
+                <Heart className="w-3.5 h-3.5 fill-[#FF6B9D] text-[#3D2314]" />
                 {hud.hp} / {hud.maxHp}
                 {hud.shieldCharges > 0 && (
                   <span className="inline-flex items-center gap-0.5 text-[#0284C7] ml-1">
-                    <Shield className="w-3.5 h-3.5 fill-[#4CC9F0] text-[#2B2338]" />
+                    <Shield className="w-3.5 h-3.5 fill-[#4CC9F0] text-[#3D2314]" />
                     {hud.shieldCharges}
                   </span>
                 )}
               </span>
-              <span className="text-[#5C4F73]">
+              <span className="text-[#6B4630] font-num">
                 STAGE {stageLevel} · 방 {hud.roomIndex}/{hud.totalRooms} · 적 {hud.enemiesLeft}
               </span>
             </div>
-            <div className="mt-1 h-2.5 w-full bg-[#EFE6D2] border-2 border-[#2B2338] rounded-full overflow-hidden">
+            <div className="mt-1 h-2.5 w-full bg-[#EFE3CC] border-2 border-[#3D2314] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#FF6B9D] transition-all duration-150"
+                className="h-full bg-gradient-to-r from-[#FF6B9D] to-[#FB7185] transition-all duration-150 rounded-full"
                 style={{ width: `${hpPercent}%` }}
               />
             </div>
@@ -208,7 +208,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
             type="button"
             onClick={togglePause}
             aria-label="일시정지"
-            className="cartoon-btn w-9 h-9 flex items-center justify-center bg-[#FFCE31] text-[#2B2338] shrink-0"
+            className="cartoon-btn w-9 h-9 flex items-center justify-center bg-[#FFD84D] text-[#3D2314] shrink-0"
           >
             {isPaused ? <Play className="w-4 h-4 stroke-[2.8]" /> : <Pause className="w-4 h-4 stroke-[2.8]" />}
           </button>
@@ -218,7 +218,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
         {hud.bossName && (
           <div className="space-y-0.5">
             <div className="flex items-center justify-between text-[11px] font-extrabold">
-              <span className="text-[#BE123C] flex items-center gap-1">
+              <span className="text-[#BE123C] flex items-center gap-1 font-display">
                 <Skull className="w-3.5 h-3.5" />
                 {hud.bossName}
                 {hud.bossPhase === 3 ? (
@@ -231,18 +231,18 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
                   </span>
                 ) : null}
               </span>
-              <span className="text-[#6B5E80] tabular-nums">
+              <span className="text-[#7D5A44] tabular-nums font-num">
                 {hud.bossHp} / {hud.bossMaxHp}
               </span>
             </div>
-            <div className="h-2.5 w-full bg-[#FFE4E6] border-2 border-[#2B2338] rounded-full overflow-hidden">
+            <div className="h-2.5 w-full bg-[#FFE4E6] border-2 border-[#3D2314] rounded-full overflow-hidden">
               <div
-                className={`h-full transition-all duration-100 ${
+                className={`h-full transition-all duration-100 rounded-full ${
                   hud.bossPhase === 3
                     ? 'bg-gradient-to-r from-[#7C3AED] via-[#EF4444] to-[#FACC15]'
                     : hud.bossPhase2
                       ? 'bg-[#EF4444]'
-                      : 'bg-[#A78BFA]'
+                      : 'bg-gradient-to-r from-[#A78BFA] to-[#F472B6]'
                 }`}
                 style={{ width: `${bossPercent}%` }}
               />
@@ -282,13 +282,19 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
             dragOriginRef.current = null;
             engineRef.current?.setJoystick(0, 0);
           }}
-          className="h-full max-w-full aspect-[400/520] rounded-2xl border-[3px] border-[#2B2338] touch-none bg-[#2B2338]"
+          className="h-full max-w-full aspect-[400/520] rounded-2xl border-[3px] border-[#3D2314] shadow-[0_6px_20px_rgba(30,20,10,0.4)] touch-none bg-[#3B7A3B]"
         />
 
-        {/* 상단 알림 배너 */}
+        {/* 상단 알림 배너 (보스 등장 시 경고 리본 스타일 강조) */}
         {hud.bannerText && !battleResult && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-            <div className="cartoon-badge bg-[#FFF3B0] px-3 py-1 text-xs font-extrabold text-[#2B2338] whitespace-nowrap">
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none animate-pop-in">
+            <div
+              className={`cartoon-badge px-3.5 py-1 text-xs font-extrabold whitespace-nowrap font-display ${
+                hud.bannerText.includes('BOSS')
+                  ? 'bg-gradient-to-r from-[#FB7185] via-[#EF4444] to-[#F59E0B] text-white shadow-[0_3px_0_#3D2314]'
+                  : 'bg-[#FFF3B0] text-[#3D2314]'
+              }`}
+            >
               {hud.bannerText}
             </div>
           </div>
@@ -304,16 +310,16 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
               disabled={!skillReady}
               className={`cartoon-btn w-16 h-16 rounded-full flex flex-col items-center justify-center text-center relative overflow-hidden ${
                 skillReady
-                  ? 'bg-[#FFCE31] text-[#2B2338] animate-bounce'
-                  : 'bg-[#FFFDF5]/90 text-[#6B5E80]'
+                  ? 'bg-gradient-to-b from-[#FFE375] to-[#FFC43D] text-[#3D2314] animate-bounce'
+                  : 'bg-[#FFFDF7]/92 text-[#7D5A44]'
               }`}
             >
               <div
-                className="absolute bottom-0 inset-x-0 bg-[#FFCE31]/40 pointer-events-none"
+                className="absolute bottom-0 inset-x-0 bg-[#FFD84D]/45 pointer-events-none"
                 style={{ height: `${hud.skillCharge}%` }}
               />
               <Zap className="w-5 h-5 stroke-[2.6] relative z-10" />
-              <span className="text-[10px] font-extrabold relative z-10 leading-none mt-0.5">
+              <span className="text-[10px] font-extrabold relative z-10 leading-none mt-0.5 font-display">
                 {skillReady ? speciesMeta.skillName : `${hud.skillCharge}%`}
               </span>
             </button>
@@ -325,12 +331,12 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
               disabled={!dashReady}
               className={`cartoon-btn w-14 h-14 rounded-full flex flex-col items-center justify-center ${
                 dashReady
-                  ? 'bg-[#4CC9F0] text-[#2B2338]'
-                  : 'bg-[#E5DFD0]/90 text-[#7A6F8E]'
+                  ? 'bg-gradient-to-b from-[#72DCFF] to-[#38BDF8] text-[#3D2314]'
+                  : 'bg-[#EFE3CC]/90 text-[#8A7060]'
               }`}
             >
               <Wind className="w-5 h-5 stroke-[2.6]" />
-              <span className="text-[10px] font-extrabold leading-none mt-0.5">
+              <span className="text-[10px] font-extrabold leading-none mt-0.5 font-display">
                 대시
               </span>
             </button>
@@ -339,7 +345,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
 
         {/* 조작 힌트 (좌측 하단) */}
         {!battleResult && (
-          <div className="absolute bottom-3 left-3 z-10 pointer-events-none bg-[#2B2338]/70 text-[#FFFDF5] rounded-full px-2.5 py-1 text-[10px] font-bold">
+          <div className="absolute bottom-3 left-3 z-10 pointer-events-none bg-[#3D2314]/78 text-[#FFFDF7] border border-white/20 rounded-full px-2.5 py-1 text-[10px] font-bold">
             드래그/WASD 이동 · Space 대시 · E 스킬
           </div>
         )}
@@ -350,16 +356,16 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
 
       {/* 일시정지 오버레이 */}
       {isPaused && !battleResult && synergyChoices.length === 0 && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#2B2338]/70 p-4">
-          <div className="cartoon-card w-full max-w-xs bg-[#FFFDF5] p-5 text-center space-y-3 animate-pop-in">
-            <h3 className="text-lg font-extrabold text-[#2B2338]">잠시 멈춤</h3>
-            <p className="text-xs font-bold text-[#6B5E80]">
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#3D2314]/65 backdrop-blur-[2px] p-4">
+          <div className="cartoon-card w-full max-w-xs bg-[#FFFDF7] p-5 text-center space-y-3 animate-pop-in">
+            <h3 className="text-lg font-extrabold text-[#3D2314] font-display">잠시 멈춤</h3>
+            <p className="text-xs font-bold text-[#7D5A44]">
               {stageCfg.title} · 방 {hud.roomIndex}/4
             </p>
             <button
               type="button"
               onClick={togglePause}
-              className="cartoon-btn w-full bg-[#4ADE80] text-[#2B2338] py-2.5 text-sm font-extrabold"
+              className="cartoon-btn w-full bg-[#52E082] text-[#3D2314] py-2.5 text-sm font-extrabold"
             >
               계속 모험하기
             </button>
@@ -369,7 +375,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
                 playClickSound();
                 onExit();
               }}
-              className="cartoon-btn w-full bg-[#FFE4E6] text-[#BE123C] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
+              className="cartoon-btn w-full bg-[#FFE4EC] text-[#BE123C] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
             >
               <LogOut className="w-4 h-4" />
               로비로 돌아가기
@@ -380,14 +386,29 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
 
       {/* 승리 / 패배 결과 화면 */}
       {battleResult && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#2B2338]/80 p-4">
-          <div className="cartoon-card w-full max-w-sm bg-[#FFFDF5] overflow-hidden text-center animate-pop-in">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#3D2314]/75 backdrop-blur-[2px] p-4">
+          <div className="cartoon-card w-full max-w-sm bg-[#FFFDF7] overflow-hidden text-center animate-pop-in">
             <div
-              className={`border-b-[3px] border-[#2B2338] px-4 py-3.5 ${
-                battleResult.victory ? 'bg-[#FFCE31]' : 'bg-[#FDA4AF]'
+              className={`relative border-b-[3px] border-[#3D2314] px-4 py-3.5 overflow-hidden ${
+                battleResult.victory
+                  ? 'bg-gradient-to-r from-[#FFE375] via-[#FFD447] to-[#FFC43D]'
+                  : 'bg-gradient-to-r from-[#FECDD3] to-[#FDA4AF]'
               }`}
             >
-              <h2 className="text-xl font-extrabold text-[#2B2338] flex items-center justify-center gap-1.5">
+              {battleResult.victory && (
+                <>
+                  <span className="pointer-events-none absolute top-2 left-4 text-sm animate-star-twinkle">
+                    ✨
+                  </span>
+                  <span
+                    className="pointer-events-none absolute bottom-1.5 right-4 text-sm animate-star-twinkle"
+                    style={{ animationDelay: '0.6s' }}
+                  >
+                    🌟
+                  </span>
+                </>
+              )}
+              <h2 className="text-xl font-extrabold text-[#3D2314] font-display flex items-center justify-center gap-1.5">
                 {battleResult.victory ? (
                   <>
                     <Trophy className="w-6 h-6 stroke-[2.5]" />
@@ -400,7 +421,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
                   </>
                 )}
               </h2>
-              <p className="text-xs font-bold text-[#4A3F5C] mt-0.5">
+              <p className="text-xs font-bold text-[#6B4630] mt-0.5">
                 {stageCfg.title}
               </p>
             </div>
