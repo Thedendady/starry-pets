@@ -44,6 +44,10 @@ function TabLoadingFallback() {
 /** Starry Pets 메인 앱 프레임 (모바일 세로 및 태블릿/PC 중앙 반응형 컨테이너) */
 export function App() {
   const activeTab = useGameStore((s) => s.activeTab);
+  const pendingAppUpdate = useGameStore((s) => s.pendingAppUpdate);
+  const isQuizInProgress = useGameStore((s) => s.isQuizInProgress);
+  const isBattleInProgress = useGameStore((s) => s.isBattleInProgress);
+  const applyPendingAppUpdateIfSafe = useGameStore((s) => s.applyPendingAppUpdateIfSafe);
   const starterSelected = useGameStore((s) => s.starterSelected);
   const showStarterPicker = useGameStore((s) => s.showStarterPicker);
   const tutorialActive = useGameStore((s) => s.tutorialActive);
@@ -71,6 +75,19 @@ export function App() {
     if (!starterSelected) return;
     checkDailyAttendance();
   }, [starterSelected, checkDailyAttendance]);
+
+  // 학습·전투 도중 보류된 PWA 업데이트가 있으면 '내 방' 안전 시점에 1회 자동 새로고침
+  useEffect(() => {
+    if (pendingAppUpdate && !isQuizInProgress && !isBattleInProgress && activeTab === 'room') {
+      applyPendingAppUpdateIfSafe();
+    }
+  }, [
+    pendingAppUpdate,
+    isQuizInProgress,
+    isBattleInProgress,
+    activeTab,
+    applyPendingAppUpdateIfSafe,
+  ]);
 
   // 튜토리얼 완료 축하 토스트 자동 닫기 (2.6초)
   useEffect(() => {

@@ -10,6 +10,15 @@ export const QUIZ_BANK: Record<StudySubject, QuizQuestion[]> = {
   korean: KOREAN_QUIZZES,
 };
 
+const QUIZ_BY_ID: Map<string, QuizQuestion> = new Map(
+  [...ENGLISH_QUIZZES, ...MATH_QUIZZES, ...KOREAN_QUIZZES].map((q) => [q.id, q]),
+);
+
+/** 문제 ID로 원본 퀴즈 객체 O(1) 조회 (이어하기 및 다음 날 오답 복습 복원용) */
+export function getQuestionById(id: string): QuizQuestion | undefined {
+  return QUIZ_BY_ID.get(id);
+}
+
 /** Fisher-Yates 셔플 */
 export function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];

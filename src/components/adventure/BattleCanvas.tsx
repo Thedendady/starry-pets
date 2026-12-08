@@ -71,6 +71,15 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
   const equippedGear = useGameStore((s) => s.equippedGear);
   const completeAdventureVictory = useGameStore((s) => s.completeAdventureVictory);
   const completeAdventureDefeat = useGameStore((s) => s.completeAdventureDefeat);
+  const setBattleInProgress = useGameStore((s) => s.setBattleInProgress);
+
+  // 전투 진행 중에는 PWA 자동 새로고침 보류
+  useEffect(() => {
+    setBattleInProgress(true);
+    return () => {
+      setBattleInProgress(false);
+    };
+  }, [setBattleInProgress]);
 
   const speciesMeta = getPetSpeciesById(adventurePet.speciesId);
   const stageCfg = getStageConfig(stageLevel);

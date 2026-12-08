@@ -223,6 +223,62 @@ export interface DailyRecord {
   date: string;
   study: Record<StudySubject, SubjectStudyStat>;
   adventuresPlayed: number;
+  /** 다음 날 오답 복습에서 다시 맞힌 문제 수 (주간 리포트 집계용) */
+  nextDayReviewCorrectCount?: number;
+  /** 당일 다음 날 오답 복습으로 획득한 추가 별 누적 (일일 상한 제어용) */
+  nextDayReviewStarsEarned?: number;
+}
+
+/** 프로필별 다음 날 오답 복습 이력 항목 */
+export interface WrongHistoryItem {
+  questionId: string;
+  subject: StudySubject;
+  /** 틀린 날짜 (KST YYYY-MM-DD) */
+  wrongDate: string;
+  /** 다음 날 오답 복습 완료 여부 */
+  reviewed: boolean;
+  /** 복습 성공 날짜 (KST YYYY-MM-DD) */
+  reviewedDate?: string;
+}
+
+/** 진행 중인 학습 퀴즈 세션 스냅샷 (새로고침·종료 후 이어하기 및 중복 보상 차단용) */
+export interface ActiveQuizSession {
+  sessionId: string;
+  mode: 'standard' | 'next_day_review';
+  subject: StudySubject;
+  grade: StudyGradeLevel;
+  phase: 'playing' | 'review_intro' | 'review';
+  questionIds: string[];
+  initialSetIds: string[];
+  currentIdx: number;
+  wrongQueueIds: string[];
+  answerLogs: { questionId: string; isCorrect: boolean; isReview: boolean }[];
+  firstTryCorrectCount: number;
+  earnedQuestionStars: number;
+  startedAt: string;
+}
+
+/** 자녀 프로필 메타 정보 */
+export interface ChildProfileMeta {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+/** 학부모용 최근 7일 주간 학습 리포트 요약 */
+export interface WeeklyStudyReport {
+  days: number;
+  startDate: string;
+  endDate: string;
+  /** 해당 기간 내 1문제 이상 풀거나 오답 복습을 완료한 공부 일수 */
+  studyDays: number;
+  solvedBySubject: Record<StudySubject, number>;
+  correctBySubject: Record<StudySubject, number>;
+  totalSolved: number;
+  totalFirstTryCorrect: number;
+  firstTryAccuracyPct: number;
+  nextDayReviewCorrectCount: number;
+  adventuresPlayed: number;
 }
 
 /** 학부모 설정 */
@@ -231,6 +287,19 @@ export interface ParentSettings {
   fixedGradeBySubject: Record<StudySubject, StudyGradeLevel | null>;
   /** 일일 모험 횟수 제한 (1~5회 또는 null = 무제한) */
   dailyAdventureLimit: number | null;
+  /** 선택형 4자리 PIN 잠금 활성화 여부 (기본값 false = 구구단 인증 유지) */
+  pinEnabled?: boolean;
+  /** 학부모가 설정한 4자리 숫자 PIN (pinEnabled=true일 때 사용) */
+  pinCode?: string | null;
+}
+
+/** 클라우드 백업 충돌 정보 (오프라인 수정 중 서버 데이터가 변경된 경우) */
+export interface BackupConflictInfo {
+  profileId: string;
+  localUpdatedAt: string | null;
+  remoteUpdatedAt: string;
+  remoteState: Record<string, unknown>;
+  previousState: Record<string, unknown> | null;
 }
 
 /** 출석 보너스 알림 상태 */
@@ -326,8 +395,18 @@ export interface GameState {
   expFormulaVersion: number;
   /** 스타팅 아기 펫 선택 완료 여부 (프로필별 독립 저장) */
   starterSelected: boolean;
-  /** 4단계 체험형 튜토리얼 완료 여부 (프로필별 독립 저장) */
+  /** 6단계 체험형 튜토리얼 완료 여부 (프로필별 독립 저장) */
   tutorialCompleted: boolean;
   /** 튜토리얼 완료 보너스 100별 수령 여부 (중복 지급 방지) */
   tutorialRewardClaimed: boolean;
+  /** 진행 중인 10문제(또는 복습) 학습 이어하기 세션 (프로필별 독립 저장) */
+  activeQuizSession: ActiveQuizSession | null;
+  /** 보상 정산 완료된 학습 세션 ID 목록 (중복 보상 지급 차단) */
+  completedSessionIds: string[];
+  /** 첫 시도 오답 누적 이력 (다음 날 오답 3문제 복습용, 프로필별 독립 저장) */
+  wrongHistory: WrongHistoryItem[];
+  /** 등록된 자녀 프로필 목록 (기본 Theo, Eden + 학부모 추가/수정) */
+  profiles: ChildProfileMeta[];
+  /** 자녀 프로필별 격리 저장 스냅샷 맵 (profileId -> 프로필 전용 상태) */
+  profileSnapshots: Record<string, Record<string, unknown>>;
 }

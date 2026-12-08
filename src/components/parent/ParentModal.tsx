@@ -1,19 +1,36 @@
 import { useFloatingToast } from '../layout/FloatingToast';
 import { createPortal } from 'react-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
+  CalendarDays,
   Check,
   ChevronDown,
+  Cloud,
+  Download,
   Gift,
+  History,
+  KeyRound,
   Lock,
+  Pencil,
+  Plus,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Sparkles,
   Star,
   Unlock,
+  Upload,
+  Users,
   X,
 } from 'lucide-react';
+import {
+  resolveBackupConflict,
+  restorePreviousBackupPoint,
+  triggerManualBackupSync,
+} from '../../lib/cloudSync';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { useGameStore } from '../../store/useGameStore';
 import type { StudyGradeLevel, StudySubject } from '../../types/game';
 import {
@@ -66,24 +83,59 @@ async function readServiceWorkerStatus(): Promise<string> {
   }
 }
 
-/** 학부모 설정 모달: 구구단 잠금 + 오늘 학습 리포트 + 난이도 고정 + 모험 제한 + 보너스 코드 + 초기화 */
+function formatKoreanTime(iso: string | null): string {
+  if (!iso) return '기록 없음';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '기록 없음';
+  return d.toLocaleString('ko-KR', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** 학부모 설정 모달: 구구단/선택형 4자리 PIN 잠금 + 리포트 + 난이도·모험 제한 + 백업·복원 + 튜토리얼 다시 보기 */
 export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [unlocked, setUnlocked] = useState(false);
   const [quiz, setQuiz] = useState(createMultiplicationQuiz);
   const [quizInput, setQuizInput] = useState('');
+  const [pinAuthInput, setPinAuthInput] = useState('');
+  const [pinDraft, setPinDraft] = useState('');
+  const [showPinEditor, setShowPinEditor] = useState(false);
   const { show: flashMsg, toast } = useFloatingToast('bg-[#DCFCE7]');
   const [confirmReset, setConfirmReset] = useState(false);
   const [bonusCodeInput, setBonusCodeInput] = useState('');
   const [swStatus, setSwStatus] = useState<string>('미등록');
   const [isCheckingSw, setIsCheckingSw] = useState(false);
+  const [isSyncBusy, setIsSyncBusy] = useState(false);
+  const [newProfileName, setNewProfileName] = useState('');
+  const [editingProfileName, setEditingProfileName] = useState('');
+  const [showRenameForm, setShowRenameForm] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parentSettings = useGameStore((s) => s.parentSettings);
+  const dailyRecords = useGameStore((s) => s.dailyRecords);
+  const profiles = useGameStore((s) => s.profiles);
+  const activeProfileKey = useGameStore((s) => s.activeProfileKey);
+  const switchProfile = useGameStore((s) => s.switchProfile);
+  const addProfile = useGameStore((s) => s.addProfile);
+  const renameProfile = useGameStore((s) => s.renameProfile);
+  const getWeeklyReport = useGameStore((s) => s.getWeeklyReport);
   const todayRecord = useGameStore((s) => s.getTodayRecord());
+  const pendingBackup = useGameStore((s) => s.pendingBackup);
+  const isBackupSyncing = useGameStore((s) => s.isBackupSyncing);
+  const lastCloudBackupAt = useGameStore((s) => s.lastCloudBackupAt);
+  const backupConflict = useGameStore((s) => s.backupConflict);
   const setFixedGrade = useGameStore((s) => s.setFixedGrade);
   const updateParentSettings = useGameStore((s) => s.updateParentSettings);
+  const exportSaveJson = useGameStore((s) => s.exportSaveJson);
+  const importSaveJson = useGameStore((s) => s.importSaveJson);
   const resetAllData = useGameStore((s) => s.resetAllData);
-  const redeemBonusCode = useGameStore((s) => s.redeemBonusCode);
   const startTutorialReplay = useGameStore((s) => s.startTutorialReplay);
+  const redeemBonusCode = useGameStore((s) =>
+    import.meta.env.DEV ? s.redeemBonusCode : undefined,
+  );
   const devGrantTestStars = useGameStore((s) =>
     import.meta.env.DEV ? s.devGrantTestStars : undefined,
   );
@@ -91,14 +143,26 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     import.meta.env.DEV ? s.devUnlockStages : undefined,
   );
 
+  const isPinLockActive =
+    Boolean(parentSettings.pinEnabled) &&
+    typeof parentSettings.pinCode === 'string' &&
+    /^\d{4}$/.test(parentSettings.pinCode);
+
   useEffect(() => {
     if (!isOpen) return;
     setUnlocked(false);
     setQuiz(createMultiplicationQuiz());
     setQuizInput('');
+    setPinAuthInput('');
+    setPinDraft('');
+    setShowPinEditor(false);
     setConfirmReset(false);
     setBonusCodeInput('');
     setIsCheckingSw(false);
+    setIsSyncBusy(false);
+    setNewProfileName('');
+    setEditingProfileName('');
+    setShowRenameForm(false);
 
     let active = true;
     void readServiceWorkerStatus().then((status) => {
@@ -137,6 +201,18 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
 
   const handleUnlockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPinLockActive) {
+      if (pinAuthInput.trim() === parentSettings.pinCode) {
+        playCorrectSound();
+        setUnlocked(true);
+      } else {
+        playWrongSound();
+        flashMsg('4자리 PIN 번호가 일치하지 않아요.');
+        setPinAuthInput('');
+      }
+      return;
+    }
+
     if (Number(quizInput.trim()) === quiz.answer) {
       playCorrectSound();
       setUnlocked(true);
@@ -148,8 +224,142 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     }
   };
 
+  const handleSavePin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = pinDraft.replace(/\D/g, '').slice(0, 4);
+    if (cleaned.length !== 4) {
+      playWrongSound();
+      flashMsg('숫자 4자리를 입력해 주세요.');
+      return;
+    }
+    playPurchaseSound();
+    updateParentSettings({ pinEnabled: true, pinCode: cleaned });
+    setPinDraft('');
+    setShowPinEditor(false);
+    flashMsg('4자리 PIN 잠금이 켜졌어요!');
+  };
+
+  const handleTogglePin = () => {
+    playClickSound();
+    if (isPinLockActive) {
+      updateParentSettings({ pinEnabled: false });
+      setShowPinEditor(false);
+      flashMsg('구구단 인증으로 되돌렸어요.');
+    } else if (
+      typeof parentSettings.pinCode === 'string' &&
+      /^\d{4}$/.test(parentSettings.pinCode)
+    ) {
+      updateParentSettings({ pinEnabled: true });
+      flashMsg('설정된 4자리 PIN 잠금을 켰어요.');
+    } else {
+      setShowPinEditor(true);
+    }
+  };
+
+  const handleExport = () => {
+    playClickSound();
+    const json = exportSaveJson();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `starry-pets-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flashMsg('백업 JSON 파일을 저장했어요!');
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ok = importSaveJson(String(reader.result ?? ''));
+      if (ok) {
+        playPurchaseSound();
+        flashMsg('백업 데이터를 성공적으로 복원했어요!');
+      } else {
+        playWrongSound();
+        flashMsg('올바른 Starry Pets 백업 파일이 아닙니다.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleManualSync = async () => {
+    if (isSyncBusy) return;
+    playClickSound();
+    setIsSyncBusy(true);
+    try {
+      const res = await triggerManualBackupSync();
+      if (res.offline) {
+        flashMsg(
+          isSupabaseConfigured
+            ? '현재 오프라인 상태입니다. 기기에 안전하게 저장되어 있어요.'
+            : '기기에 안전하게 저장 중입니다. (로컬 저장 모드)',
+        );
+      } else if (res.conflict) {
+        flashMsg('서버 데이터와 충돌이 감지되었어요! 아래에서 선택해 주세요.');
+      } else if (res.ok) {
+        playPurchaseSound();
+        flashMsg('클라우드 백업 동기화를 완료했어요!');
+      } else {
+        playWrongSound();
+        flashMsg('동기화에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      setIsSyncBusy(false);
+    }
+  };
+
+  const handleResolveConflict = async (
+    choice: 'keep-local' | 'use-server' | 'restore-previous',
+  ) => {
+    if (isSyncBusy) return;
+    playClickSound();
+    setIsSyncBusy(true);
+    try {
+      const ok = await resolveBackupConflict(choice);
+      if (ok) {
+        playPurchaseSound();
+        flashMsg(
+          choice === 'keep-local'
+            ? '현재 기기 데이터로 클라우드를 갱신했어요!'
+            : choice === 'use-server'
+              ? '서버 최신 데이터로 복원했어요!'
+              : '직전 백업 지점으로 복원했어요!',
+        );
+      } else {
+        playWrongSound();
+        flashMsg('충돌 해결에 실패했어요.');
+      }
+    } finally {
+      setIsSyncBusy(false);
+    }
+  };
+
+  const handleRestorePreviousPoint = async () => {
+    if (isSyncBusy) return;
+    playClickSound();
+    setIsSyncBusy(true);
+    try {
+      const res = await restorePreviousBackupPoint();
+      if (res.ok) {
+        playPurchaseSound();
+        flashMsg('직전 백업 지점으로 복원했어요!');
+      } else {
+        playWrongSound();
+        flashMsg(res.reason ?? '복원 지점을 불러오지 못했어요.');
+      }
+    } finally {
+      setIsSyncBusy(false);
+    }
+  };
+
   const handleRedeemBonusCode = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!import.meta.env.DEV || !redeemBonusCode) return;
     const result = redeemBonusCode(bonusCodeInput);
     if (result.success) {
       playPurchaseSound();
@@ -160,6 +370,49 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
       flashMsg('유효하지 않은 코드입니다.');
     }
   };
+
+  // dailyRecords 구독을 통해 프로필 전환 및 학습 후 7일 리포트 즉시 갱신
+  void dailyRecords;
+  const activeProfile =
+    profiles.find((p) => p.id === activeProfileKey) ??
+    profiles[0] ?? { id: activeProfileKey, name: activeProfileKey, createdAt: '' };
+  const weeklyReport = getWeeklyReport(7);
+
+  const handleAddProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const created = addProfile(newProfileName);
+    if (created) {
+      playPurchaseSound();
+      setNewProfileName('');
+      switchProfile(created.id);
+      flashMsg(`'${created.name}' 프로필을 추가하고 전환했어요!`);
+    } else {
+      playWrongSound();
+      flashMsg('프로필 이름을 입력해 주세요.');
+    }
+  };
+
+  const handleRenameActiveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = renameProfile(activeProfile.id, editingProfileName);
+    if (ok) {
+      playPurchaseSound();
+      setShowRenameForm(false);
+      setEditingProfileName('');
+      flashMsg('프로필 이름을 변경했어요!');
+    } else {
+      playWrongSound();
+      flashMsg('올바른 이름을 입력해 주세요.');
+    }
+  };
+
+  const backupBadge = backupConflict
+    ? { label: '충돌 확인 필요', cls: 'bg-[#FFE4E6] text-[#BE123C]' }
+    : isBackupSyncing || isSyncBusy
+      ? { label: '동기화 중...', cls: 'bg-[#E0F2FE] text-[#0369A1]' }
+      : pendingBackup
+        ? { label: '업로드 대기', cls: 'bg-[#FEF3C7] text-[#B45309]' }
+        : { label: '기기에 저장됨', cls: 'bg-[#DCFCE7] text-[#15803D]' };
 
   return createPortal(
     <div
@@ -195,45 +448,175 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
           </button>
         </div>
 
-        {/* 1. 구구단 인증 잠금 화면 */}
+        {/* 1. 구구단(기본) 또는 선택형 4자리 PIN 잠금 화면 */}
         {!unlocked ? (
           <form onSubmit={handleUnlockSubmit} className="p-5 space-y-4 text-center">
-            <p className="text-xs font-bold text-[#5C4F73]">
-              학부모님 전용 설정입니다. 아래 구구단 정답을 입력해 주세요.
-            </p>
-            <div className="cartoon-card-sm bg-[#FFF8E7] py-4 text-2xl font-extrabold text-[#2B2338] tracking-wide">
-              {quiz.a} × {quiz.b} = ?
-            </div>
-
-
-            <div className="flex gap-2">
-              <input
-                type="number"
-                inputMode="numeric"
-                autoFocus
-                value={quizInput}
-                onChange={(e) => setQuizInput(e.target.value)}
-                placeholder="정답 입력"
-                className="flex-1 min-w-0 bg-white border-[3px] border-[#2B2338] rounded-2xl px-3.5 py-2.5 text-center text-lg font-extrabold text-[#2B2338] focus:outline-none focus:ring-4 focus:ring-[#A78BFA]/40"
-              />
-              <button
-                type="submit"
-                className="cartoon-btn bg-[#4ADE80] text-[#2B2338] px-4 py-2.5 text-sm font-extrabold flex items-center gap-1"
-              >
-                <Check className="w-4 h-4 stroke-[3]" />
-                확인
-              </button>
-            </div>
+            {isPinLockActive ? (
+              <>
+                <p className="text-xs font-bold text-[#5C4F73]">
+                  설정한 학부모 4자리 PIN 번호를 입력해 주세요.
+                </p>
+                <div className="cartoon-card-sm bg-[#FFF8E7] py-3.5 text-lg font-extrabold text-[#2B2338] flex items-center justify-center gap-2">
+                  <KeyRound className="w-5 h-5 text-[#7C3AED]" />
+                  <span>4자리 PIN 잠금 사용 중</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    autoFocus
+                    value={pinAuthInput}
+                    onChange={(e) => setPinAuthInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="••••"
+                    aria-label="4자리 PIN 입력"
+                    className="flex-1 min-w-0 bg-white border-[3px] border-[#2B2338] rounded-2xl px-3.5 py-2.5 text-center text-lg tracking-[0.5em] font-extrabold text-[#2B2338] focus:outline-none focus:ring-4 focus:ring-[#A78BFA]/40"
+                  />
+                  <button
+                    type="submit"
+                    className="cartoon-btn bg-[#4ADE80] text-[#2B2338] px-4 py-2.5 text-sm font-extrabold flex items-center gap-1"
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    확인
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-bold text-[#5C4F73]">
+                  학부모님 전용 설정입니다. 아래 구구단 정답을 입력해 주세요.
+                </p>
+                <div className="cartoon-card-sm bg-[#FFF8E7] py-4 text-2xl font-extrabold text-[#2B2338] tracking-wide">
+                  {quiz.a} × {quiz.b} = ?
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    autoFocus
+                    value={quizInput}
+                    onChange={(e) => setQuizInput(e.target.value)}
+                    placeholder="정답 입력"
+                    className="flex-1 min-w-0 bg-white border-[3px] border-[#2B2338] rounded-2xl px-3.5 py-2.5 text-center text-lg font-extrabold text-[#2B2338] focus:outline-none focus:ring-4 focus:ring-[#A78BFA]/40"
+                  />
+                  <button
+                    type="submit"
+                    className="cartoon-btn bg-[#4ADE80] text-[#2B2338] px-4 py-2.5 text-sm font-extrabold flex items-center gap-1"
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    확인
+                  </button>
+                </div>
+              </>
+            )}
           </form>
         ) : (
           /* 2. 인증 완료 후 학부모 설정 본문 */
           <div className="p-4 space-y-4 scroll-area">
+            {/* 자녀 프로필 관리 (전환 / 추가 / 이름 수정) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-[#7C3AED] stroke-[2.5]" />
+                  <span>자녀 프로필 관리 (현재: {activeProfile.name})</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setEditingProfileName(activeProfile.name);
+                    setShowRenameForm((prev) => !prev);
+                  }}
+                  className="cartoon-btn bg-[#FFF8E7] text-[#5C4F73] px-2 py-0.5 text-[10px] font-extrabold flex items-center gap-1"
+                >
+                  <Pencil className="w-3 h-3 stroke-[2.5]" />
+                  이름 수정
+                </button>
+              </div>
+
+              <div className="cartoon-card-sm bg-white p-2.5 space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {profiles.map((prof) => {
+                    const isActive = prof.id === activeProfileKey;
+                    return (
+                      <button
+                        key={prof.id}
+                        type="button"
+                        onClick={() => {
+                          playClickSound();
+                          switchProfile(prof.id);
+                          setShowRenameForm(false);
+                          flashMsg(`'${prof.name}' 프로필로 전환했어요.`);
+                        }}
+                        className={`cartoon-btn px-2.5 py-1 text-xs font-extrabold flex items-center gap-1 ${
+                          isActive
+                            ? 'bg-[#FFCE31] text-[#2B2338]'
+                            : 'bg-[#FFF8E7] text-[#5C4F73]'
+                        }`}
+                      >
+                        <span>{prof.name}</span>
+                        {isActive && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {showRenameForm && (
+                  <form
+                    onSubmit={handleRenameActiveProfile}
+                    className="flex items-center gap-1.5 pt-1 border-t border-[#EFE3CC]"
+                  >
+                    <input
+                      type="text"
+                      maxLength={16}
+                      value={editingProfileName}
+                      onChange={(e) => setEditingProfileName(e.target.value)}
+                      placeholder="새 프로필 이름"
+                      aria-label="프로필 이름 수정"
+                      className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1 text-xs font-extrabold text-[#2B2338]"
+                    />
+                    <button
+                      type="submit"
+                      className="cartoon-btn bg-[#4ADE80] text-[#2B2338] px-2.5 py-1 text-[11px] font-extrabold shrink-0"
+                    >
+                      저장
+                    </button>
+                  </form>
+                )}
+
+                <form
+                  onSubmit={handleAddProfile}
+                  className="flex items-center gap-1.5 pt-1 border-t border-[#EFE3CC]"
+                >
+                  <input
+                    type="text"
+                    maxLength={16}
+                    value={newProfileName}
+                    onChange={(e) => setNewProfileName(e.target.value)}
+                    placeholder="새 자녀 이름 추가 (예: Minji)"
+                    aria-label="새 자녀 프로필 이름"
+                    className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1 text-xs font-extrabold text-[#2B2338]"
+                  />
+                  <button
+                    type="submit"
+                    className="cartoon-btn bg-[#A78BFA] text-white px-2.5 py-1 text-[11px] font-extrabold flex items-center gap-1 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                    추가
+                  </button>
+                </form>
+
+                <p className="text-[10px] font-bold text-[#7A6F8E]">
+                  각 프로필의 펫·별·방·장비·학습·오답·학년 설정이 완전히 분리 저장됩니다.
+                </p>
+              </div>
+            </div>
 
             {/* 오늘의 학습 리포트 */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-[#7C3AED] stroke-[2.5]" />
-                <span>오늘의 학습 리포트 ({todayRecord.date})</span>
+                <span>오늘의 학습 리포트 · {activeProfile.name} ({todayRecord.date})</span>
               </h3>
               <div className="grid grid-cols-3 gap-2">
                 {SUBJECT_LIST.map((subj) => {
@@ -266,10 +649,70 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               </div>
             </div>
 
+            {/* 최근 7일 주간 학습 리포트 */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
+                  <CalendarDays className="w-4 h-4 text-[#0284C7] stroke-[2.5]" />
+                  <span>최근 7일 주간 리포트 · {activeProfile.name}</span>
+                </h3>
+                <span className="text-[10px] font-bold text-[#7A6F8E] font-num">
+                  {weeklyReport.startDate.slice(5)} ~ {weeklyReport.endDate.slice(5)}
+                </span>
+              </div>
+
+              <div className="cartoon-card-sm bg-[#F8FAFC] p-2.5 space-y-2">
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="bg-white border-2 border-[#2B2338] rounded-xl p-2">
+                    <div className="text-[10px] font-bold text-[#6B5E80]">공부한 날</div>
+                    <div className="text-sm font-extrabold text-[#2B2338] font-num mt-0.5">
+                      {weeklyReport.studyDays}일 / 7일
+                    </div>
+                  </div>
+                  <div className="bg-white border-2 border-[#2B2338] rounded-xl p-2">
+                    <div className="text-[10px] font-bold text-[#6B5E80]">첫 시도 정답률</div>
+                    <div className="text-sm font-extrabold text-[#15803D] font-num mt-0.5">
+                      {weeklyReport.firstTryAccuracyPct}%
+                    </div>
+                  </div>
+                  <div className="bg-white border-2 border-[#2B2338] rounded-xl p-2">
+                    <div className="text-[10px] font-bold text-[#6B5E80]">오답 복습 성공</div>
+                    <div className="text-sm font-extrabold text-[#BE123C] font-num mt-0.5">
+                      {weeklyReport.nextDayReviewCorrectCount}문제
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  {SUBJECT_LIST.map((subj) => {
+                    const solved = weeklyReport.solvedBySubject[subj.id];
+                    const correct = weeklyReport.correctBySubject[subj.id];
+                    const pct = solved > 0 ? Math.round((correct / solved) * 100) : 0;
+                    return (
+                      <div
+                        key={subj.id}
+                        className="bg-[#FFFDF5] border border-[#D8CEBE] rounded-xl px-2 py-1.5"
+                      >
+                        <div className="text-[10px] font-extrabold text-[#5C4F73]">
+                          {subj.label}
+                        </div>
+                        <div className="text-xs font-extrabold text-[#2B2338] font-num">
+                          {solved}문제
+                        </div>
+                        <div className="text-[9px] font-bold text-[#7A6F8E] font-num">
+                          정답 {pct}%
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/* 과목별 기본 난이도 고정 */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold text-[#5C4F73]">
-                과목별 기본 난이도 고정 (학습 탭 자동 반영)
+                {activeProfile.name} 과목별 기본 난이도 고정 (프로필별 저장)
               </h3>
               <div className="space-y-1.5">
                 {SUBJECT_LIST.map((subj) => {
@@ -337,41 +780,171 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               </div>
             </div>
 
-            {/* 보너스 코드 입력 */}
+            {/* 선택형 4자리 PIN 잠금 토글 (기본값: 구구단 인증 유지) */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
-                <Gift className="w-4 h-4 text-[#EC4899] stroke-[2.5]" />
-                <span>보너스 코드 입력</span>
+                <KeyRound className="w-4 h-4 text-[#7C3AED] stroke-[2.5]" />
+                <span>학부모 잠금 방식</span>
               </h3>
-              <form
-                onSubmit={handleRedeemBonusCode}
-                className="cartoon-card-sm bg-white p-2.5 flex items-center gap-1.5"
-              >
-                <input
-                  type="text"
-                  value={bonusCodeInput}
-                  onChange={(e) => setBonusCodeInput(e.target.value)}
-                  onFocus={(e) => {
-                    const target = e.currentTarget;
-                    window.setTimeout(() => {
-                      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 180);
-                  }}
-                  placeholder="코드를 입력하세요"
-                  aria-label="보너스 코드 입력"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  enterKeyHint="done"
-                  className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2B2338] placeholder:text-[#9A8FB0] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]/50"
-                />
-                <button
-                  type="submit"
-                  className="cartoon-btn bg-[#FFCE31] text-[#2B2338] px-3.5 py-1.5 text-xs font-extrabold shrink-0"
-                >
-                  확인
-                </button>
-              </form>
+              <div className="cartoon-card-sm bg-white p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold text-[#2B2338]">
+                      선택형 4자리 PIN 잠금
+                    </div>
+                    <div className="text-[10px] font-bold text-[#6B5E80]">
+                      {isPinLockActive
+                        ? 'PIN 잠금 사용 중 (끄면 구구단 인증)'
+                        : '기본 구구단 인증 사용 중'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isPinLockActive}
+                    onClick={handleTogglePin}
+                    className={`cartoon-btn px-3 py-1 text-[11px] font-extrabold shrink-0 ${
+                      isPinLockActive
+                        ? 'bg-[#4ADE80] text-[#2B2338]'
+                        : 'bg-[#F3EFE6] text-[#5C4F73]'
+                    }`}
+                  >
+                    {isPinLockActive ? '켜짐' : '꺼짐'}
+                  </button>
+                </div>
+
+                {(showPinEditor || isPinLockActive) && (
+                  <form onSubmit={handleSavePin} className="flex items-center gap-1.5 pt-1 border-t border-[#EFE3CC]">
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={pinDraft}
+                      onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder={isPinLockActive ? '새 4자리 PIN 변경' : '4자리 숫자 입력'}
+                      aria-label="새 4자리 PIN 입력"
+                      className="flex-1 min-w-0 bg-[#FFF8E7] border-2 border-[#2B2338] rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#2B2338]"
+                    />
+                    <button
+                      type="submit"
+                      className="cartoon-btn bg-[#A78BFA] text-white px-3 py-1.5 text-[11px] font-extrabold shrink-0"
+                    >
+                      PIN 저장
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            {/* 저장·클라우드 백업 상태, 충돌 해결 및 수동 JSON 내보내기/가져오기 */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#5C4F73] flex items-center gap-1.5">
+                  <Cloud className="w-4 h-4 text-[#0284C7] stroke-[2.5]" />
+                  <span>데이터 백업 및 복원</span>
+                </h3>
+                <span className={`cartoon-badge px-2 py-0.5 text-[10px] font-extrabold ${backupBadge.cls}`}>
+                  {backupBadge.label}
+                </span>
+              </div>
+
+              <div className="cartoon-card-sm bg-white p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#6B5E80]">
+                  <span className="truncate">
+                    마지막 클라우드 백업: {formatKoreanTime(lastCloudBackupAt)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isSyncBusy}
+                    onClick={handleManualSync}
+                    className="cartoon-btn bg-[#E0F2FE] text-[#0369A1] px-2 py-1 text-[10px] font-extrabold flex items-center gap-1 shrink-0"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${isSyncBusy || isBackupSyncing ? 'animate-spin' : ''}`} />
+                    동기화 재시도
+                  </button>
+                </div>
+
+                {/* 충돌 감지 시 3가지 복원 선택지 */}
+                {backupConflict && (
+                  <div className="rounded-xl bg-[#FFE4E6] border-2 border-[#BE123C] p-2.5 space-y-2">
+                    <div className="flex items-start gap-1.5 text-[11px] font-extrabold text-[#881337]">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        서버에 더 최신 백업({formatKoreanTime(backupConflict.remoteUpdatedAt)})이 있어요. 덮어쓰지 않고 보관 중입니다.
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1">
+                      <button
+                        type="button"
+                        disabled={isSyncBusy}
+                        onClick={() => handleResolveConflict('keep-local')}
+                        className="cartoon-btn bg-[#FFCE31] text-[#2B2338] py-1.5 text-[10px] font-extrabold"
+                      >
+                        로컬 유지
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSyncBusy}
+                        onClick={() => handleResolveConflict('use-server')}
+                        className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] py-1.5 text-[10px] font-extrabold"
+                      >
+                        서버 복원
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSyncBusy || !backupConflict.previousState}
+                        onClick={() => handleResolveConflict('restore-previous')}
+                        className={`cartoon-btn py-1.5 text-[10px] font-extrabold ${
+                          backupConflict.previousState
+                            ? 'bg-white text-[#2B2338]'
+                            : 'bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed'
+                        }`}
+                      >
+                        이전 지점
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 수동 JSON 백업/복원 + 직전 복원 지점 불러오기 */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5 stroke-[2.5]" />
+                    JSON 내보내기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="cartoon-btn bg-[#FFF8E7] text-[#2B2338] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <Upload className="w-3.5 h-3.5 stroke-[2.5]" />
+                    JSON 가져오기
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportFile}
+                    className="hidden"
+                  />
+                </div>
+
+                {isSupabaseConfigured && (
+                  <button
+                    type="button"
+                    disabled={isSyncBusy}
+                    onClick={handleRestorePreviousPoint}
+                    className="cartoon-btn w-full bg-[#F3EFE6] text-[#5C4F73] py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <History className="w-3.5 h-3.5 stroke-[2.5]" />
+                    직전 클라우드 복원 지점 불러오기
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* 튜토리얼 다시 보기 & 전체 데이터 초기화 */}
@@ -430,14 +1003,14 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               )}
             </div>
 
-            {/* 개발 환경 전용 테스트 도구 (정식 프로덕션 빌드에서는 UI와 실행 경로 모두 완전 제거됨) */}
-            {import.meta.env.DEV && devGrantTestStars && devUnlockStages && (
-              <details className="cartoon-card-sm bg-[#FFF8E7] px-3 py-2">
+            {/* 개발 환경 전용 테스트 도구 (프로덕션 빌드에서는 치트 코드 포함 완전 격리·제거됨) */}
+            {import.meta.env.DEV && devGrantTestStars && devUnlockStages && redeemBonusCode && (
+              <details className="cartoon-card-sm bg-[#FFF8E7] px-3 py-2 space-y-2">
                 <summary className="text-[11px] font-extrabold text-[#6B5E80] cursor-pointer flex items-center justify-between list-none">
                   <span>[개발 전용 테스트 도구] 검증용 치트 열기</span>
                   <ChevronDown className="w-3.5 h-3.5" />
                 </summary>
-                <div className="grid grid-cols-2 gap-2 mt-2.5">
+                <div className="grid grid-cols-2 gap-2 mt-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -463,6 +1036,28 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
                     스테이지 전체 해금
                   </button>
                 </div>
+                <form
+                  onSubmit={handleRedeemBonusCode}
+                  className="flex items-center gap-1.5 pt-1"
+                >
+                  <Gift className="w-4 h-4 text-[#EC4899] shrink-0" />
+                  <input
+                    type="text"
+                    value={bonusCodeInput}
+                    onChange={(e) => setBonusCodeInput(e.target.value)}
+                    placeholder="개발 전용 보너스 코드"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="flex-1 min-w-0 bg-white border-2 border-[#2B2338] rounded-xl px-2 py-1 text-[11px] font-extrabold text-[#2B2338]"
+                  />
+                  <button
+                    type="submit"
+                    className="cartoon-btn bg-[#FFCE31] text-[#2B2338] px-2.5 py-1 text-[11px] font-extrabold shrink-0"
+                  >
+                    확인
+                  </button>
+                </form>
               </details>
             )}
 

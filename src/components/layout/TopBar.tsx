@@ -1,4 +1,5 @@
-import { Lock, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Lock, User, Volume2, VolumeX } from 'lucide-react';
 import { getPetImageUrl, getPetSpeciesById } from '../../data/pets';
 import {
   getPetGrowthProgress,
@@ -12,10 +13,20 @@ interface TopBarProps {
 
 /** 상용 2D 카툰 게임 스타일 상단 HUD 바 */
 export function TopBar({ onOpenParentModal }: TopBarProps) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const stars = useGameStore((s) => s.stars);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const profiles = useGameStore((s) => s.profiles);
+  const activeProfileKey = useGameStore((s) => s.activeProfileKey);
+  const switchProfile = useGameStore((s) => s.switchProfile);
+  const isBattleInProgress = useGameStore((s) => s.isBattleInProgress);
   const currentPet = useGameStore((s) => s.getCurrentPet());
+  const activeProfile =
+    profiles.find((p) => p.id === activeProfileKey) ??
+    profiles[0] ?? { id: activeProfileKey, name: activeProfileKey, createdAt: '' };
   const growth = getPetGrowthProgress(
     currentPet.exp,
     currentPet.level ?? 1,
@@ -24,22 +35,87 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   const speciesMeta = getPetSpeciesById(currentPet.speciesId);
   const petThumbUrl = getPetImageUrl(currentPet.speciesId, currentPet.stage);
 
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [profileMenuOpen]);
+
   return (
     <header className="shrink-0 bg-gradient-to-b from-[#FFE055] via-[#FFCF33] to-[#F5B400] border-b-[3px] border-[#3D2314] px-2 py-1.5 shadow-[0_3px_8px_rgba(61,35,20,0.14)] z-20">
       <div className="flex items-center justify-between gap-1.5">
-        {/* 좌측: 반짝이는 학습 별 뱃지 (실제 star_coin.png) */}
-        <div
-          className="cartoon-badge flex items-center gap-1 bg-[#FFFDF7] px-2 py-1 shrink-0"
-          aria-label={`보유 학습 별 ${stars}개`}
-        >
-          <img
-            src="/assets/items/star_coin.png"
-            alt="학습 별"
-            className="w-5 h-5 object-contain animate-star-twinkle"
-          />
-          <span className="font-num font-bold text-sm tracking-tight text-[#3D2314] tabular-nums">
-            {stars.toLocaleString()}
-          </span>
+        {/* 좌측: 자녀 프로필 빠른 전환 버튼 + 학습 별 뱃지 */}
+        <div className="flex items-center gap-1 shrink-0">
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              disabled={isBattleInProgress}
+              onClick={() => {
+                playClickSound();
+                setProfileMenuOpen((prev) => !prev);
+              }}
+              aria-label={`자녀 프로필 전환 (현재 ${activeProfile.name})`}
+              aria-expanded={profileMenuOpen}
+              className="cartoon-btn flex items-center gap-0.5 bg-[#FFFDF7] text-[#3D2314] px-1.5 py-1 text-[11px] font-extrabold max-w-[72px] disabled:opacity-60"
+            >
+              <User className="w-3.5 h-3.5 text-[#7C3AED] stroke-[2.6] shrink-0" />
+              <span className="truncate">{activeProfile.name}</span>
+              <ChevronDown className="w-3 h-3 stroke-[2.6] shrink-0" />
+            </button>
+
+            {profileMenuOpen && (
+              <div
+                role="menu"
+                className="absolute left-0 top-full mt-1.5 w-40 cartoon-card bg-[#FFFDF7] p-1.5 space-y-1 z-50 shadow-xl animate-pop-in"
+              >
+                <div className="px-2 py-0.5 text-[10px] font-extrabold text-[#7A6F8E]">
+                  아이 프로필 선택
+                </div>
+                {profiles.map((prof) => {
+                  const isCurrent = prof.id === activeProfileKey;
+                  return (
+                    <button
+                      key={prof.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        playClickSound();
+                        switchProfile(prof.id);
+                        setProfileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold text-left border-2 transition-colors ${
+                        isCurrent
+                          ? 'bg-[#FFCF33] border-[#3D2314] text-[#3D2314]'
+                          : 'bg-[#FFF8E7] border-transparent text-[#5C4F73] hover:border-[#3D2314]/30'
+                      }`}
+                    >
+                      <span className="truncate">{prof.name}</span>
+                      {isCurrent && <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div
+            className="cartoon-badge flex items-center gap-1 bg-[#FFFDF7] px-1.5 py-1 shrink-0"
+            aria-label={`보유 학습 별 ${stars}개`}
+          >
+            <img
+              src="/assets/items/star_coin.png"
+              alt="학습 별"
+              className="w-4 h-4 object-contain animate-star-twinkle"
+            />
+            <span className="font-num font-bold text-xs tracking-tight text-[#3D2314] tabular-nums">
+              {stars.toLocaleString()}
+            </span>
+          </div>
         </div>
 
         {/* 중앙: 펫 얼굴 썸네일 + 이름·성장 게이지 */}

@@ -29,14 +29,18 @@ import {
   getPetSpeciesById,
 } from '../data/pets';
 import {
+  SHARED_BACKUP_KEY,
   loadLocalBackupMeta,
   type BackupRecordKey,
   type ProfileRecordKey,
 } from '../lib/supabase';
 import { MAX_INTERNAL_STAGE } from '../data/stages';
 import type {
+  ActiveQuizSession,
   AttendanceBonusNotice,
+  BackupConflictInfo,
   BadgeUnlockNotice,
+  ChildProfileMeta,
   CombatEquipment,
   DailyRecord,
   DecorCategory,
@@ -59,6 +63,8 @@ import type {
   StudyGradeLevel,
   StudySubject,
   TrophyTier,
+  WeeklyStudyReport,
+  WrongHistoryItem,
 } from '../types/game';
 
 export { MAX_PET_LEVEL, PET_GROWTH_THRESHOLDS, getNextPetLevelExp };
@@ -70,6 +76,10 @@ export const STUDY_SET_COMPLETE_BONUS = 10;
 export const STUDY_PET_EXP_PER_CORRECT = 8;
 export const PET_LEVELUP_BONUS_STARS = 5;
 export const TUTORIAL_COMPLETION_BONUS_STARS = 100;
+/** 다음 날 오답 복습 정책 상수 (최대 3문제, 문제당 +10★, 일일 최대 +30★) */
+export const NEXT_DAY_REVIEW_MAX_QUESTIONS = 3;
+export const NEXT_DAY_REVIEW_BONUS_PER_CORRECT = 10;
+export const DAILY_NEXT_DAY_REVIEW_STAR_CAP = 30;
 /** 튜토리얼 환영 선물 기본 방 아이템·기본 모험 장비 (데이터 배열에서 최저가·기본 등급 자동 선정) */
 export const TUTORIAL_WELCOME_DECOR = getDefaultWelcomeDecorItem();
 export const TUTORIAL_WELCOME_GEAR_TEMPLATE = getDefaultWelcomeGearTemplate();
@@ -220,21 +230,163 @@ export function getPetGrowthProgress(exp: number, level = 1, levelExp = 0) {
   };
 }
 
+/** 한국 표준시(KST, UTC+9) 기준 YYYY-MM-DD 날짜 문자열 반환 */
+export function getKstDateString(offsetDays = 0, baseMs = Date.now()): string {
+  const kstMs = baseMs + 9 * 60 * 60 * 1000 + offsetDays * 24 * 60 * 60 * 1000;
+  const d = new Date(kstMs);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function getTodayDateString(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return getKstDateString(0);
 }
 
 function getYesterdayDateString(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return getKstDateString(-1);
+}
+
+/** 기본 자녀 프로필 2종 (Theo, Eden) */
+export function createDefaultProfiles(): ChildProfileMeta[] {
+  return [
+    { id: 'theo', name: 'Theo', createdAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'eden', name: 'Eden', createdAt: '2026-01-01T00:00:00.000Z' },
+  ];
+}
+
+function sanitizeProfilesList(raw: unknown): ChildProfileMeta[] {
+  if (!Array.isArray(raw)) return createDefaultProfiles();
+  const seen = new Set<string>();
+  const valid: ChildProfileMeta[] = [];
+  for (const item of raw) {
+    if (
+      item &&
+      typeof item === 'object' &&
+      typeof (item as ChildProfileMeta).id === 'string' &&
+      /^[a-zA-Z0-9_-]{1,64}$/.test((item as ChildProfileMeta).id) &&
+      (item as ChildProfileMeta).id !== SHARED_BACKUP_KEY &&
+      typeof (item as ChildProfileMeta).name === 'string' &&
+      (item as ChildProfileMeta).name.trim().length > 0 &&
+      !seen.has((item as ChildProfileMeta).id)
+    ) {
+      seen.add((item as ChildProfileMeta).id);
+      valid.push({
+        id: (item as ChildProfileMeta).id,
+        name: (item as ChildProfileMeta).name.trim().slice(0, 16),
+        createdAt:
+          typeof (item as ChildProfileMeta).createdAt === 'string'
+            ? (item as ChildProfileMeta).createdAt
+            : '2026-01-01T00:00:00.000Z',
+      });
+    }
+  }
+  return valid.length > 0 ? valid : createDefaultProfiles();
+}
+
+function sanitizeFixedGradeMap(
+  raw: unknown,
+): Record<StudySubject, StudyGradeLevel | null> {
+  const defaults: Record<StudySubject, StudyGradeLevel | null> = {
+    english: null,
+    math: null,
+    korean: null,
+  };
+  if (!raw || typeof raw !== 'object') return defaults;
+  const obj = raw as Record<string, unknown>;
+  for (const subj of ['english', 'math', 'korean'] as StudySubject[]) {
+    const v = obj[subj];
+    if (typeof v === 'number' && v >= 1 && v <= 6) {
+      defaults[subj] = Math.floor(v) as StudyGradeLevel;
+    } else {
+      defaults[subj] = null;
+    }
+  }
+  return defaults;
+}
+
+/** 최근 N일(기본 7일, KST 기준) 학부모용 주간 학습 리포트 순수 집계 함수 */
+export function computeWeeklyStudyReport(
+  dailyRecords: Record<string, DailyRecord>,
+  days = 7,
+  todayKst = getTodayDateString(),
+): WeeklyStudyReport {
+  const safeDays = Math.max(1, Math.min(31, Math.floor(days)));
+  const [y, m, d] = todayKst.split('-').map(Number);
+  const baseUtcMs = Date.UTC(y || 2026, (m || 1) - 1, d || 1);
+
+  const formatOffset = (offsetDays: number): string => {
+    const dt = new Date(baseUtcMs + offsetDays * 24 * 60 * 60 * 1000);
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    return `${yy}-${mm}-${dd}`;
+  };
+
+  const startDate = formatOffset(-(safeDays - 1));
+  const endDate = formatOffset(0);
+
+  const solvedBySubject: Record<StudySubject, number> = {
+    korean: 0,
+    english: 0,
+    math: 0,
+  };
+  const correctBySubject: Record<StudySubject, number> = {
+    korean: 0,
+    english: 0,
+    math: 0,
+  };
+  let studyDays = 0;
+  let nextDayReviewCorrectCount = 0;
+  let adventuresPlayed = 0;
+
+  for (let offset = -(safeDays - 1); offset <= 0; offset += 1) {
+    const dateKey = formatOffset(offset);
+    const rec = dailyRecords[dateKey];
+    if (!rec) continue;
+    const kSolved = rec.study?.korean?.solved ?? 0;
+    const eSolved = rec.study?.english?.solved ?? 0;
+    const mSolved = rec.study?.math?.solved ?? 0;
+    const kCorrect = rec.study?.korean?.correct ?? 0;
+    const eCorrect = rec.study?.english?.correct ?? 0;
+    const mCorrect = rec.study?.math?.correct ?? 0;
+    const revCorrect = rec.nextDayReviewCorrectCount ?? 0;
+
+    solvedBySubject.korean += kSolved;
+    solvedBySubject.english += eSolved;
+    solvedBySubject.math += mSolved;
+    correctBySubject.korean += kCorrect;
+    correctBySubject.english += eCorrect;
+    correctBySubject.math += mCorrect;
+    nextDayReviewCorrectCount += revCorrect;
+    adventuresPlayed += rec.adventuresPlayed ?? 0;
+
+    if (kSolved + eSolved + mSolved > 0 || revCorrect > 0) {
+      studyDays += 1;
+    }
+  }
+
+  const totalSolved =
+    solvedBySubject.korean + solvedBySubject.english + solvedBySubject.math;
+  const totalFirstTryCorrect =
+    correctBySubject.korean + correctBySubject.english + correctBySubject.math;
+  const firstTryAccuracyPct =
+    totalSolved > 0 ? Math.round((totalFirstTryCorrect / totalSolved) * 100) : 0;
+
+  return {
+    days: safeDays,
+    startDate,
+    endDate,
+    studyDays,
+    solvedBySubject,
+    correctBySubject,
+    totalSolved,
+    totalFirstTryCorrect,
+    firstTryAccuracyPct,
+    nextDayReviewCorrectCount,
+    adventuresPlayed,
+  };
 }
 
 /** 가구 드래그 영역 클램핑 (벽면 y: 12~44%, 바닥 y: 52~88%, x: 10~90%) */
@@ -485,6 +637,37 @@ function sanitizePersistedState(state: Partial<GameState>) {
     );
   }
 
+  const completedSessionIds = Array.isArray(state.completedSessionIds)
+    ? state.completedSessionIds
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+        .slice(-200)
+    : [];
+
+  const wrongHistory: WrongHistoryItem[] = Array.isArray(state.wrongHistory)
+    ? state.wrongHistory
+        .filter(
+          (item): item is WrongHistoryItem =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.questionId === 'string' &&
+            typeof item.subject === 'string' &&
+            typeof item.wrongDate === 'string' &&
+            typeof item.reviewed === 'boolean',
+        )
+        .slice(-300)
+    : [];
+
+  const rawSession = state.activeQuizSession;
+  const activeQuizSession: ActiveQuizSession | null =
+    rawSession &&
+    typeof rawSession === 'object' &&
+    typeof rawSession.sessionId === 'string' &&
+    Array.isArray(rawSession.questionIds) &&
+    rawSession.questionIds.length > 0 &&
+    !completedSessionIds.includes(rawSession.sessionId)
+      ? rawSession
+      : null;
+
   return {
     ownedDecorIds: [...validOwned],
     roomPlacement,
@@ -495,6 +678,9 @@ function sanitizePersistedState(state: Partial<GameState>) {
     selectedAdventurePetId: rawAdvPetId,
     currentStage: rawCurrentStage,
     expFormulaVersion: CURRENT_EXP_FORMULA_VERSION,
+    activeQuizSession,
+    completedSessionIds,
+    wrongHistory,
   };
 }
 
@@ -564,6 +750,11 @@ function createInitialGameState(): GameState {
       dailyAdventureLimit: null,
     },
     dailyRecords: {},
+    activeQuizSession: null,
+    completedSessionIds: [],
+    wrongHistory: [],
+    profiles: createDefaultProfiles(),
+    profileSnapshots: {},
     expFormulaVersion: CURRENT_EXP_FORMULA_VERSION,
     starterSelected: false,
     tutorialCompleted: false,
@@ -610,9 +801,11 @@ export interface StudySessionCommitResult {
   recommendNextGrade: boolean;
   newlyMastered: boolean;
   newBadges: BadgeUnlockNotice[];
+  /** 이미 보상이 지급된 sessionId 재제출 시 true */
+  alreadyCompleted?: boolean;
 }
 
-/** 프로필별(theo, eden) 순수 게임 상태 추출 */
+/** 프로필별(theo, eden, 사용자 추가 프로필) 순수 게임 상태 추출 (과목별 학년 고정 포함) */
 function extractProfileState(s: GameState) {
   return {
     stars: s.stars,
@@ -654,6 +847,10 @@ function extractProfileState(s: GameState) {
     maxAttendanceStreak: s.maxAttendanceStreak,
     totalAttendanceDays: s.totalAttendanceDays,
     dailyRecords: s.dailyRecords,
+    activeQuizSession: s.activeQuizSession,
+    completedSessionIds: s.completedSessionIds,
+    wrongHistory: s.wrongHistory,
+    fixedGradeBySubject: sanitizeFixedGradeMap(s.parentSettings?.fixedGradeBySubject),
     expFormulaVersion: s.expFormulaVersion ?? CURRENT_EXP_FORMULA_VERSION,
     starterSelected: s.starterSelected,
     tutorialCompleted: s.tutorialCompleted,
@@ -661,29 +858,65 @@ function extractProfileState(s: GameState) {
   };
 }
 
-/** 공용 설정 상태(shared) 추출 */
-function extractSharedState(s: GameState) {
+function createFreshProfilePayload(): Record<string, unknown> {
+  return extractProfileState(createInitialGameState());
+}
+
+/** 공용 가족 설정 상태(shared) 추출 */
+function extractSharedState(s: GameState & { activeProfileKey?: string }) {
   return {
     soundEnabled: s.soundEnabled,
-    parentSettings: s.parentSettings,
+    parentSettings: {
+      dailyAdventureLimit: s.parentSettings.dailyAdventureLimit,
+      pinEnabled: s.parentSettings.pinEnabled ?? false,
+      pinCode: s.parentSettings.pinCode ?? null,
+    },
+    profiles: s.profiles,
+    activeProfileKey: s.activeProfileKey ?? s.profiles[0]?.id ?? 'theo',
   };
 }
 
 /** localStorage(starry-pets-storage-v4) 영속 저장용 전체 상태 추출 */
-function extractPersistableState(s: GameState) {
+function extractPersistableState(s: GameState & { activeProfileKey?: string }) {
+  const activeKey = s.activeProfileKey ?? s.profiles[0]?.id ?? 'theo';
+  const activeSnap = extractProfileState(s);
   return {
-    ...extractProfileState(s),
-    ...extractSharedState(s),
+    ...activeSnap,
+    soundEnabled: s.soundEnabled,
+    parentSettings: s.parentSettings,
+    profiles: s.profiles,
+    activeProfileKey: activeKey,
+    profileSnapshots: {
+      ...s.profileSnapshots,
+      [activeKey]: activeSnap,
+    },
   };
 }
 
 export type TutorialStep = 1 | 2 | 3 | 4 | 5 | 6;
 
+let pendingAppReloadTriggered = false;
+
 export interface GameStore extends GameState {
   /** 오프라인 우선 자동 백업 대기 플래그 (localStorage partialize 제외, 별도 메타 키로 영속화) */
   pendingBackup: boolean;
-  /** 현재 활성 프로필 백업 키 ('theo' | 'eden') */
+  /** 클라우드 백업 진행 중 / 마지막 백업 시각 / 충돌 정보 (비영구 UI 메타데이터) */
+  isBackupSyncing: boolean;
+  lastCloudBackupAt: string | null;
+  backupConflict: BackupConflictInfo | null;
+  /** PWA 새 버전 활성화 후 학습/전투 종료 시 1회 안전 새로고침 대기 플래그 */
+  pendingAppUpdate: boolean;
+  isQuizInProgress: boolean;
+  isBattleInProgress: boolean;
+  /** 현재 활성 프로필 백업 키 (기본 'theo', 자녀 프로필 전환 지원) */
   activeProfileKey: ProfileRecordKey;
+  /** 자녀 프로필 전환 / 추가 / 이름 수정 / 조회 */
+  switchProfile: (profileId: ProfileRecordKey) => boolean;
+  addProfile: (name: string) => ChildProfileMeta | null;
+  renameProfile: (profileId: ProfileRecordKey, name: string) => boolean;
+  getActiveProfile: () => ChildProfileMeta;
+  /** 현재 활성 프로필의 최근 N일(기본 7일) 주간 학습 리포트 계산 */
+  getWeeklyReport: (days?: number, todayKst?: string) => WeeklyStudyReport;
   /** 온보딩 스타팅 선택 및 6단계 튜토리얼 런타임 상태 (비영구 UI 메타데이터) */
   showStarterPicker: boolean;
   tutorialActive: boolean;
@@ -701,6 +934,17 @@ export interface GameStore extends GameState {
   tutorialReplayMode: boolean;
   tutorialToast: string | null;
   setPendingBackup: (pending: boolean) => void;
+  setBackupUiMeta: (partial: {
+    pendingBackup?: boolean;
+    isSyncing?: boolean;
+    lastSyncedAt?: string | null;
+    conflict?: BackupConflictInfo | null;
+  }) => void;
+  setPendingAppUpdate: (pending: boolean) => void;
+  setQuizInProgress: (active: boolean) => void;
+  setBattleInProgress: (active: boolean) => void;
+  applyPendingAppUpdateIfSafe: () => boolean;
+  getAllBackupKeys: () => BackupRecordKey[];
   getBackupRecordPayload: (key: BackupRecordKey) => Record<string, unknown> | null;
   applyRestoredBackup: (key: BackupRecordKey, stateJson: Record<string, unknown>) => boolean;
   selectStarterPet: (speciesId: PetSpeciesId) => void;
@@ -748,12 +992,32 @@ export interface GameStore extends GameState {
   adoptPetEgg: (speciesId: PetSpeciesId) => boolean;
   /** 문제 1개 정답/오답 시 콤보·오답복습 뱃지 기록 */
   recordQuizAnswer: (isCorrect: boolean, isReview: boolean) => void;
+  /** 진행 중 퀴즈 세션 저장/초기화 (이어하기용) */
+  saveActiveQuizSession: (session: ActiveQuizSession | null) => void;
+  /** 1차 시도 오답을 다음 날 오답 복습 큐에 기록 */
+  recordWrongQuestion: (
+    questionId: string,
+    subject: StudySubject,
+    dateOverride?: string,
+  ) => void;
+  /** 오늘 복습 가능한 '어제 이전 틀린 문제' 최대 3건 조회 */
+  getDueNextDayReviewItems: (todayKst?: string) => WrongHistoryItem[];
+  /** 오늘 남은 다음 날 오답 복습 보너스 별 상한 조회 */
+  getRemainingNextDayReviewStars: (todayKst?: string) => number;
+  /** 다음 날 오답 복습 1문제 정답 처리 (일일 보너스 상한 적용) */
+  completeNextDayReviewAnswer: (
+    questionId: string,
+    todayKst?: string,
+  ) => { starsGranted: number; cappedOut: boolean; remainingCap: number };
+  /** 다음 날 오답 복습 세션 완료 기록 (중복 보상 차단) */
+  finishNextDayReviewSession: (sessionId?: string) => boolean;
   recordStudySession: (
     subject: StudySubject,
     grade: StudyGradeLevel,
     solvedQuestionIdsInSet: string[],
     firstTryCorrect: number,
     starsEarned: number,
+    sessionId?: string,
   ) => StudySessionCommitResult;
   upgradeStat: (stat: keyof StatUpgrades) => boolean;
   /** 펫별 개별 스킬 레벨 조회 및 강화 (Lv.1 ~ Lv.100) */
@@ -799,8 +1063,8 @@ export interface GameStore extends GameState {
   /** 개발 환경 전용 테스트 도구 (프로덕션 빌드에서는 존재하지 않음) */
   devGrantTestStars?: (amount: number) => void;
   devUnlockStages?: () => void;
-  /** 보너스 코드 검증 및 별 지급 (프로덕션 포함 실기기 테스트·이벤트 지원) */
-  redeemBonusCode: (rawCode: string) => { success: boolean; grantedStars: number };
+  /** 개발 환경 전용 보너스 코드 (+100,000별, 프로덕션 빌드 완전 격리) */
+  redeemBonusCode?: (rawCode: string) => { success: boolean; grantedStars: number };
   exportSaveJson: () => string;
   importSaveJson: (rawJson: string) => boolean;
   setCurrentPet: (petId: string) => void;
@@ -818,6 +1082,12 @@ export const useGameStore = create<GameStore>()(
     (set, get) => ({
       ...createInitialGameState(),
       pendingBackup: loadLocalBackupMeta().pendingBackup,
+      isBackupSyncing: false,
+      lastCloudBackupAt: loadLocalBackupMeta().lastSyncedAt,
+      backupConflict: null,
+      pendingAppUpdate: false,
+      isQuizInProgress: false,
+      isBattleInProgress: false,
       activeProfileKey: 'theo',
       showStarterPicker: true,
       tutorialActive: false,
@@ -832,47 +1102,255 @@ export const useGameStore = create<GameStore>()(
 
       setPendingBackup: (pending) => set({ pendingBackup: pending }),
 
+      setBackupUiMeta: (partial) =>
+        set((state) => ({
+          pendingBackup:
+            partial.pendingBackup !== undefined ? partial.pendingBackup : state.pendingBackup,
+          isBackupSyncing:
+            partial.isSyncing !== undefined ? partial.isSyncing : state.isBackupSyncing,
+          lastCloudBackupAt:
+            partial.lastSyncedAt !== undefined ? partial.lastSyncedAt : state.lastCloudBackupAt,
+          backupConflict:
+            partial.conflict !== undefined ? partial.conflict : state.backupConflict,
+        })),
+
+      setPendingAppUpdate: (pending) => set({ pendingAppUpdate: pending }),
+
+      setQuizInProgress: (active) => set({ isQuizInProgress: active }),
+
+      setBattleInProgress: (active) => set({ isBattleInProgress: active }),
+
+      applyPendingAppUpdateIfSafe: () => {
+        const state = get();
+        if (
+          !state.pendingAppUpdate ||
+          state.isQuizInProgress ||
+          state.isBattleInProgress ||
+          pendingAppReloadTriggered
+        ) {
+          return false;
+        }
+        pendingAppReloadTriggered = true;
+        set({ pendingAppUpdate: false });
+        if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
+          window.location.reload();
+        }
+        return true;
+      },
+
+      getAllBackupKeys: () => {
+        const s = get();
+        const ids = s.profiles.map((p) => p.id);
+        return [...ids, SHARED_BACKUP_KEY];
+      },
+
       getBackupRecordPayload: (key) => {
         const s = get();
-        if (key === 'shared') {
+        if (key === SHARED_BACKUP_KEY) {
           return extractSharedState(s);
         }
         if (key === s.activeProfileKey) {
           return extractProfileState(s);
         }
-        return null;
+        const snap = s.profileSnapshots[key];
+        return snap ? { ...snap } : null;
+      },
+
+      switchProfile: (profileId) => {
+        const state = get();
+        if (profileId === state.activeProfileKey) return true;
+        const targetMeta = state.profiles.find((p) => p.id === profileId);
+        if (!targetMeta) return false;
+
+        // 1) 현재 활성 프로필 스냅샷 저장 (과목별 학년 설정 포함)
+        const savedCurrent = extractProfileState(state);
+        const nextSnapshots: Record<string, Record<string, unknown>> = {
+          ...state.profileSnapshots,
+          [state.activeProfileKey]: savedCurrent,
+        };
+
+        // 2) 전환 대상 프로필 로드 (최초 진입 시 완전한 새 프로필 초기화)
+        const rawTarget = (nextSnapshots[profileId] ??
+          createFreshProfilePayload()) as Partial<GameState> & {
+          fixedGradeBySubject?: Record<StudySubject, StudyGradeLevel | null>;
+        };
+        const sanitized = sanitizePersistedState(rawTarget);
+        const hadProgress = hasExistingPlayProgress(rawTarget);
+        const nextStarterSelected =
+          typeof rawTarget.starterSelected === 'boolean'
+            ? rawTarget.starterSelected
+            : hadProgress;
+        const nextTutorialCompleted =
+          typeof rawTarget.tutorialCompleted === 'boolean'
+            ? rawTarget.tutorialCompleted
+            : hadProgress;
+        const nextRewardClaimed =
+          typeof rawTarget.tutorialRewardClaimed === 'boolean'
+            ? rawTarget.tutorialRewardClaimed
+            : nextTutorialCompleted;
+        const targetFixedGrade = sanitizeFixedGradeMap(rawTarget.fixedGradeBySubject);
+
+        nextSnapshots[profileId] = {
+          ...createFreshProfilePayload(),
+          ...rawTarget,
+          ...sanitized,
+          fixedGradeBySubject: targetFixedGrade,
+          starterSelected: nextStarterSelected,
+          tutorialCompleted: nextTutorialCompleted,
+          tutorialRewardClaimed: nextRewardClaimed,
+        };
+
+        set({
+          ...createInitialGameState(),
+          ...rawTarget,
+          ...sanitized,
+          activeProfileKey: profileId,
+          profiles: state.profiles,
+          profileSnapshots: nextSnapshots,
+          soundEnabled: state.soundEnabled,
+          parentSettings: {
+            ...state.parentSettings,
+            fixedGradeBySubject: targetFixedGrade,
+          },
+          activeTab: 'room',
+          starterSelected: nextStarterSelected,
+          tutorialCompleted: nextTutorialCompleted,
+          tutorialRewardClaimed: nextRewardClaimed,
+          showStarterPicker: !nextStarterSelected,
+          tutorialActive: nextStarterSelected && !nextTutorialCompleted,
+          tutorialStep: 1,
+          tutorialQuizAnswered: false,
+          tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
+          tutorialWelcomeGearId: null,
+          tutorialReplayMode: false,
+          tutorialToast: null,
+          badgeToastQueue: [],
+          pendingAttendanceBonus: null,
+          isQuizInProgress: false,
+          isBattleInProgress: false,
+        });
+        return true;
+      },
+
+      addProfile: (rawName) => {
+        const name = rawName.trim().slice(0, 16);
+        if (!name) return null;
+        const state = get();
+        const asciiSlug = name
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, '')
+          .slice(0, 20);
+        const existingIds = new Set(state.profiles.map((p) => p.id));
+        existingIds.add(SHARED_BACKUP_KEY);
+
+        let id =
+          asciiSlug && !existingIds.has(asciiSlug)
+            ? asciiSlug
+            : `child_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+        while (existingIds.has(id)) {
+          id = `child_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        const newProfile: ChildProfileMeta = {
+          id,
+          name,
+          createdAt: new Date().toISOString(),
+        };
+        const currentSaved = extractProfileState(state);
+        set({
+          profiles: [...state.profiles, newProfile],
+          profileSnapshots: {
+            ...state.profileSnapshots,
+            [state.activeProfileKey]: currentSaved,
+            [id]: createFreshProfilePayload(),
+          },
+        });
+        return newProfile;
+      },
+
+      renameProfile: (profileId, rawName) => {
+        const name = rawName.trim().slice(0, 16);
+        if (!name) return false;
+        const state = get();
+        if (!state.profiles.some((p) => p.id === profileId)) return false;
+        set({
+          profiles: state.profiles.map((p) =>
+            p.id === profileId ? { ...p, name } : p,
+          ),
+        });
+        return true;
+      },
+
+      getActiveProfile: () => {
+        const state = get();
+        return (
+          state.profiles.find((p) => p.id === state.activeProfileKey) ??
+          state.profiles[0] ?? {
+            id: state.activeProfileKey,
+            name: state.activeProfileKey,
+            createdAt: '2026-01-01T00:00:00.000Z',
+          }
+        );
+      },
+
+      getWeeklyReport: (days = 7, todayKst) => {
+        return computeWeeklyStudyReport(get().dailyRecords, days, todayKst);
       },
 
       applyRestoredBackup: (key, stateJson) => {
         if (!stateJson || typeof stateJson !== 'object') return false;
         const current = get();
 
-        if (key === 'shared') {
-          const nextShared = stateJson as Partial<Pick<GameState, 'soundEnabled' | 'parentSettings'>>;
+        if (key === SHARED_BACKUP_KEY) {
+          const nextShared = stateJson as {
+            soundEnabled?: boolean;
+            parentSettings?: Partial<ParentSettings>;
+            profiles?: ChildProfileMeta[];
+            activeProfileKey?: string;
+          };
+          const mergedProfiles = nextShared.profiles
+            ? sanitizeProfilesList(nextShared.profiles)
+            : current.profiles;
+          // 현재 활성 프로필이 목록에 남아있도록 보장
+          const ensuredProfiles = mergedProfiles.some(
+            (p) => p.id === current.activeProfileKey,
+          )
+            ? mergedProfiles
+            : [...mergedProfiles, current.getActiveProfile()];
           set({
             soundEnabled:
               typeof nextShared.soundEnabled === 'boolean'
                 ? nextShared.soundEnabled
                 : current.soundEnabled,
+            profiles: ensuredProfiles,
             parentSettings: nextShared.parentSettings
               ? {
                   ...current.parentSettings,
-                  ...nextShared.parentSettings,
-                  fixedGradeBySubject: {
-                    ...current.parentSettings.fixedGradeBySubject,
-                    ...(nextShared.parentSettings.fixedGradeBySubject ?? {}),
-                  },
+                  dailyAdventureLimit:
+                    nextShared.parentSettings.dailyAdventureLimit !== undefined
+                      ? nextShared.parentSettings.dailyAdventureLimit
+                      : current.parentSettings.dailyAdventureLimit,
+                  pinEnabled:
+                    nextShared.parentSettings.pinEnabled !== undefined
+                      ? nextShared.parentSettings.pinEnabled
+                      : current.parentSettings.pinEnabled,
+                  pinCode:
+                    nextShared.parentSettings.pinCode !== undefined
+                      ? nextShared.parentSettings.pinCode
+                      : current.parentSettings.pinCode,
+                  // 프로필별 학년 설정(fixedGradeBySubject)은 각 프로필 레코드가 우선
+                  fixedGradeBySubject: current.parentSettings.fixedGradeBySubject,
                 }
               : current.parentSettings,
           });
           return true;
         }
 
-        if (key !== current.activeProfileKey) {
-          return false;
-        }
-
-        const remoteProfile = stateJson as Partial<GameState>;
+        const remoteProfile = stateJson as Partial<GameState> & {
+          fixedGradeBySubject?: Record<StudySubject, StudyGradeLevel | null>;
+        };
         if (typeof remoteProfile.stars !== 'number' || !Array.isArray(remoteProfile.pets)) {
           return false;
         }
@@ -891,10 +1369,48 @@ export const useGameStore = create<GameStore>()(
           typeof remoteProfile.tutorialRewardClaimed === 'boolean'
             ? remoteProfile.tutorialRewardClaimed
             : nextTutorialCompleted;
+        const restoredFixedGrade = remoteProfile.fixedGradeBySubject
+          ? sanitizeFixedGradeMap(remoteProfile.fixedGradeBySubject)
+          : current.parentSettings.fixedGradeBySubject;
+
+        const normalizedSnapshot: Record<string, unknown> = {
+          ...createFreshProfilePayload(),
+          ...remoteProfile,
+          ...sanitized,
+          fixedGradeBySubject: restoredFixedGrade,
+          starterSelected: nextStarterSelected,
+          tutorialCompleted: nextTutorialCompleted,
+          tutorialRewardClaimed: nextRewardClaimed,
+        };
+
+        // 비활성 프로필이면 profileSnapshots에만 격리 저장
+        if (key !== current.activeProfileKey) {
+          const nextProfiles = current.profiles.some((p) => p.id === key)
+            ? current.profiles
+            : [
+                ...current.profiles,
+                { id: key, name: key, createdAt: new Date().toISOString() },
+              ];
+          set({
+            profiles: nextProfiles,
+            profileSnapshots: {
+              ...current.profileSnapshots,
+              [key]: normalizedSnapshot,
+            },
+          });
+          return true;
+        }
+
         set({
           ...createInitialGameState(),
           ...remoteProfile,
           ...sanitized,
+          activeProfileKey: current.activeProfileKey,
+          profiles: current.profiles,
+          profileSnapshots: {
+            ...current.profileSnapshots,
+            [key]: normalizedSnapshot,
+          },
           starterSelected: nextStarterSelected,
           tutorialCompleted: nextTutorialCompleted,
           tutorialRewardClaimed: nextRewardClaimed,
@@ -904,7 +1420,10 @@ export const useGameStore = create<GameStore>()(
           tutorialQuizAnswered: false,
           tutorialReplayMode: false,
           soundEnabled: current.soundEnabled,
-          parentSettings: current.parentSettings,
+          parentSettings: {
+            ...current.parentSettings,
+            fixedGradeBySubject: restoredFixedGrade,
+          },
           activeTab: current.activeTab,
           badgeToastQueue: [],
           pendingAttendanceBonus: null,
@@ -1837,21 +2356,159 @@ export const useGameStore = create<GameStore>()(
         });
       },
 
+      saveActiveQuizSession: (session) => {
+        set({ activeQuizSession: session });
+      },
+
+      recordWrongQuestion: (questionId, subject, dateOverride) => {
+        const wrongDate = dateOverride ?? getTodayDateString();
+        set((state) => {
+          const existingIdx = state.wrongHistory.findIndex(
+            (item) => item.questionId === questionId && !item.reviewed,
+          );
+          // 이미 미복습 상태로 저장된 문항이면 기존 틀린 날짜를 유지해 다음 날 복습 자격을 보존
+          if (existingIdx >= 0) {
+            return state;
+          }
+          const nextItem: WrongHistoryItem = {
+            questionId,
+            subject,
+            wrongDate,
+            reviewed: false,
+          };
+          return {
+            wrongHistory: [...state.wrongHistory, nextItem].slice(-300),
+          };
+        });
+      },
+
+      getDueNextDayReviewItems: (todayKst) => {
+        const today = todayKst ?? getTodayDateString();
+        const due = get().wrongHistory.filter(
+          (item) => !item.reviewed && item.wrongDate < today,
+        );
+        // 가장 최근(어제) 틀린 문제 우선 정렬, 최대 3문제
+        return [...due]
+          .sort((a, b) => b.wrongDate.localeCompare(a.wrongDate))
+          .slice(0, NEXT_DAY_REVIEW_MAX_QUESTIONS);
+      },
+
+      getRemainingNextDayReviewStars: (todayKst) => {
+        const today = todayKst ?? getTodayDateString();
+        const earned = get().dailyRecords[today]?.nextDayReviewStarsEarned ?? 0;
+        return Math.max(0, DAILY_NEXT_DAY_REVIEW_STAR_CAP - earned);
+      },
+
+      completeNextDayReviewAnswer: (questionId, todayKst) => {
+        const today = todayKst ?? getTodayDateString();
+        const state = get();
+        const hasPendingItem = state.wrongHistory.some(
+          (item) => item.questionId === questionId && !item.reviewed && item.wrongDate < today,
+        );
+        const prevDay = state.dailyRecords[today] ?? createEmptyDailyRecord(today);
+        const prevEarned = prevDay.nextDayReviewStarsEarned ?? 0;
+        const remainingBefore = Math.max(0, DAILY_NEXT_DAY_REVIEW_STAR_CAP - prevEarned);
+
+        if (!hasPendingItem) {
+          return {
+            starsGranted: 0,
+            cappedOut: remainingBefore <= 0,
+            remainingCap: remainingBefore,
+          };
+        }
+
+        const starsGranted = Math.min(NEXT_DAY_REVIEW_BONUS_PER_CORRECT, remainingBefore);
+        const remainingCap = Math.max(0, remainingBefore - starsGranted);
+        const nextHistory = state.wrongHistory.map((item) =>
+          item.questionId === questionId && !item.reviewed
+            ? { ...item, reviewed: true, reviewedDate: today }
+            : item,
+        );
+        const nextReviewCount = state.reviewCorrectCount + 1;
+        const candidates: string[] = [];
+        for (const n of [10, 50, 150]) {
+          if (nextReviewCount >= n) candidates.push(`habit_review_${n}`);
+        }
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        set({
+          stars: state.stars + starsGranted + bonusStars,
+          wrongHistory: nextHistory,
+          reviewCorrectCount: nextReviewCount,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+          dailyRecords: {
+            ...state.dailyRecords,
+            [today]: {
+              ...prevDay,
+              nextDayReviewCorrectCount: (prevDay.nextDayReviewCorrectCount ?? 0) + 1,
+              nextDayReviewStarsEarned: prevEarned + starsGranted,
+            },
+          },
+        });
+
+        return {
+          starsGranted,
+          cappedOut: remainingBefore <= 0,
+          remainingCap,
+        };
+      },
+
+      finishNextDayReviewSession: (sessionId) => {
+        const state = get();
+        if (sessionId && state.completedSessionIds.includes(sessionId)) {
+          if (state.activeQuizSession?.sessionId === sessionId) {
+            set({ activeQuizSession: null });
+          }
+          return false;
+        }
+        set({
+          activeQuizSession: null,
+          completedSessionIds: sessionId
+            ? [...state.completedSessionIds, sessionId].slice(-200)
+            : state.completedSessionIds,
+        });
+        return true;
+      },
+
       recordStudySession: (
         subject,
         grade,
         solvedQuestionIdsInSet,
         firstTryCorrect,
         starsEarned,
+        sessionId,
       ) => {
         const now = new Date();
         const today = getTodayDateString();
+        const state = get();
+
+        // 동일 sessionId 재제출 시 중복 보상 및 중복 집계 차단
+        if (sessionId && state.completedSessionIds.includes(sessionId)) {
+          if (state.activeQuizSession?.sessionId === sessionId) {
+            set({ activeQuizSession: null });
+          }
+          return {
+            recommendNextGrade: false,
+            newlyMastered: false,
+            newBadges: [],
+            alreadyCompleted: true,
+          };
+        }
+
         const setCount = solvedQuestionIdsInSet.length;
         const stageKey = `${subject}_${grade}`;
         const isHighScore = setCount > 0 && firstTryCorrect / setCount >= 0.9;
         const isPerfect = setCount > 0 && firstTryCorrect === setCount;
 
-        const state = get();
         const nextSolvedMap: Record<string, true> = { ...state.solvedQuestionIds };
         for (const qid of solvedQuestionIdsInSet) nextSolvedMap[qid] = true;
 
@@ -1970,9 +2627,13 @@ export const useGameStore = create<GameStore>()(
             ...state.dailyRecords,
             [today]: { ...prevDay, study: nextDayStudy },
           },
+          activeQuizSession: null,
+          completedSessionIds: sessionId
+            ? [...state.completedSessionIds, sessionId].slice(-200)
+            : state.completedSessionIds,
         });
 
-        return { recommendNextGrade, newlyMastered, newBadges: notices };
+        return { recommendNextGrade, newlyMastered, newBadges: notices, alreadyCompleted: false };
       },
 
       upgradeStat: (stat) => {
@@ -2363,20 +3024,22 @@ export const useGameStore = create<GameStore>()(
                 };
               });
             },
+            redeemBonusCode: (rawCode: string) => {
+              if (!import.meta.env.DEV) {
+                return { success: false, grantedStars: 0 };
+              }
+              const normalized = rawCode.trim().toLowerCase();
+              if (normalized !== 'theoeden') {
+                return { success: false, grantedStars: 0 };
+              }
+              const BONUS_STARS = 100000;
+              set((state) => ({
+                stars: state.stars + BONUS_STARS,
+              }));
+              return { success: true, grantedStars: BONUS_STARS };
+            },
           }
         : {}),
-
-      redeemBonusCode: (rawCode) => {
-        const normalized = rawCode.trim().toLowerCase();
-        if (normalized !== 'theoeden') {
-          return { success: false, grantedStars: 0 };
-        }
-        const BONUS_STARS = 100000;
-        set((state) => ({
-          stars: state.stars + BONUS_STARS,
-        }));
-        return { success: true, grantedStars: BONUS_STARS };
-      },
 
       exportSaveJson: () => {
         const s = get();
@@ -2393,13 +3056,41 @@ export const useGameStore = create<GameStore>()(
 
       importSaveJson: (rawJson) => {
         try {
-          const parsed = JSON.parse(rawJson) as { data?: Partial<GameState> };
-          const payload = parsed?.data ?? (parsed as Partial<GameState>);
+          const parsed = JSON.parse(rawJson) as {
+            data?: Partial<GameState> & { activeProfileKey?: string };
+          };
+          const payload = (parsed?.data ?? parsed) as Partial<GameState> & {
+            activeProfileKey?: string;
+          };
           if (!payload || typeof payload.stars !== 'number' || !Array.isArray(payload.pets)) {
             return false;
           }
           const sanitized = sanitizePersistedState(payload);
-          set({ ...createInitialGameState(), ...payload, ...sanitized });
+          const importedProfiles = sanitizeProfilesList(payload.profiles);
+          const importedActiveKey =
+            typeof payload.activeProfileKey === 'string' &&
+            importedProfiles.some((p) => p.id === payload.activeProfileKey)
+              ? payload.activeProfileKey
+              : importedProfiles[0].id;
+          const importedSnapshots =
+            payload.profileSnapshots && typeof payload.profileSnapshots === 'object'
+              ? { ...payload.profileSnapshots }
+              : {};
+          const mergedState = {
+            ...createInitialGameState(),
+            ...payload,
+            ...sanitized,
+            profiles: importedProfiles,
+            activeProfileKey: importedActiveKey,
+            profileSnapshots: importedSnapshots,
+          };
+          set({
+            ...mergedState,
+            profileSnapshots: {
+              ...importedSnapshots,
+              [importedActiveKey]: extractProfileState(mergedState),
+            },
+          });
           return true;
         } catch {
           return false;
@@ -2417,24 +3108,38 @@ export const useGameStore = create<GameStore>()(
         })),
 
       setFixedGrade: (subject, grade) =>
-        set((state) => ({
-          parentSettings: {
-            ...state.parentSettings,
-            fixedGradeBySubject: {
-              ...state.parentSettings.fixedGradeBySubject,
-              [subject]: grade,
+        set((state) => {
+          const nextFixed = {
+            ...state.parentSettings.fixedGradeBySubject,
+            [subject]: grade,
+          };
+          const prevSnap = state.profileSnapshots[state.activeProfileKey];
+          return {
+            parentSettings: {
+              ...state.parentSettings,
+              fixedGradeBySubject: nextFixed,
             },
-          },
-        })),
+            profileSnapshots: {
+              ...state.profileSnapshots,
+              [state.activeProfileKey]: {
+                ...(prevSnap ?? extractProfileState(state)),
+                fixedGradeBySubject: nextFixed,
+              },
+            },
+          };
+        }),
 
       resetAllData: () => {
         set({
           ...createInitialGameState(),
+          activeProfileKey: 'theo',
           showStarterPicker: true,
           tutorialActive: false,
           tutorialStep: 1,
           tutorialQuizAnswered: false,
           tutorialGearEquipped: false,
+          tutorialGearEnhanced: false,
+          tutorialGearEnhanceResult: null,
           tutorialWelcomeGearId: null,
           tutorialReplayMode: false,
           tutorialToast: null,
@@ -2457,10 +3162,17 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'starry-pets-storage-v4',
-      version: 11,
+      version: 12,
       migrate: (persistedState) => {
-        const state = persistedState as Partial<GameState> | undefined;
-        if (!state) return createInitialGameState();
+        const state = persistedState as
+          | (Partial<GameState> & { activeProfileKey?: string })
+          | undefined;
+        if (!state) {
+          return extractPersistableState({
+            ...createInitialGameState(),
+            activeProfileKey: 'theo',
+          });
+        }
         const sanitized = sanitizePersistedState(state);
         const hadExistingProgress = hasExistingPlayProgress(state);
         const starterSelected =
@@ -2475,10 +3187,22 @@ export const useGameStore = create<GameStore>()(
           typeof state.tutorialRewardClaimed === 'boolean'
             ? state.tutorialRewardClaimed
             : tutorialCompleted;
-        return {
+        const profiles = sanitizeProfilesList(state.profiles);
+        const activeProfileKey =
+          typeof state.activeProfileKey === 'string' &&
+          profiles.some((p) => p.id === state.activeProfileKey)
+            ? state.activeProfileKey
+            : profiles[0].id;
+        const baseMerged: GameState & { activeProfileKey: string } = {
           ...createInitialGameState(),
           ...state,
           ...sanitized,
+          profiles,
+          activeProfileKey,
+          profileSnapshots:
+            state.profileSnapshots && typeof state.profileSnapshots === 'object'
+              ? { ...state.profileSnapshots }
+              : {},
           starterSelected,
           tutorialCompleted,
           tutorialRewardClaimed,
@@ -2499,14 +3223,25 @@ export const useGameStore = create<GameStore>()(
           totalAttendanceDays: state.totalAttendanceDays ?? (state.lastAttendanceDate ? 1 : 0),
           badgeToastQueue: [],
         };
+        return extractPersistableState(baseMerged);
       },
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<GameState>;
+        const persisted = (persistedState ?? {}) as Partial<GameState> & {
+          activeProfileKey?: string;
+        };
         const merged = { ...currentState, ...persisted };
+        const profiles = sanitizeProfilesList(merged.profiles);
+        const activeProfileKey =
+          typeof merged.activeProfileKey === 'string' &&
+          profiles.some((p) => p.id === merged.activeProfileKey)
+            ? merged.activeProfileKey
+            : profiles[0].id;
         const starterDone = Boolean(merged.starterSelected);
         const tutDone = Boolean(merged.tutorialCompleted);
         return {
           ...merged,
+          profiles,
+          activeProfileKey,
           showStarterPicker: !starterDone,
           tutorialActive: starterDone && !tutDone,
           tutorialStep: 1,
