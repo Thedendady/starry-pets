@@ -144,11 +144,15 @@ export function ShopTab() {
         <div>
           <div className="relative h-20 rounded-xl bg-[#FFF8E7] border-2 border-[#2B2338] p-2 flex items-center justify-center overflow-hidden">
             <DecorIllustration item={item} className="w-full h-full" />
-            {item.giftBoxExclusive && (
+            {item.giftBoxExclusive ? (
               <span className="absolute top-1 left-1 bg-[#A78BFA] text-[#FFFDF5] border border-[#2B2338] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
                 희귀
               </span>
-            )}
+            ) : item.setName ? (
+              <span className="absolute top-1 left-1 bg-[#FFFDF5]/95 text-[#3D2314] border border-[#2B2338] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none max-w-[78%] truncate">
+                {item.setName}
+              </span>
+            ) : null}
             {owned && (
               <span className="absolute top-1 right-1 bg-[#4ADE80] text-[#2B2338] border border-[#2B2338] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
                 보유

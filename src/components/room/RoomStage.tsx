@@ -4,7 +4,7 @@ import { ALL_BADGES } from '../../data/badges';
 import { getDecorItemById } from '../../data/decorations';
 import { getPetSpeciesById } from '../../data/pets';
 import { useGameStore } from '../../store/useGameStore';
-import type { OwnedPet, PlacedDecor } from '../../types/game';
+import type { DecorItem, OwnedPet, PlacedDecor } from '../../types/game';
 import { playClickSound, playPetBounceSound } from '../../utils/sound';
 import { DecorIllustration } from './DecorIllustration';
 import { PetIllustration } from './PetIllustration';
@@ -63,19 +63,24 @@ function clamp(val: number, min: number, max: number): number {
 
 /**
  * 러그 기준 알 배치 좌표 계산
- * - 첫 번째 알은 러그 실제 중앙(러그가 없으면 방 기본 안전 위치 50%, 76%)에 배치
+ * - 첫 번째 알은 러그 실제 바닥 중심(비대칭 신규 러그는 eggAnchorOffset 보정 반영, 러그가 없으면 50%, 76%)에 배치
  * - 여러 개의 알은 러그 크기와 방 경계를 고려해 서로 겹치지 않도록 자동 분산
  */
 function computeEggPositions(
   eggPets: OwnedPet[],
   rug: PlacedDecor | null,
-  rugWidthPct: number,
+  rugItem: DecorItem | undefined,
 ): Record<string, { x: number; y: number }> {
   const result: Record<string, { x: number; y: number }> = {};
   if (eggPets.length === 0) return result;
 
-  const anchorX = clamp(rug ? rug.x : DEFAULT_EGG_FLOOR_ANCHOR.x, 14, 86);
-  const anchorY = clamp(rug ? rug.y : DEFAULT_EGG_FLOOR_ANCHOR.y, 58, 88);
+  const rugWidthPct = rugItem?.width ?? 38;
+  const rugHeightPct = rugItem?.height ?? 18;
+  const offsetX = (rugItem?.eggAnchorOffsetX ?? 0) * rugWidthPct;
+  const offsetY = (rugItem?.eggAnchorOffsetY ?? 0) * rugHeightPct;
+
+  const anchorX = clamp(rug ? rug.x + offsetX : DEFAULT_EGG_FLOOR_ANCHOR.x, 14, 86);
+  const anchorY = clamp(rug ? rug.y + offsetY : DEFAULT_EGG_FLOOR_ANCHOR.y, 58, 88);
 
   // 러그 너비에 맞춘 수평 간격(최소 13%, 최대 16%)으로 22% 폭 알들이 겹치지 않게 유지
   const stepX = clamp(rugWidthPct * 0.36, 13, 16);
@@ -219,7 +224,7 @@ export function RoomStage({
   const eggPositions = computeEggPositions(
     eggPets,
     roomPlacement.rug,
-    placedRugItem?.width ?? 38,
+    placedRugItem,
   );
   const rugSyncKey = roomPlacement.rug
     ? `${roomPlacement.rug.id}:${roomPlacement.rug.x.toFixed(2)}:${roomPlacement.rug.y.toFixed(2)}`

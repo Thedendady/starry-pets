@@ -107,6 +107,13 @@ export interface DecorItem {
   primaryColor: string;
   secondaryColor: string;
   description: string;
+  /** 디자인 세트명 (상점 미리보기·설명 표기용, 별도 능력치·보상 없음) */
+  setName?: string;
+  /** 기존 랜덤 선물 상자 추첨 풀 제외 여부 (기존 확률 보존용) */
+  excludeFromGiftBox?: boolean;
+  /** 신규 비대칭 러그 전용 알 바닥 접지점 보정 (러그 박스 폭/높이 대비 비율 오프셋) */
+  eggAnchorOffsetX?: number;
+  eggAnchorOffsetY?: number;
 }
 
 /** 선물 상자 개봉 결과 */
