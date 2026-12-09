@@ -27,7 +27,9 @@ import {
   getGearIconUrl,
   getRarityVisualClasses,
   resolveActiveSetBonus,
+  resolveEquippedSetStatus,
 } from '../../data/gears';
+import { getUnlockedTowerCheckpoints } from '../../data/tower';
 import { getPetLevelCombatBonus, getPetSpeciesById } from '../../data/pets';
 import {
   ADVENTURE_TICKET_PRICE,
@@ -49,6 +51,7 @@ import { playClickSound, playPurchaseSound } from '../../utils/sound';
 import { PetIllustration } from '../room/PetIllustration';
 import { AdventureThemePreview } from './AdventureThemePreview';
 import { BattleCanvas } from './BattleCanvas';
+import { TowerLobby } from './TowerLobby';
 
 type AdventureSubTab = 'lobby' | 'upgrade' | 'gear';
 
@@ -74,7 +77,11 @@ interface BulkDeleteConfirm {
 /** 모험 탭: 출전 로비 / 무한 영구 강화 / 5등급 세트 장비 관리 / 실시간 60fps 전투 */
 export function AdventureTab() {
   const [subTab, setSubTab] = useState<AdventureSubTab>('lobby');
-  const [inBattle, setInBattle] = useState(false);
+  const [lobbyMode, setLobbyMode] = useState<'adventure' | 'tower'>('adventure');
+  const [selectedTowerCheckpoint, setSelectedTowerCheckpoint] = useState<number>(1);
+  const [activeBattle, setActiveBattle] = useState<
+    { mode: 'adventure' } | { mode: 'tower'; startFloor: number } | null
+  >(null);
   const { toast: toast, show: showToast } = useFloatingToast();
 
   // 장비 필터 & 일괄 삭제 확인 상태
@@ -87,6 +94,7 @@ export function AdventureTab() {
   const adventurePet = useGameStore((s) => s.getAdventurePet());
   const currentStage = useGameStore((s) => s.currentStage);
   const highestStageCleared = useGameStore((s) => s.highestStageCleared);
+  const towerHighestFloor = useGameStore((s) => s.towerHighestFloor);
   const statUpgrades = useGameStore((s) => s.statUpgrades);
   const petSkillLevel = useGameStore((s) => s.getPetSkillLevel(adventurePet.id));
   const equipmentInventory = useGameStore((s) => s.equipmentInventory);
@@ -96,6 +104,7 @@ export function AdventureTab() {
 
   const setSelectedAdventurePet = useGameStore((s) => s.setSelectedAdventurePet);
   const startAdventureRun = useGameStore((s) => s.startAdventureRun);
+  const startTowerRun = useGameStore((s) => s.startTowerRun);
   const upgradeStat = useGameStore((s) => s.upgradeStat);
   const upgradePetSkill = useGameStore((s) => s.upgradePetSkill);
   const toggleEquipCombatGear = useGameStore((s) => s.toggleEquipCombatGear);
@@ -134,11 +143,21 @@ export function AdventureTab() {
   const speciesMeta = getPetSpeciesById(adventurePet.speciesId);
 
 
-  if (inBattle) {
+  // 해금된 최고 체크포인트가 바뀌면 기본 선택값도 최신으로 보정
+  useEffect(() => {
+    const cps = getUnlockedTowerCheckpoints(towerHighestFloor);
+    if (!cps.includes(selectedTowerCheckpoint)) {
+      setSelectedTowerCheckpoint(cps[cps.length - 1] ?? 1);
+    }
+  }, [towerHighestFloor, selectedTowerCheckpoint]);
+
+  if (activeBattle) {
     return (
       <BattleCanvas
         stageLevel={currentStage}
-        onExit={() => setInBattle(false)}
+        mode={activeBattle.mode}
+        towerStartFloor={activeBattle.mode === 'tower' ? activeBattle.startFloor : 1}
+        onExit={() => setActiveBattle(null)}
       />
     );
   }
@@ -170,15 +189,25 @@ export function AdventureTab() {
     }
     if (startAdventureRun()) {
       playClickSound();
-      setInBattle(true);
+      setActiveBattle({ mode: 'adventure' });
     }
   };
 
-  // 현재 장착 중인 3부위 & 세트 활성화 계산
+  const handleStartTower = (startFloor: number) => {
+    const res = startTowerRun(startFloor);
+    if (!res.ok) {
+      showToast(res.reason ?? '도전의 탑에 입장할 수 없어요.');
+      return;
+    }
+    setActiveBattle({ mode: 'tower', startFloor });
+  };
+
+  // 현재 장착 중인 3부위 & 2세트·3세트 활성화 계산
   const equippedHat = equipmentInventory.find((g) => g.id === equippedGear.hat) ?? null;
   const equippedCape = equipmentInventory.find((g) => g.id === equippedGear.cape) ?? null;
   const equippedCharm = equipmentInventory.find((g) => g.id === equippedGear.charm) ?? null;
   const activeSet = resolveActiveSetBonus(equippedHat, equippedCape, equippedCharm);
+  const setStatus = resolveEquippedSetStatus(equippedHat, equippedCape, equippedCharm);
 
   const equippedSetCounts: Record<string, number> = {};
   for (const eq of [equippedHat, equippedCape, equippedCharm]) {
@@ -281,6 +310,40 @@ export function AdventureTab() {
       {/* ==================== 1. 출전 준비 로비 ==================== */}
       {subTab === 'lobby' && (
         <div className="space-y-3">
+          {/* 상단 모드 전환 탭: 일반 모험 vs 별빛 도전의 탑 */}
+          <div className="grid grid-cols-2 gap-1.5 bg-[#F4EBD6] p-1 rounded-2xl border-2 border-[#3D2314]">
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                setLobbyMode('adventure');
+              }}
+              className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                lobbyMode === 'adventure'
+                  ? 'bg-[#FF6B9D] text-white border-2 border-[#3D2314] shadow-[0_2px_0_#3D2314]'
+                  : 'text-[#6B4630] hover:bg-white/50'
+              }`}
+            >
+              <Swords className="w-3.5 h-3.5 stroke-[2.5]" />
+              일반 모험
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                setLobbyMode('tower');
+              }}
+              className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                lobbyMode === 'tower'
+                  ? 'bg-[#7C3AED] text-white border-2 border-[#3D2314] shadow-[0_2px_0_#3D2314]'
+                  : 'text-[#5B21B6] hover:bg-white/50'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 stroke-[2.5]" />
+              별빛 도전의 탑
+            </button>
+          </div>
+
           {/* 출전 펫 선택 (내 방 대표 펫과 독립) */}
           <div className="cartoon-card bg-[#FFFDF7] p-3 space-y-2.5">
             <div className="flex items-center justify-between">
@@ -375,60 +438,79 @@ export function AdventureTab() {
               )}
             </div>
 
-            {/* 활성화된 3부위 세트 패시브 요약 */}
-            {activeSet.setMeta && activeSet.passiveMeta && (
-              <div className="rounded-xl bg-[#EDE9FE] border-2 border-[#7C3AED] px-2.5 py-1.5 flex items-center gap-2">
-                <span className="text-base">{activeSet.passiveMeta.icon}</span>
+            {/* 활성화된 2세트/3세트 효과 요약 */}
+            {setStatus.tier >= 2 && setStatus.visual && setStatus.setMeta && (
+              <div
+                className="rounded-xl border-2 px-2.5 py-1.5 flex items-center gap-2"
+                style={{
+                  borderColor: setStatus.visual.primary,
+                  backgroundColor: `${setStatus.visual.primary}18`,
+                }}
+              >
+                <span className="text-base">{setStatus.visual.icon}</span>
                 <div className="min-w-0">
-                  <div className="text-[10px] font-extrabold text-[#5B21B6]">
-                    {activeSet.setMeta.icon} {activeSet.setMeta.name} (3/3 활성) ·{' '}
-                    {activeSet.passiveMeta.name}
+                  <div className="text-[10px] font-extrabold text-[#3D2314]">
+                    {setStatus.setMeta.name} ({setStatus.tier}/3 활성) ·{' '}
+                    {setStatus.visual.twoSetBonus.label}
                   </div>
-                  <div className="text-[9.5px] font-bold text-[#6D28D9] truncate">
-                    {activeSet.passiveMeta.description}
+                  <div className="text-[9.5px] font-bold text-[#6B4630] truncate">
+                    {setStatus.tier === 3 && activeSet.passiveMeta
+                      ? `3세트 패시브: ${activeSet.passiveMeta.name} · ${setStatus.visual.threeSetVisualDesc}`
+                      : `2세트 발밑 오라 활성! 1부위 더 장착하면 3세트 풀 이펙트 해금`}
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* 현재 도전 스테이지 테마 일러스트 미리보기 카드 */}
-          <AdventureThemePreview
-            currentStage={currentStage}
-            highestStageCleared={highestStageCleared}
-            adventurePet={adventurePet}
-          />
+          {lobbyMode === 'tower' ? (
+            <TowerLobby
+              selectedCheckpoint={selectedTowerCheckpoint}
+              onSelectCheckpoint={setSelectedTowerCheckpoint}
+              onStartTower={handleStartTower}
+              isEggLocked={isEggLocked}
+            />
+          ) : (
+            <>
+              {/* 현재 도전 스테이지 테마 일러스트 미리보기 카드 */}
+              <AdventureThemePreview
+                currentStage={currentStage}
+                highestStageCleared={highestStageCleared}
+                adventurePet={adventurePet}
+              />
 
-          {/* 모험 출발 버튼 (하루 첫 모험 무료 · 두 번째부터 50★) */}
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={handleStartBattle}
-              className={`cartoon-btn w-full py-3.5 text-base font-extrabold flex items-center justify-center gap-2 ${
-                canStart
-                  ? isFreeFirstRun
-                    ? 'bg-[#4ADE80] text-[#2B2338]'
-                    : 'bg-[#FF6B9D] text-[#FFFDF5]'
-                  : 'bg-[#E5DFD0] text-[#8E83A3]'
-              }`}
-            >
-              <Swords className="w-5 h-5 stroke-[2.6]" />
-              <span>
-                {isEggLocked
-                  ? '부화한 펫을 선택해 주세요'
-                  : limitReached
-                    ? '오늘 모험 횟수 완료'
-                    : isFreeFirstRun
-                      ? `오늘 첫 모험 무료! STAGE ${currentStage} 출발!`
-                      : `${entryPrice}★ STAGE ${currentStage} 출발하기!`}
-              </span>
-            </button>
-            <p className="text-center text-[11px] font-bold text-[#7D5A44]">
-              {isFreeFirstRun
-                ? `부화 펫 하루 첫 모험 무료 · 두 번째부터 ${ADVENTURE_TICKET_PRICE}별`
-                : `오늘 무료 모험 완료 · 추가 모험 ${ADVENTURE_TICKET_PRICE}별`}
-            </p>
-          </div>
+              {/* 모험 출발 버튼 (하루 첫 모험 무료 · 두 번째부터 50★) */}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={handleStartBattle}
+                  className={`cartoon-btn w-full py-3.5 text-base font-extrabold flex items-center justify-center gap-2 ${
+                    canStart
+                      ? isFreeFirstRun
+                        ? 'bg-[#4ADE80] text-[#2B2338]'
+                        : 'bg-[#FF6B9D] text-[#FFFDF5]'
+                      : 'bg-[#E5DFD0] text-[#8E83A3]'
+                  }`}
+                >
+                  <Swords className="w-5 h-5 stroke-[2.6]" />
+                  <span>
+                    {isEggLocked
+                      ? '부화한 펫을 선택해 주세요'
+                      : limitReached
+                        ? '오늘 모험 횟수 완료'
+                        : isFreeFirstRun
+                          ? `오늘 첫 모험 무료! STAGE ${currentStage} 출발!`
+                          : `${entryPrice}★ STAGE ${currentStage} 출발하기!`}
+                  </span>
+                </button>
+                <p className="text-center text-[11px] font-bold text-[#7D5A44]">
+                  {isFreeFirstRun
+                    ? `부화 펫 하루 첫 모험 무료 · 두 번째부터 ${ADVENTURE_TICKET_PRICE}별`
+                    : `오늘 무료 모험 완료 · 추가 모험 ${ADVENTURE_TICKET_PRICE}별`}
+                </p>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -636,19 +718,55 @@ export function AdventureTab() {
             })}
           </div>
 
-          {/* 활성 세트 패시브 배너 */}
-          {activeSet.setMeta && activeSet.passiveMeta && (
-            <div className="cartoon-card-sm bg-gradient-to-r from-[#EDE9FE] to-[#FEF3C7] p-2.5 flex items-center gap-2">
-              <span className="text-xl">{activeSet.passiveMeta.icon}</span>
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold text-[#5B21B6]">
-                  {activeSet.setMeta.icon} {activeSet.setMeta.name} 3/3 발동 ·{' '}
-                  {activeSet.passiveMeta.name}
+          {/* 활성 2세트·3세트 시각 이펙트 미리보기 & 패시브 배너 */}
+          {setStatus.tier >= 2 && setStatus.visual && setStatus.setMeta ? (
+            <div
+              className="cartoon-card-sm p-2.5 space-y-1.5"
+              style={{
+                background: `linear-gradient(135deg, ${setStatus.visual.primary}20, ${setStatus.visual.secondary}26)`,
+                borderColor: setStatus.visual.primary,
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-lg">{setStatus.visual.icon}</span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#3D2314] truncate">
+                      {setStatus.setMeta.name} · {setStatus.tier}/3 세트 활성!
+                    </div>
+                    <div className="text-[10px] font-bold text-[#5B21B6]">
+                      2세트: {setStatus.visual.twoSetBonus.label} + 전투 발밑 회전 오라
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[10px] font-bold text-[#6D28D9]">
-                  {activeSet.passiveMeta.description}
-                </div>
+                <span
+                  className="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold text-white shrink-0"
+                  style={{ backgroundColor: setStatus.visual.primary }}
+                >
+                  {setStatus.tier === 3 ? '풀세트 VFX' : '2세트 오라'}
+                </span>
               </div>
+
+              {setStatus.tier === 3 ? (
+                <div className="rounded-lg bg-white/75 px-2 py-1.5 text-[10px] font-bold text-[#3D2314] space-y-0.5">
+                  <div>✨ 3세트 시각 이펙트: {setStatus.visual.threeSetVisualDesc}</div>
+                  {activeSet.passiveMeta && (
+                    <div className="text-[#5B21B6]">
+                      {activeSet.passiveMeta.icon} 고정 패시브 [{activeSet.passiveMeta.name}]:{' '}
+                      {activeSet.passiveMeta.description}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-[10px] font-bold text-[#6B4630]">
+                  💡 같은 세트 장비를 1부위 더 장착하면 발뒤꿈치 잔상·투사체 글로우·5타 파동·내 방 오라가 해금돼요!
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-xl bg-[#FFF8E7] border border-[#E7D8BE] px-2.5 py-2 text-[10px] font-bold text-[#7D5A44]">
+              ✨ 같은 세트 장비 2부위 장착 시 <span className="text-[#3D2314]">발밑 테마 오라+보너스</span>, 3부위 풀장착 시{' '}
+              <span className="text-[#5B21B6]">이동 잔상·투사체 글로우·특수 파동·내 방 별빛 오라</span>가 발동돼요!
             </div>
           )}
 

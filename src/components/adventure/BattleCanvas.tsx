@@ -5,6 +5,7 @@ import {
   LogOut,
   Pause,
   Play,
+  Save,
   Shield,
   Skull,
   Sparkles,
@@ -19,7 +20,9 @@ import {
 } from '../../data/gears';
 import { getPetSpeciesById } from '../../data/pets';
 import { getStageConfig } from '../../data/stages';
-import type { StageThemeId } from '../../types/game';
+import { getTowerFloorConfig } from '../../data/tower';
+import { TOWER_BOSS_BY_ID } from '../../data/towerBosses';
+import type { StageThemeId, TowerRunSummary } from '../../types/game';
 
 const THEME_WRAPPER_BG: Record<StageThemeId, string> = {
   meadow: '#2D5A2D',
@@ -32,6 +35,7 @@ import { AdventureEngine } from '../../engine/AdventureEngine';
 import type {
   BattleEndResult,
   BattleHudSnapshot,
+  BattleMode,
   SynergyCardOffer,
 } from '../../engine/types';
 import { useGameStore } from '../../store/useGameStore';
@@ -41,6 +45,8 @@ import { SynergyModal } from './SynergyModal';
 
 interface BattleCanvasProps {
   stageLevel: StageLevel;
+  mode?: BattleMode;
+  towerStartFloor?: number;
   onExit: () => void;
 }
 
@@ -67,7 +73,13 @@ const TROPHY_IMG: Record<TrophyTier, string | null> = {
 };
 
 /** 반응형 2D Canvas 탑뷰 전투 래퍼 + 상단 HUD + 대시/스킬 버튼 + 결과 화면 */
-export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
+export function BattleCanvas({
+  stageLevel,
+  mode = 'adventure',
+  towerStartFloor = 1,
+  onExit,
+}: BattleCanvasProps) {
+  const isTower = mode === 'tower';
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<AdventureEngine | null>(null);
   const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
@@ -80,6 +92,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
   const equippedGear = useGameStore((s) => s.equippedGear);
   const completeAdventureVictory = useGameStore((s) => s.completeAdventureVictory);
   const completeAdventureDefeat = useGameStore((s) => s.completeAdventureDefeat);
+  const completeTowerRun = useGameStore((s) => s.completeTowerRun);
   const setBattleInProgress = useGameStore((s) => s.setBattleInProgress);
 
   // 전투 진행 중에는 PWA 자동 새로고침 보류
@@ -94,11 +107,12 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
   const stageCfg = getStageConfig(stageLevel);
 
   const [hud, setHud] = useState<BattleHudSnapshot>({
+    mode,
     hp: 100,
     maxHp: 100,
     shieldCharges: 0,
-    roomIndex: 1,
-    totalRooms: 4,
+    roomIndex: isTower ? towerStartFloor : 1,
+    totalRooms: isTower ? 100 : 4,
     skillCharge: 0,
     dashCooldownRatio: 0,
     bossName: null,
@@ -110,11 +124,19 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
     activeSynergies: [],
     lootCount: 0,
     bannerText: null,
+    activeSetTier: 0,
+    activeSetName: null,
+    activeSetIcon: null,
+    activeSetColor: null,
+    towerFloor: towerStartFloor,
+    towerStartFloor,
+    towerCardsRemaining: isTower ? 5 : 0,
   });
   const [synergyChoices, setSynergyChoices] = useState<SynergyCardOffer[]>([]);
   const [isPaused, setIsPaused] = useState(false);
   const [battleResult, setBattleResult] = useState<BattleEndResult | null>(null);
   const [victoryMeta, setVictoryMeta] = useState<VictorySummary | null>(null);
+  const [towerSummary, setTowerSummary] = useState<TowerRunSummary | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -129,6 +151,8 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
 
     const engine = new AdventureEngine(canvas, {
       stageLevel,
+      mode,
+      towerStartFloor,
       speciesId: adventurePet.speciesId,
       petStage: adventurePet.stage,
       petLevel: adventurePet.level ?? 1,
@@ -143,7 +167,17 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
       onRequestSynergy: (choices) => setSynergyChoices(choices),
       onBattleEnd: (res) => {
         setBattleResult(res);
-        if (res.victory) {
+        if (res.mode === 'tower') {
+          const summary = completeTowerRun({
+            startFloor: res.towerStartFloor ?? towerStartFloor,
+            highestClearedFloor: res.towerHighestClearedFloor ?? 0,
+            highestBossFloorInRun: res.towerHighestBossFloor ?? 0,
+            defeatedBossIdsInRun: res.towerDefeatedBossIds ?? [],
+            monstersKilled: res.towerMonstersKilled ?? 0,
+            petSpeciesId: adventurePet.speciesId,
+          });
+          setTowerSummary(summary);
+        } else if (res.victory) {
           const summary = completeAdventureVictory(res.stageLevel, res.droppedGears);
           setVictoryMeta(summary);
         } else {
@@ -160,7 +194,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stageLevel]);
+  }, [stageLevel, mode, towerStartFloor]);
 
   const handleSelectSynergy = (card: SynergyCardOffer) => {
     setSynergyChoices([]);
@@ -182,29 +216,35 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
   const skillReady = hud.skillCharge >= 100;
   const dashReady = hud.dashCooldownRatio <= 0.01;
 
+  const currentThemeId: StageThemeId = isTower
+    ? getTowerFloorConfig(hud.towerFloor ?? towerStartFloor).theme
+    : stageCfg.theme;
+
   return (
     <div
       className="relative w-full h-full flex flex-col select-none overflow-hidden"
-      style={{ backgroundColor: THEME_WRAPPER_BG[stageCfg.theme] }}
+      style={{ backgroundColor: THEME_WRAPPER_BG[currentThemeId] }}
     >
       {/* 상단 전투 HUD */}
       <div className="shrink-0 bg-gradient-to-b from-[#FFFDF7] to-[#FFF6E0] border-b-[3px] border-[#3D2314] px-2.5 py-2 space-y-1.5 z-20">
         <div className="flex items-center justify-between gap-2">
           {/* 체력 바 + 보호막 */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-[#3D2314]">
-              <span className="flex items-center gap-1 font-num">
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-[#3D2314] gap-1">
+              <span className="flex items-center gap-1 font-num shrink-0">
                 <Heart className="w-3.5 h-3.5 fill-[#FF6B9D] text-[#3D2314]" />
                 {hud.hp} / {hud.maxHp}
                 {hud.shieldCharges > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-[#0284C7] ml-1">
+                  <span className="inline-flex items-center gap-0.5 text-[#0284C7] ml-0.5">
                     <Shield className="w-3.5 h-3.5 fill-[#4CC9F0] text-[#3D2314]" />
                     {hud.shieldCharges}
                   </span>
                 )}
               </span>
-              <span className="text-[#6B4630] font-num">
-                STAGE {stageLevel} · 방 {hud.roomIndex}/{hud.totalRooms} · 적 {hud.enemiesLeft}
+              <span className="text-[#6B4630] font-num truncate">
+                {isTower
+                  ? `도전의 탑 ${hud.towerFloor ?? towerStartFloor}F/100 · 적 ${hud.enemiesLeft}`
+                  : `STAGE ${stageLevel} · 방 ${hud.roomIndex}/${hud.totalRooms} · 적 ${hud.enemiesLeft}`}
               </span>
             </div>
             <div className="mt-1 h-2.5 w-full bg-[#EFE3CC] border-2 border-[#3D2314] rounded-full overflow-hidden">
@@ -214,6 +254,25 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
               />
             </div>
           </div>
+
+          {/* 도전의 탑 중도 저장 퇴장 버튼 */}
+          {isTower && !battleResult && (
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                setSynergyChoices([]);
+                setIsPaused(false);
+                engineRef.current?.exitAndSaveTower();
+              }}
+              title="기록 저장 후 나가기"
+              aria-label="기록 저장 후 나가기"
+              className="cartoon-btn px-2 h-9 flex items-center justify-center gap-1 bg-[#EDE9FE] text-[#5B21B6] text-[10px] font-extrabold shrink-0"
+            >
+              <Save className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span className="hidden sm:inline">저장 퇴장</span>
+            </button>
+          )}
 
           {/* 일시정지 버튼 */}
           <button
@@ -225,6 +284,34 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
             {isPaused ? <Play className="w-4 h-4 stroke-[2.8]" /> : <Pause className="w-4 h-4 stroke-[2.8]" />}
           </button>
         </div>
+
+        {/* 2세트/3세트 활성 배지 + 도전의 탑 남은 카드 안내 바 */}
+        {(hud.activeSetTier && hud.activeSetTier >= 2) || isTower ? (
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            {hud.activeSetTier && hud.activeSetTier >= 2 && hud.activeSetName ? (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border-[1.5px] border-[#3D2314] text-[10px] font-extrabold text-[#3D2314]"
+                style={{
+                  backgroundColor: hud.activeSetColor ? `${hud.activeSetColor}2E` : '#FEF3C7',
+                }}
+              >
+                <span>{hud.activeSetIcon}</span>
+                <span>
+                  {hud.activeSetName} {hud.activeSetTier}세트
+                </span>
+              </span>
+            ) : (
+              <span />
+            )}
+
+            {isTower && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDE9FE] border border-[#7C3AED]/40 text-[10px] font-extrabold text-[#5B21B6] font-num">
+                {getTowerFloorConfig(hud.towerFloor ?? towerStartFloor).rhythmLabel} · 남은 강화 카드{' '}
+                {hud.towerCardsRemaining ?? 0}회
+              </span>
+            )}
+          </div>
+        ) : null}
 
         {/* 보스 체력 바 */}
         {hud.bossName && (
@@ -295,7 +382,7 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
             engineRef.current?.setJoystick(0, 0);
           }}
           className="h-full max-w-full aspect-[400/520] rounded-2xl border-[3px] border-[#3D2314] shadow-[0_6px_20px_rgba(30,20,10,0.4)] touch-none"
-          style={{ backgroundColor: THEME_WRAPPER_BG[stageCfg.theme] }}
+          style={{ backgroundColor: THEME_WRAPPER_BG[currentThemeId] }}
         />
 
         {/* 상단 알림 배너 (보스 등장 시 경고 리본 스타일 강조) */}
@@ -373,7 +460,9 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
           <div className="cartoon-card w-full max-w-xs bg-[#FFFDF7] p-5 text-center space-y-3 animate-pop-in">
             <h3 className="text-lg font-extrabold text-[#3D2314] font-display">잠시 멈춤</h3>
             <p className="text-xs font-bold text-[#7D5A44]">
-              {stageCfg.title} · 방 {hud.roomIndex}/4
+              {isTower
+                ? `별빛 도전의 탑 · ${hud.towerFloor ?? towerStartFloor}층 / 100층`
+                : `${stageCfg.title} · 방 ${hud.roomIndex}/4`}
             </p>
             <button
               type="button"
@@ -382,23 +471,174 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
             >
               계속 모험하기
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                playClickSound();
-                onExit();
-              }}
-              className="cartoon-btn w-full bg-[#FFE4EC] text-[#BE123C] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
-            >
-              <LogOut className="w-4 h-4" />
-              로비로 돌아가기
-            </button>
+            {isTower ? (
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setIsPaused(false);
+                  engineRef.current?.exitAndSaveTower();
+                }}
+                className="cartoon-btn w-full bg-[#EDE9FE] text-[#5B21B6] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
+              >
+                <Save className="w-4 h-4" />
+                기록 저장 후 나가기
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  onExit();
+                }}
+                className="cartoon-btn w-full bg-[#FFE4EC] text-[#BE123C] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
+              >
+                <LogOut className="w-4 h-4" />
+                로비로 돌아가기
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* 승리 / 패배 결과 화면 */}
-      {battleResult && (
+      {/* 승리 / 패배 / 도전의 탑 정산 결과 화면 */}
+      {battleResult && battleResult.mode === 'tower' && towerSummary && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#3D2314]/75 backdrop-blur-[2px] p-4">
+          <div className="cartoon-card w-full max-w-sm bg-[#FFFDF7] overflow-hidden text-center animate-pop-in">
+            <div
+              className={`border-b-[3px] border-[#3D2314] px-4 py-3.5 ${
+                battleResult.victory
+                  ? 'bg-gradient-to-r from-[#FFE375] via-[#FFD447] to-[#FFC43D]'
+                  : 'bg-gradient-to-r from-[#DDD6FE] via-[#C4B5FD] to-[#A78BFA]'
+              }`}
+            >
+              <h2 className="text-lg font-extrabold text-[#3D2314] font-display flex items-center justify-center gap-1.5">
+                <Trophy className="w-5 h-5 stroke-[2.5]" />
+                {battleResult.victory
+                  ? '100층 완주! 별빛 마스터!'
+                  : battleResult.exitedEarly
+                    ? '도전 기록이 저장되었어요!'
+                    : '별빛 도전의 탑 정산'}
+              </h2>
+              <p className="text-xs font-bold text-[#4C1D95] mt-0.5">
+                {towerSummary.startFloor}층 시작 → 최고 {towerSummary.highestClearedFloor}층 클리어
+                {towerSummary.highestClearedFloor > towerSummary.prevHighestFloor
+                  ? ' (신기록!)'
+                  : ''}
+              </p>
+            </div>
+
+            <div className="p-4 space-y-3 text-left">
+              <div className="cartoon-card-sm bg-[#F5F3FF] p-2.5 grid grid-cols-2 gap-2 text-center">
+                <div>
+                  <div className="text-[10px] font-bold text-[#6D28D9]">이번 판 돌파 보스</div>
+                  <div className="font-num text-sm font-extrabold text-[#3D2314]">
+                    {towerSummary.defeatedBossIdsInRun.length}체
+                    {towerSummary.highestBossFloorInRun > 0
+                      ? ` (${towerSummary.highestBossFloorInRun}F)`
+                      : ''}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-[#6D28D9]">직접 클리어 별</div>
+                  <div className="font-num text-sm font-extrabold text-[#3D2314]">
+                    0★ <span className="text-[9.5px] font-bold text-[#7D5A44]">(뱃지 별도)</span>
+                  </div>
+                </div>
+              </div>
+
+              {towerSummary.defeatedBossIdsInRun.length > 0 && (
+                <div className="text-[10.5px] font-bold text-[#5B21B6] bg-[#EDE9FE] rounded-xl px-2.5 py-1.5">
+                  처치 보스:{' '}
+                  {towerSummary.defeatedBossIdsInRun
+                    .map((id: string) => TOWER_BOSS_BY_ID[id]?.name ?? id)
+                    .join(', ')}
+                </div>
+              )}
+
+              {towerSummary.newlyUnlockedCheckpoints.length > 0 && (
+                <div className="text-[11px] font-extrabold text-[#15803D] bg-[#DCFCE7] border border-[#22C55E] rounded-xl px-2.5 py-1.5 text-center">
+                  🧭 새 체크포인트 해금:{' '}
+                  {towerSummary.newlyUnlockedCheckpoints.map((f) => `${f}층`).join(', ')}
+                </div>
+              )}
+
+              {/* A안 최종 장비 정산 */}
+              <div className="space-y-1">
+                <div className="text-xs font-extrabold text-[#3D2314]">
+                  최종 장비 정산 (A안)
+                </div>
+                {towerSummary.rewardGear ? (() => {
+                  const gear = towerSummary.rewardGear;
+                  const rm = RARITY_META[gear.rarity] ?? RARITY_META.common;
+                  const vis = getRarityVisualClasses(gear.rarity);
+                  return (
+                    <div
+                      className={`rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 border-2 ${vis.cardClass}`}
+                      style={{ borderColor: rm.border }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-lg border p-1 flex items-center justify-center shrink-0 ${vis.iconFrameClass}`}
+                        >
+                          <img
+                            src={getGearIconUrl(gear)}
+                            alt={gear.name}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <span
+                            className="text-[10px] font-extrabold mr-1"
+                            style={{ color: rm.text }}
+                          >
+                            [{rm.label}]
+                          </span>
+                          <span className="text-xs font-extrabold text-[#2B2338] truncate">
+                            {gear.name}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-[#5C4F73] shrink-0">
+                        공+{gear.attackBonus} 체+{gear.hpBonus}
+                      </span>
+                    </div>
+                  );
+                })() : (
+                  <p className="text-[11px] font-bold text-[#7D5A44] bg-[#FFF8E7] rounded-xl px-2.5 py-2 border border-[#E7D8BE]">
+                    이번 판에서 보스를 돌파하지 못해 장비는 지급되지 않았어요.
+                  </p>
+                )}
+              </div>
+
+              {towerSummary.newBadges.length > 0 && (
+                <div className="rounded-xl bg-[#FEF9C3] border-2 border-[#EAB308] px-3 py-2 text-center">
+                  <div className="text-xs font-extrabold text-[#854D0E]">
+                    🏅 도전의 탑 신규 뱃지 {towerSummary.newBadges.length}종 달성!
+                  </div>
+                  <div className="text-[11px] font-extrabold text-[#CA8A04] font-num">
+                    뱃지 최초 달성 보상 +{towerSummary.badgeBonusStars}★ 지급!
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  onExit();
+                }}
+                className="cartoon-btn w-full bg-[#4ADE80] text-[#2B2338] py-3 text-sm font-extrabold"
+              >
+                도전의 탑 로비로 돌아가기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 일반 모험 승리 / 패배 결과 화면 */}
+      {battleResult && battleResult.mode !== 'tower' && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#3D2314]/75 backdrop-blur-[2px] p-4">
           <div className="cartoon-card w-full max-w-sm bg-[#FFFDF7] overflow-hidden text-center animate-pop-in">
             <div

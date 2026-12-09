@@ -7,6 +7,7 @@ import {
   getThemeSetMetaByThemeId,
   type DecorThemeSetMeta,
 } from '../../data/decorations';
+import { resolveEquippedSetStatus } from '../../data/gears';
 import { getPetSpeciesById } from '../../data/pets';
 import { useGameStore } from '../../store/useGameStore';
 import type { DecorItem, FoodType, OwnedPet, PlacedDecor } from '../../types/game';
@@ -214,7 +215,17 @@ export function RoomStage({
   const activeRoomPetIds = useGameStore((s) => s.activeRoomPetIds);
   const adultPetFigures = useGameStore((s) => s.adultPetFigures);
   const unlockedBadgeIds = useGameStore((s) => s.unlockedBadgeIds);
+  const equipmentInventory = useGameStore((s) => s.equipmentInventory);
+  const equippedGear = useGameStore((s) => s.equippedGear);
   const movePlacedDecor = useGameStore((s) => s.movePlacedDecor);
+
+  const equippedSetStatus = resolveEquippedSetStatus(
+    equipmentInventory.find((g) => g.id === equippedGear.hat) ?? null,
+    equipmentInventory.find((g) => g.id === equippedGear.cape) ?? null,
+    equipmentInventory.find((g) => g.id === equippedGear.charm) ?? null,
+  );
+  const roomFullSetVisual =
+    equippedSetStatus.tier === 3 ? equippedSetStatus.visual : null;
   const resetPlacedDecorPosition = useGameStore((s) => s.resetPlacedDecorPosition);
   const removePlacedDecor = useGameStore((s) => s.removePlacedDecor);
   const tutorialActive = useGameStore((s) => s.tutorialActive);
@@ -1166,6 +1177,37 @@ export function RoomStage({
                   🎵✨
                 </div>
               )}
+
+              {/* 3세트 풀장착 시 내 방 대표 펫 주변 은은한 테마 별빛 오라·파티클 */}
+              {roomFullSetVisual &&
+                pet.id === currentPet.id &&
+                pet.stage !== 'egg' && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-2 z-10"
+                  >
+                    <div
+                      className="absolute inset-1 rounded-full animate-aura-pulse"
+                      style={{
+                        background: `radial-gradient(circle, ${roomFullSetVisual.glow} 0%, transparent 72%)`,
+                      }}
+                    />
+                    {roomFullSetVisual.particleSymbols.slice(0, 3).map((sym, idx) => (
+                      <span
+                        key={idx}
+                        className="absolute text-[10px] leading-none animate-set-aura-sparkle"
+                        style={{
+                          left: idx === 0 ? '8%' : idx === 1 ? '82%' : '46%',
+                          top: idx === 0 ? '18%' : idx === 1 ? '26%' : '4%',
+                          color: roomFullSetVisual.primary,
+                          animationDelay: `${idx * 0.75}s`,
+                        }}
+                      >
+                        {sym}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
               <button
                 type="button"

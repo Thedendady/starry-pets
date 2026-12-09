@@ -29,6 +29,7 @@ const FILTER_TABS: { id: 'all' | BadgeCategory; label: string }[] = [
   { id: 'pet', label: BADGE_CATEGORY_LABELS.pet },
   { id: 'decor', label: BADGE_CATEGORY_LABELS.decor },
   { id: 'adventure', label: BADGE_CATEGORY_LABELS.adventure },
+  { id: 'tower', label: BADGE_CATEGORY_LABELS.tower },
 ];
 
 /**
@@ -68,6 +69,12 @@ export function BadgeCollectionModal({
   const totalBossClears = useGameStore((s) => s.totalBossClears);
   const equippedGear = useGameStore((s) => s.equippedGear);
   const equipmentInventory = useGameStore((s) => s.equipmentInventory);
+  const towerHighestFloor = useGameStore((s) => s.towerHighestFloor);
+  const towerTotalRuns = useGameStore((s) => s.towerTotalRuns);
+  const towerTotalMonstersKilled = useGameStore((s) => s.towerTotalMonstersKilled);
+  const towerDefeatedBossIds = useGameStore((s) => s.towerDefeatedBossIds);
+  const towerPetHighestFloors = useGameStore((s) => s.towerPetHighestFloors);
+  const towerPetDefeatedBossIds = useGameStore((s) => s.towerPetDefeatedBossIds);
 
   // 모달이 새로 열릴 때만 미확인 신규 뱃지를 캡처하고 즉시 확인 처리 (재오픈 시 반복 방지)
   useEffect(() => {
@@ -140,6 +147,30 @@ export function BadgeCollectionModal({
     }
     if (b.id === 'adv_legend_gear') {
       return equipmentInventory.some((g) => g.rarity === 'legendary') ? 1 : 0;
+    }
+    if (b.id.startsWith('tower_floor_')) return Math.min(b.target, towerHighestFloor);
+    if (b.id.startsWith('tower_boss_dex_')) {
+      return Math.min(b.target, towerDefeatedBossIds.length);
+    }
+    if (b.id.startsWith('tower_boss_B')) {
+      const bossId = b.id.replace('tower_boss_', '');
+      return towerDefeatedBossIds.includes(bossId) ? 1 : 0;
+    }
+    if (b.id.startsWith('tower_run_')) return Math.min(b.target, towerTotalRuns);
+    if (b.id.startsWith('tower_kill_')) {
+      return Math.min(b.target, towerTotalMonstersKilled);
+    }
+    if (b.id.startsWith('tower_pet_')) {
+      const floorMatch = b.id.match(/^tower_pet_([a-z]+)_f(\d+)$/);
+      if (floorMatch) {
+        const sp = floorMatch[1] as keyof typeof towerPetHighestFloors;
+        return Math.min(b.target, towerPetHighestFloors[sp] ?? 0);
+      }
+      const bossMatch = b.id.match(/^tower_pet_([a-z]+)_b(\d+)$/);
+      if (bossMatch) {
+        const sp = bossMatch[1] as keyof typeof towerPetDefeatedBossIds;
+        return Math.min(b.target, (towerPetDefeatedBossIds[sp] ?? []).length);
+      }
     }
     return 0;
   };

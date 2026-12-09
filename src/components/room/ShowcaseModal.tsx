@@ -61,6 +61,7 @@ const BADGE_FILTER_TABS: { id: 'all' | BadgeCategory; label: string }[] = [
   { id: 'pet', label: BADGE_CATEGORY_LABELS.pet },
   { id: 'decor', label: BADGE_CATEGORY_LABELS.decor },
   { id: 'adventure', label: BADGE_CATEGORY_LABELS.adventure },
+  { id: 'tower', label: BADGE_CATEGORY_LABELS.tower },
 ];
 
 /** 배열을 선반 한 줄 단위로 분할 */
@@ -92,6 +93,12 @@ export function ShowcaseModal({
   const solvedQuestionIds = useGameStore((s) => s.solvedQuestionIds);
   const highScoreStreakByKey = useGameStore((s) => s.highScoreStreakByKey);
   const masteredStageKeys = useGameStore((s) => s.masteredStageKeys);
+  const towerHighestFloor = useGameStore((s) => s.towerHighestFloor);
+  const towerTotalRuns = useGameStore((s) => s.towerTotalRuns);
+  const towerTotalMonstersKilled = useGameStore((s) => s.towerTotalMonstersKilled);
+  const towerDefeatedBossIds = useGameStore((s) => s.towerDefeatedBossIds);
+  const towerPetHighestFloors = useGameStore((s) => s.towerPetHighestFloors);
+  const towerPetDefeatedBossIds = useGameStore((s) => s.towerPetDefeatedBossIds);
   const setCurrentPet = useGameStore((s) => s.setCurrentPet);
 
   if (!isOpen) return null;
@@ -125,6 +132,34 @@ export function ShowcaseModal({
     }
     if (badge.id.startsWith('pet_lv_')) {
       return Math.min(badge.target, maxAdultPetLevel);
+    }
+    if (badge.id.startsWith('tower_floor_')) {
+      return Math.min(badge.target, towerHighestFloor);
+    }
+    if (badge.id.startsWith('tower_boss_dex_')) {
+      return Math.min(badge.target, towerDefeatedBossIds.length);
+    }
+    if (badge.id.startsWith('tower_boss_B')) {
+      const bossId = badge.id.replace('tower_boss_', '');
+      return towerDefeatedBossIds.includes(bossId) ? 1 : 0;
+    }
+    if (badge.id.startsWith('tower_run_')) {
+      return Math.min(badge.target, towerTotalRuns);
+    }
+    if (badge.id.startsWith('tower_kill_')) {
+      return Math.min(badge.target, towerTotalMonstersKilled);
+    }
+    if (badge.id.startsWith('tower_pet_')) {
+      const floorMatch = badge.id.match(/^tower_pet_([a-z]+)_f(\d+)$/);
+      if (floorMatch) {
+        const sp = floorMatch[1] as keyof typeof towerPetHighestFloors;
+        return Math.min(badge.target, towerPetHighestFloors[sp] ?? 0);
+      }
+      const bossMatch = badge.id.match(/^tower_pet_([a-z]+)_b(\d+)$/);
+      if (bossMatch) {
+        const sp = bossMatch[1] as keyof typeof towerPetDefeatedBossIds;
+        return Math.min(badge.target, (towerPetDefeatedBossIds[sp] ?? []).length);
+      }
     }
     if (badge.category === 'english' || badge.category === 'math' || badge.category === 'korean') {
       return Math.min(badge.target, totalProblemsSolved);

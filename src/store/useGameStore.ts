@@ -19,7 +19,13 @@ import {
   getGearEnhanceCost,
   getGearEnhanceGain,
   rollRandomSetPassiveId,
+  rollTowerRewardGear,
 } from '../data/gears';
+import {
+  TOWER_DAILY_FREE_ATTEMPTS,
+  TOWER_MAX_FLOOR,
+  getUnlockedTowerCheckpoints,
+} from '../data/tower';
 import {
   MAX_PET_LEVEL,
   PET_GROWTH_THRESHOLDS,
@@ -62,6 +68,7 @@ import type {
   StatUpgrades,
   StudyGradeLevel,
   StudySubject,
+  TowerRunSummary,
   TrophyTier,
   WeeklyStudyReport,
   WrongHistoryItem,
@@ -707,6 +714,56 @@ function sanitizePersistedState(state: Partial<GameState>) {
     state.equipmentInventory,
   );
 
+  // 2) V7 별빛 도전의 탑 상태 안전 보정 (v12 구세이브 및 JSON/Supabase 복원 완벽 호환)
+  const towerHighestFloor = Math.max(
+    0,
+    Math.min(TOWER_MAX_FLOOR, Math.floor(Number(state.towerHighestFloor ?? 0) || 0)),
+  );
+  const towerDailyAttemptsDate =
+    typeof state.towerDailyAttemptsDate === 'string' ? state.towerDailyAttemptsDate : '';
+  const towerDailyAttemptsUsed = Math.max(
+    0,
+    Math.min(99, Math.floor(Number(state.towerDailyAttemptsUsed ?? 0) || 0)),
+  );
+  const towerTotalRuns = Math.max(0, Math.floor(Number(state.towerTotalRuns ?? 0) || 0));
+  const towerTotalMonstersKilled = Math.max(
+    0,
+    Math.floor(Number(state.towerTotalMonstersKilled ?? 0) || 0),
+  );
+  const towerDefeatedBossIds: string[] = Array.isArray(state.towerDefeatedBossIds)
+    ? Array.from(
+        new Set(
+          state.towerDefeatedBossIds.filter(
+            (id): id is string => typeof id === 'string' && id.length > 0,
+          ),
+        ),
+      )
+    : [];
+  const towerBossKillCounts: Record<string, number> = {};
+  if (state.towerBossKillCounts && typeof state.towerBossKillCounts === 'object') {
+    for (const [k, v] of Object.entries(state.towerBossKillCounts)) {
+      const n = Math.max(0, Math.floor(Number(v) || 0));
+      if (k && n > 0) towerBossKillCounts[k] = n;
+    }
+  }
+  const towerPetHighestFloors: Record<string, number> = {};
+  if (state.towerPetHighestFloors && typeof state.towerPetHighestFloors === 'object') {
+    for (const [k, v] of Object.entries(state.towerPetHighestFloors)) {
+      const n = Math.max(0, Math.min(TOWER_MAX_FLOOR, Math.floor(Number(v) || 0)));
+      if (k && n > 0) towerPetHighestFloors[k] = n;
+    }
+  }
+  const towerPetDefeatedBossIds: Record<string, string[]> = {};
+  if (state.towerPetDefeatedBossIds && typeof state.towerPetDefeatedBossIds === 'object') {
+    for (const [k, v] of Object.entries(state.towerPetDefeatedBossIds)) {
+      if (k && Array.isArray(v)) {
+        towerPetDefeatedBossIds[k] = Array.from(
+          new Set(v.filter((id): id is string => typeof id === 'string' && id.length > 0)),
+        );
+      }
+    }
+  }
+
   return {
     ownedDecorIds: [...validOwned],
     roomPlacement,
@@ -723,6 +780,15 @@ function sanitizePersistedState(state: Partial<GameState>) {
     wrongHistory,
     celebratedThemeRoomSets,
     seenUnlockedBadgeIds,
+    towerHighestFloor,
+    towerDailyAttemptsDate,
+    towerDailyAttemptsUsed,
+    towerTotalRuns,
+    towerTotalMonstersKilled,
+    towerDefeatedBossIds,
+    towerBossKillCounts,
+    towerPetHighestFloors,
+    towerPetDefeatedBossIds,
   };
 }
 
@@ -803,6 +869,15 @@ function createInitialGameState(): GameState {
     tutorialRewardClaimed: false,
     celebratedThemeRoomSets: [],
     seenUnlockedBadgeIds: [],
+    towerHighestFloor: 0,
+    towerDailyAttemptsDate: '',
+    towerDailyAttemptsUsed: 0,
+    towerTotalRuns: 0,
+    towerTotalMonstersKilled: 0,
+    towerDefeatedBossIds: [],
+    towerBossKillCounts: {},
+    towerPetHighestFloors: {},
+    towerPetDefeatedBossIds: {},
   };
 }
 
@@ -901,6 +976,15 @@ function extractProfileState(s: GameState) {
     tutorialRewardClaimed: s.tutorialRewardClaimed,
     celebratedThemeRoomSets: s.celebratedThemeRoomSets ?? [],
     seenUnlockedBadgeIds: s.seenUnlockedBadgeIds ?? [],
+    towerHighestFloor: s.towerHighestFloor ?? 0,
+    towerDailyAttemptsDate: s.towerDailyAttemptsDate ?? '',
+    towerDailyAttemptsUsed: s.towerDailyAttemptsUsed ?? 0,
+    towerTotalRuns: s.towerTotalRuns ?? 0,
+    towerTotalMonstersKilled: s.towerTotalMonstersKilled ?? 0,
+    towerDefeatedBossIds: s.towerDefeatedBossIds ?? [],
+    towerBossKillCounts: s.towerBossKillCounts ?? {},
+    towerPetHighestFloors: s.towerPetHighestFloors ?? {},
+    towerPetDefeatedBossIds: s.towerPetDefeatedBossIds ?? {},
   };
 }
 
@@ -1108,6 +1192,22 @@ export interface GameStore extends GameState {
     nextStage: number;
   };
   completeAdventureDefeat: (droppedGears: CombatEquipment[]) => void;
+  /** V7 별빛 도전의 탑: 오늘 남은 무료 도전 횟수 조회 (KST 00:00 기준 초기화) */
+  getTowerRemainingAttempts: (todayKst?: string) => number;
+  /** V7 별빛 도전의 탑 입장 (하루 3회 무료, 별 0★, 체크포인트/알 상태/학부모 제한 검증) */
+  startTowerRun: (
+    startFloor: number,
+    todayKst?: string,
+  ) => { ok: boolean; reason?: string };
+  /** V7 별빛 도전의 탑 종료·중도 저장 정산 (A안 장비 최대 1개, 직접 별 0★, 79종 뱃지 판정) */
+  completeTowerRun: (params: {
+    startFloor: number;
+    highestClearedFloor: number;
+    highestBossFloorInRun: number;
+    defeatedBossIdsInRun: string[];
+    monstersKilled: number;
+    petSpeciesId: PetSpeciesId;
+  }) => TowerRunSummary;
   /** 개발 환경 전용 테스트 도구 (프로덕션 빌드에서는 존재하지 않음) */
   devGrantTestStars?: (amount: number) => void;
   devUnlockStages?: () => void;
@@ -3073,6 +3173,191 @@ export const useGameStore = create<GameStore>()(
         }));
       },
 
+      getTowerRemainingAttempts: (todayKst) => {
+        const state = get();
+        const today = todayKst ?? getTodayDateString();
+        const usedToday =
+          state.towerDailyAttemptsDate === today ? state.towerDailyAttemptsUsed : 0;
+        const freeRemaining = Math.max(0, TOWER_DAILY_FREE_ATTEMPTS - usedToday);
+
+        const limit = state.parentSettings.dailyAdventureLimit;
+        if (limit !== null) {
+          const todayRec = state.dailyRecords[today] ?? createEmptyDailyRecord(today);
+          const totalToday = todayRec.adventuresPlayed + usedToday;
+          return Math.min(freeRemaining, Math.max(0, limit - totalToday));
+        }
+        return freeRemaining;
+      },
+
+      startTowerRun: (startFloor, todayKst) => {
+        const state = get();
+        const advPet = get().getAdventurePet();
+        if (advPet.stage === 'egg') {
+          return { ok: false, reason: '알 상태 펫은 도전의 탑에 입장할 수 없어요!' };
+        }
+
+        const unlockedCheckpoints = getUnlockedTowerCheckpoints(state.towerHighestFloor);
+        if (!unlockedCheckpoints.includes(startFloor)) {
+          return { ok: false, reason: '아직 해금되지 않은 체크포인트예요!' };
+        }
+
+        const today = todayKst ?? getTodayDateString();
+        const usedToday =
+          state.towerDailyAttemptsDate === today ? state.towerDailyAttemptsUsed : 0;
+
+        if (usedToday >= TOWER_DAILY_FREE_ATTEMPTS) {
+          return {
+            ok: false,
+            reason: '오늘 무료 도전 횟수(3/3)를 모두 사용했어요! 매일 00시에 초기화돼요.',
+          };
+        }
+
+        const limit = state.parentSettings.dailyAdventureLimit;
+        if (limit !== null) {
+          const todayRec = state.dailyRecords[today] ?? createEmptyDailyRecord(today);
+          if (todayRec.adventuresPlayed + usedToday >= limit) {
+            return {
+              ok: false,
+              reason: `학부모 설정 일일 모험 제한(${limit}회)에 도달했어요!`,
+            };
+          }
+        }
+
+        set({
+          towerDailyAttemptsDate: today,
+          towerDailyAttemptsUsed: usedToday + 1,
+          towerTotalRuns: state.towerTotalRuns + 1,
+        });
+        return { ok: true };
+      },
+
+      completeTowerRun: ({
+        startFloor,
+        highestClearedFloor,
+        highestBossFloorInRun,
+        defeatedBossIdsInRun,
+        monstersKilled,
+        petSpeciesId,
+      }) => {
+        const state = get();
+        const safeCleared = Math.max(
+          0,
+          Math.min(TOWER_MAX_FLOOR, Math.floor(highestClearedFloor || 0)),
+        );
+        const safeBossFloor = Math.max(
+          0,
+          Math.min(TOWER_MAX_FLOOR, Math.floor(highestBossFloorInRun || 0)),
+        );
+        const safeKills = Math.max(0, Math.floor(monstersKilled || 0));
+        const uniqueRunBosses = Array.from(new Set(defeatedBossIdsInRun.filter(Boolean)));
+
+        const prevHighest = state.towerHighestFloor ?? 0;
+        const prevCheckpoints = getUnlockedTowerCheckpoints(prevHighest);
+        const nextHighest = Math.max(prevHighest, safeCleared);
+        const nextCheckpoints = getUnlockedTowerCheckpoints(nextHighest);
+        const newlyUnlockedCheckpoints = nextCheckpoints.filter(
+          (cp) => !prevCheckpoints.includes(cp),
+        );
+
+        const nextTotalKills = (state.towerTotalMonstersKilled ?? 0) + safeKills;
+        const nextDefeatedBossIds = Array.from(
+          new Set([...(state.towerDefeatedBossIds ?? []), ...uniqueRunBosses]),
+        );
+        const nextBossKillCounts = { ...(state.towerBossKillCounts ?? {}) };
+        for (const bid of uniqueRunBosses) {
+          nextBossKillCounts[bid] = (nextBossKillCounts[bid] ?? 0) + 1;
+        }
+
+        const prevPetFloor = state.towerPetHighestFloors?.[petSpeciesId] ?? 0;
+        const nextPetHighestFloors = {
+          ...(state.towerPetHighestFloors ?? {}),
+          ...(safeCleared > prevPetFloor ? { [petSpeciesId]: safeCleared } : {}),
+        };
+        const prevPetBosses = state.towerPetDefeatedBossIds?.[petSpeciesId] ?? [];
+        const nextPetBosses = Array.from(new Set([...prevPetBosses, ...uniqueRunBosses]));
+        const nextPetDefeatedBossIds = {
+          ...(state.towerPetDefeatedBossIds ?? {}),
+          ...(nextPetBosses.length > 0 ? { [petSpeciesId]: nextPetBosses } : {}),
+        };
+
+        // A안 장비 정산: 이번 판에서 보스를 1체 이상 돌파한 경우에만 최고 보스 층 기준 1개 정산
+        const rewardGear =
+          safeBossFloor >= 5 && uniqueRunBosses.length > 0
+            ? rollTowerRewardGear(safeBossFloor)
+            : null;
+
+        // 79종 타워 전용 뱃지 + 전설 장비 획득 뱃지 판정 (프로필당 최초 1회만 별 지급)
+        const candidates: string[] = [];
+        for (const f of [5, 10, 15, 20, 25, 35, 50, 65, 75, 100]) {
+          if (nextHighest >= f) candidates.push(`tower_floor_${f}`);
+        }
+        for (const bid of nextDefeatedBossIds) {
+          candidates.push(`tower_boss_${bid}`);
+        }
+        for (const cnt of [5, 10, 15, 20]) {
+          if (nextDefeatedBossIds.length >= cnt) candidates.push(`tower_boss_dex_${cnt}`);
+        }
+        const totalRuns = state.towerTotalRuns ?? 0;
+        for (const r of [3, 10, 25, 50, 100]) {
+          if (totalRuns >= r) candidates.push(`tower_runs_${r}`);
+        }
+        for (const k of [100, 300, 700, 1500, 3000]) {
+          if (nextTotalKills >= k) candidates.push(`tower_kills_${k}`);
+        }
+        const petBestFloor = nextPetHighestFloors[petSpeciesId] ?? 0;
+        for (const pf of [10, 50, 100]) {
+          if (petBestFloor >= pf) candidates.push(`tower_pet_floor_${petSpeciesId}_${pf}`);
+        }
+        if (nextPetBosses.includes('B05')) {
+          candidates.push(`tower_pet_boss_${petSpeciesId}_B05`);
+        }
+        if (nextPetBosses.includes('B20')) {
+          candidates.push(`tower_pet_boss_${petSpeciesId}_B20`);
+        }
+        if (rewardGear?.rarity === 'legendary') {
+          candidates.push('adv_legend_gear');
+        }
+
+        const { nextUnlocked, nextDates, bonusStars, notices } = unlockBadgesInternal(
+          candidates,
+          state.unlockedBadgeIds,
+          state.unlockedBadgeDates,
+        );
+
+        // 직접 별 보상은 0★ 고정, 오직 최초 달성 뱃지 보너스 별(bonusStars)만 반영
+        set({
+          stars: state.stars + bonusStars,
+          towerHighestFloor: nextHighest,
+          towerTotalMonstersKilled: nextTotalKills,
+          towerDefeatedBossIds: nextDefeatedBossIds,
+          towerBossKillCounts: nextBossKillCounts,
+          towerPetHighestFloors: nextPetHighestFloors,
+          towerPetDefeatedBossIds: nextPetDefeatedBossIds,
+          equipmentInventory: rewardGear
+            ? [rewardGear, ...state.equipmentInventory].slice(0, 200)
+            : state.equipmentInventory,
+          unlockedBadgeIds: nextUnlocked,
+          unlockedBadgeDates: nextDates,
+          badgeToastQueue:
+            notices.length > 0
+              ? [...state.badgeToastQueue, ...notices]
+              : state.badgeToastQueue,
+        });
+
+        return {
+          startFloor,
+          highestClearedFloor: safeCleared,
+          prevHighestFloor: prevHighest,
+          newlyUnlockedCheckpoints,
+          highestBossFloorInRun: safeBossFloor,
+          defeatedBossIdsInRun: uniqueRunBosses,
+          rewardGear,
+          monstersKilled: safeKills,
+          newBadges: notices,
+          badgeBonusStars: bonusStars,
+        };
+      },
+
       ...(import.meta.env.DEV
         ? {
             devGrantTestStars: (amount: number) => {
@@ -3229,7 +3514,7 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'starry-pets-storage-v4',
-      version: 12,
+      version: 13,
       migrate: (persistedState) => {
         const state = persistedState as
           | (Partial<GameState> & { activeProfileKey?: string })

@@ -91,13 +91,17 @@ export interface SynergyCardOffer {
 /** 하위 호환 타입 별칭 */
 export type SynergyCard = SynergyCardOffer;
 
+/** 전투 모드: 일반 모험 vs 별빛 도전의 탑 (1~100층) */
+export type BattleMode = 'adventure' | 'tower';
+
 /** React HUD 갱신용 스냅샷 */
 export interface BattleHudSnapshot {
+  mode: BattleMode;
   hp: number;
   maxHp: number;
   shieldCharges: number;
-  roomIndex: number; // 1 ~ 4
-  totalRooms: number; // 4
+  roomIndex: number; // 일반: 1~4, 타워: 1~100 (현재 층)
+  totalRooms: number; // 일반: 4, 타워: 100
   skillCharge: number; // 0 ~ 100
   dashCooldownRatio: number; // 0 ~ 1
   bossName: string | null;
@@ -110,19 +114,42 @@ export interface BattleHudSnapshot {
   activeSynergies: SynergyId[];
   lootCount: number;
   bannerText: string | null;
+  /** V7 Phase 2: 활성 세트 정보 (HUD 배지 표시용) */
+  activeSetTier: 0 | 2 | 3;
+  activeSetName: string | null;
+  activeSetIcon: string | null;
+  activeSetColor: string | null;
+  /** V7 Phase 3: 타워 전용 HUD 메타 */
+  towerFloor?: number;
+  towerStartFloor?: number;
+  towerCardsRemaining?: number;
+  towerHighestClearedFloor?: number;
+  towerHighestBossFloor?: number;
+  towerMonstersKilled?: number;
 }
 
 /** 전투 종료 결과 */
 export interface BattleEndResult {
+  mode: BattleMode;
   victory: boolean;
+  exitedEarly?: boolean;
   stageLevel: StageLevel;
   droppedGears: CombatEquipment[];
   roomsCleared: number;
+  /** 타워 전용 정산 메타 */
+  towerStartFloor?: number;
+  towerHighestClearedFloor?: number;
+  towerHighestBossFloor?: number;
+  towerDefeatedBossIds?: string[];
+  towerMonstersKilled?: number;
 }
 
 /** AdventureEngine 초기화 설정 */
 export interface AdventureEngineConfig {
+  mode?: BattleMode;
   stageLevel: StageLevel;
+  /** 타워 시작 층 (1, 6, 11, ... 96) */
+  towerStartFloor?: number;
   speciesId: PetSpeciesId;
   petStage: PetGrowthStage;
   petLevel: number;
@@ -303,9 +330,9 @@ export const SYNERGY_TEMPLATES: SynergyCardTemplate[] = [
     icon: '🔮',
     getDesc: (t) =>
       t === 'legend'
-        ? '탄환 크기 2배 + 공격력 +65% 거대 별탄!'
+        ? '탄환 크기 2배 + 공격력 +55% 거대 별탄!'
         : t === 'rare'
-          ? '탄환 크기 1.6배 + 공격력 +40% 증가!'
+          ? '탄환 크기 1.6배 + 공격력 +37.5% 증가!'
           : '탄환 크기 1.35배 + 공격력 +25% 증가!',
   },
   {

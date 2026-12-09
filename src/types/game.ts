@@ -330,6 +330,20 @@ export interface BadgeUnlockNotice {
   rewardStars: number;
 }
 
+/** 별빛 도전의 탑 1판 정산 요약 */
+export interface TowerRunSummary {
+  startFloor: number;
+  highestClearedFloor: number;
+  prevHighestFloor: number;
+  newlyUnlockedCheckpoints: number[];
+  highestBossFloorInRun: number;
+  defeatedBossIdsInRun: string[];
+  rewardGear: CombatEquipment | null;
+  monstersKilled: number;
+  newBadges: BadgeUnlockNotice[];
+  badgeBonusStars: number;
+}
+
 /** 전역 게임 상태 */
 export interface GameState {
   /** 단일 재화: 학습 별 */
@@ -422,6 +436,16 @@ export interface GameState {
   celebratedThemeRoomSets?: string[];
   /** 뱃지 도감에서 이미 확인한 획득 뱃지 ID 목록 (신규 뱃지 스티커 연출 1회 보장) */
   seenUnlockedBadgeIds?: string[];
+  /** V7 별빛 도전의 탑 (1~100층, 프로필별 독립 저장 — 기존 stageProgress[1..10] 보존) */
+  towerHighestFloor: number;
+  towerDailyAttemptsDate: string;
+  towerDailyAttemptsUsed: number;
+  towerTotalRuns: number;
+  towerTotalMonstersKilled: number;
+  towerDefeatedBossIds: string[];
+  towerBossKillCounts: Record<string, number>;
+  towerPetHighestFloors: Record<string, number>;
+  towerPetDefeatedBossIds: Record<string, string[]>;
   /** 등록된 자녀 프로필 목록 (기본 Theo, Eden + 학부모 추가/수정) */
   profiles: ChildProfileMeta[];
   /** 자녀 프로필별 격리 저장 스냅샷 맵 (profileId -> 프로필 전용 상태) */

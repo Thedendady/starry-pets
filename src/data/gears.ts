@@ -4,6 +4,12 @@ import type {
   EquipmentSlot,
   PetSpeciesId,
 } from '../types/game';
+import {
+  GEAR_SET_VISUALS,
+  getGearSetVisual,
+  type GearSetVisualTheme,
+  type TwoSetStatBonus,
+} from './gearSetVisuals';
 
 /** 5등급 희귀도 메타 정보 (일반·고급·희귀·영웅·전설) */
 export const RARITY_META: Record<
@@ -76,7 +82,7 @@ export const GEAR_SLOT_LABELS: Record<EquipmentSlot, string> = {
   charm: '부적',
 };
 
-/** 7종 3부위 세트 정의 */
+/** 8종 활성 3부위 세트 정의 (빈 세트 cloud_dream 제거로 미달성 세트 노출 방지) */
 export interface GearSetMeta {
   id: string;
   name: string;
@@ -93,7 +99,6 @@ export const GEAR_SETS: Record<string, GearSetMeta> = {
   venom_hunter: { id: 'venom_hunter', name: '맹독 사냥꾼 세트', badgeColor: '#A855F7', icon: '☠️' },
   frost_ice: { id: 'frost_ice', name: '서리 얼음 세트', badgeColor: '#06B6D4', icon: '❄️' },
   mecha_cyber: { id: 'mecha_cyber', name: '메카 사이버 세트', badgeColor: '#EC4899', icon: '🤖' },
-  cloud_dream: { id: 'cloud_dream', name: '구름 몽상가 세트', badgeColor: '#F472B6', icon: '☁️' },
 };
 
 /** 12종 세트 전용 고정 랜덤 패시브 풀 */
@@ -483,7 +488,101 @@ export function rollRandomGear(
   };
 }
 
-/** 현재 장착된 3부위(모자·망토·부적)로 활성화된 세트 ID 및 고정 패시브 판별 */
+/**
+ * 별빛 도전의 탑 A안 전용 5등급 확률 보정표 (이번 판 최고 돌파 보스 층 기준)
+ * - 5~10층: 일반 48% / 고급 28% / 희귀 16% / 영웅 6% / 전설 2%
+ * - 15~25층: 일반 40% / 고급 28% / 희귀 20% / 영웅 9% / 전설 3%
+ * - 30~45층: 일반 32% / 고급 27% / 희귀 24% / 영웅 12% / 전설 5%
+ * - 50~70층: 일반 23% / 고급 26% / 희귀 27% / 영웅 16% / 전설 8%
+ * - 75~95층: 일반 14% / 고급 23% / 희귀 29% / 영웅 22% / 전설 12%
+ * - 100층 완주: 일반 5% / 고급 19% / 희귀 32% / 영웅 28% / 전설 16%
+ */
+export function getTowerEquipmentRarityRates(
+  highestBossFloor: number,
+): Record<EquipmentRarity, number> {
+  if (highestBossFloor >= 100) {
+    return { common: 0.05, uncommon: 0.19, rare: 0.32, epic: 0.28, legendary: 0.16 };
+  }
+  if (highestBossFloor >= 75) {
+    return { common: 0.14, uncommon: 0.23, rare: 0.29, epic: 0.22, legendary: 0.12 };
+  }
+  if (highestBossFloor >= 50) {
+    return { common: 0.23, uncommon: 0.26, rare: 0.27, epic: 0.16, legendary: 0.08 };
+  }
+  if (highestBossFloor >= 30) {
+    return { common: 0.32, uncommon: 0.27, rare: 0.24, epic: 0.12, legendary: 0.05 };
+  }
+  if (highestBossFloor >= 15) {
+    return { common: 0.4, uncommon: 0.28, rare: 0.2, epic: 0.09, legendary: 0.03 };
+  }
+  return { common: 0.48, uncommon: 0.28, rare: 0.16, epic: 0.06, legendary: 0.02 };
+}
+
+/**
+ * 별빛 도전의 탑 최종 정산 장비 1개 생성 (A안: 최고 돌파 보스 층 stageScale + 타워 5등급 보정)
+ */
+export function rollTowerRewardGear(highestBossFloor: number): CombatEquipment {
+  const safeFloor = Math.max(5, Math.min(100, Math.floor(highestBossFloor)));
+  const rates = getTowerEquipmentRarityRates(safeFloor);
+  const roll = Math.random();
+  let rarity: EquipmentRarity = 'common';
+  if (roll < rates.legendary) rarity = 'legendary';
+  else if (roll < rates.legendary + rates.epic) rarity = 'epic';
+  else if (roll < rates.legendary + rates.epic + rates.rare) rarity = 'rare';
+  else if (roll < rates.legendary + rates.epic + rates.rare + rates.uncommon) rarity = 'uncommon';
+
+  const rm = RARITY_META[rarity];
+  const setPool = GEAR_BASE_TEMPLATES.filter((t) => !!t.setId);
+  const nonSetPool = GEAR_BASE_TEMPLATES.filter((t) => !t.setId);
+  const pool = Math.random() < 0.58 ? setPool : nonSetPool;
+  const tpl = pool[Math.floor(Math.random() * pool.length)];
+
+  const stageScale = 1 + (safeFloor - 1) * 0.14 + Math.sqrt(safeFloor - 1) * 0.18;
+  const mult = rm.statMult * stageScale;
+
+  const attackBonus = Math.max(1, Math.round(tpl.baseAtk * mult));
+  const hpBonus = Math.max(4, Math.round(tpl.baseHp * mult));
+  const moveSpeedBonus = Math.min(48, Math.round(tpl.baseMoveSpd * rm.statMult));
+  const attackSpeedBonus = Number(Math.min(0.6, tpl.baseAspd * rm.statMult).toFixed(2));
+  const critChanceBonus = Number(Math.min(0.35, tpl.baseCrit * rm.statMult).toFixed(2));
+
+  let specialEffect: string | undefined;
+  if (rarity !== 'common' && tpl.effectType && tpl.effectBase) {
+    if (tpl.effectType === 'critChance') {
+      specialEffect = `치명타 확률 +${Math.round(tpl.effectBase * rm.statMult * 100)}%`;
+    } else if (tpl.effectType === 'roomShield') {
+      const sh = Math.min(4, Math.max(1, Math.round(tpl.effectBase * (rm.order >= 4 ? 2 : 1))));
+      specialEffect = `방 시작 시 보호막 ${sh}회`;
+    } else if (tpl.effectType === 'skillChargeBonus') {
+      specialEffect = `스킬 충전 속도 +${Math.round(tpl.effectBase * rm.statMult * 100)}%`;
+    } else if (tpl.effectType === 'healOnKill') {
+      specialEffect = `적 처치 시 체력 +${Math.round(tpl.effectBase * rm.statMult)} 회복`;
+    }
+  }
+
+  return {
+    id: `tower-gear-${tpl.templateId}-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    templateId: tpl.templateId,
+    name: tpl.name,
+    slot: tpl.slot,
+    rarity,
+    dropStage: safeFloor,
+    attackBonus,
+    hpBonus,
+    moveSpeedBonus,
+    attackSpeedBonus,
+    critChanceBonus,
+    specialEffect,
+    synergyPetId: tpl.synergyPetId,
+    synergyDesc: tpl.synergyDesc,
+    setId: tpl.setId,
+    lockedSetPassiveId: tpl.setId ? null : undefined,
+    assetPath: tpl.assetPath,
+    acquiredAt: new Date().toISOString().slice(0, 10),
+  };
+}
+
+/** 현재 장착된 3부위(모자·망토·부적)로 활성화된 세트 ID 및 고정 패시브 판별 (기존 3세트 호환) */
 export function resolveActiveSetBonus(
   hat: CombatEquipment | null,
   cape: CombatEquipment | null,
@@ -499,7 +598,8 @@ export function resolveActiveSetBonus(
     cape?.setId &&
     charm?.setId &&
     hat.setId === cape.setId &&
-    cape.setId === charm.setId
+    cape.setId === charm.setId &&
+    GEAR_SETS[hat.setId]
   ) {
     const pid = (hat.lockedSetPassiveId ||
       cape.lockedSetPassiveId ||
@@ -513,6 +613,84 @@ export function resolveActiveSetBonus(
     };
   }
   return { setId: null, setMeta: null, passiveId: null, passiveMeta: null };
+}
+
+export interface EquippedSetStatus {
+  tier: 0 | 2 | 3;
+  pieceCount: number;
+  setId: string | null;
+  setMeta: GearSetMeta | null;
+  visual: GearSetVisualTheme | null;
+  twoSetBonus: TwoSetStatBonus | null;
+  passiveId: SetPassiveId | null;
+  passiveMeta: SetPassiveMeta | null;
+}
+
+/**
+ * V7 Phase 2: 2세트·3세트 통합 판정 헬퍼
+ * - 동일 활성 setId를 2부위 장착 시 tier=2 (2세트 보너스 + 링 오라)
+ * - 3부위 모두 장착 시 tier=3 (2세트 보너스 + 3세트 영구 각인 패시브 + 풀세트 시각 이펙트)
+ */
+export function resolveEquippedSetStatus(
+  hat: CombatEquipment | null,
+  cape: CombatEquipment | null,
+  charm: CombatEquipment | null,
+): EquippedSetStatus {
+  const counts: Record<string, number> = {};
+  for (const gear of [hat, cape, charm]) {
+    if (gear?.setId && GEAR_SETS[gear.setId]) {
+      counts[gear.setId] = (counts[gear.setId] ?? 0) + 1;
+    }
+  }
+
+  let matchedSetId: string | null = null;
+  let maxCount = 0;
+  for (const [sid, cnt] of Object.entries(counts)) {
+    if (cnt >= 2 && cnt > maxCount) {
+      matchedSetId = sid;
+      maxCount = cnt;
+    }
+  }
+
+  if (!matchedSetId) {
+    return {
+      tier: 0,
+      pieceCount: 0,
+      setId: null,
+      setMeta: null,
+      visual: null,
+      twoSetBonus: null,
+      passiveId: null,
+      passiveMeta: null,
+    };
+  }
+
+  const visual = getGearSetVisual(matchedSetId) ?? GEAR_SET_VISUALS.star_knight;
+  const setMeta = GEAR_SETS[matchedSetId] ?? null;
+  if (maxCount >= 3) {
+    const full = resolveActiveSetBonus(hat, cape, charm);
+    return {
+      tier: 3,
+      pieceCount: 3,
+      setId: matchedSetId,
+      setMeta,
+      visual,
+      twoSetBonus: visual.twoSetBonus,
+      passiveId: full.passiveId,
+      passiveMeta: full.passiveMeta,
+    };
+  }
+
+  return {
+    tier: 2,
+    pieceCount: 2,
+    setId: matchedSetId,
+    setMeta,
+    visual,
+    twoSetBonus: visual.twoSetBonus,
+    passiveId: null,
+    passiveMeta: null,
+  };
 }
 
 /** 개별 장비 최대 강화 단계 */

@@ -45,6 +45,7 @@ function hasMeaningfulProgress(payload: Record<string, unknown> | null | undefin
   if (Array.isArray(p.equipmentInventory) && p.equipmentInventory.length > 0) return true;
   if (Array.isArray(p.ownedDecorIds) && p.ownedDecorIds.length > 4) return true;
   if ((p.highestStageCleared ?? 0) > 0) return true;
+  if ((p.towerHighestFloor ?? 0) > 0 || (p.towerTotalRuns ?? 0) > 0) return true;
   return false;
 }
 

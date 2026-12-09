@@ -512,6 +512,22 @@
   animation: water-ripple-shimmer 5.2s ease-in-out infinite;
 }
 
+@keyframes set-aura-sparkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(2px) scale(0.82);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateY(-4px) scale(1.16);
+  }
+}
+
+.animate-set-aura-sparkle {
+  animation: set-aura-sparkle 2.4s ease-in-out infinite;
+}
+
 /* 애니메이션 감소(prefers-reduced-motion) 접근성 설정 전역 대응 */
 @media (prefers-reduced-motion: reduce) {
   .animate-pet-breath,
@@ -525,6 +541,7 @@
   .animate-star-twinkle,
   .animate-gift-shake,
   .animate-water-ripple,
+  .animate-set-aura-sparkle,
   .animate-bounce,
   .animate-pulse {
     animation: none !important;

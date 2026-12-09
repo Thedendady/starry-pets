@@ -1,9 +1,27 @@
 import {
   findGearTemplate,
   resolveActiveSetBonus,
+  resolveEquippedSetStatus,
   rollRandomGear,
+  type EquippedSetStatus,
   type SetPassiveId,
 } from '../data/gears';
+import {
+  TOWER_MAX_CARD_PICKS,
+  TOWER_MAX_FLOOR,
+  TOWER_MAX_SIMULTANEOUS_MOBS,
+  getTowerFairness,
+  getTowerFloorConfig,
+  getTowerInitialPrepCardPicks,
+  shouldOfferTowerCardOnFloorClear,
+  type TowerFloorConfig,
+} from '../data/tower';
+import {
+  getTowerBossImageUrl,
+  type TowerBossMeta,
+  type TowerBossPatternId,
+} from '../data/towerBosses';
+import type { SetParticleKind } from '../data/gearSetVisuals';
 import {
   ADULT_COMBAT_STAT_BONUS,
   getPetImageUrl,
@@ -30,6 +48,7 @@ import {
   SYNERGY_TIER_META,
   rollSynergyChoices,
   type AdventureEngineConfig,
+  type BattleMode,
   type SynergyCardOffer,
   type SynergyId,
 } from './types';
@@ -40,6 +59,8 @@ import {
 
 /** 전투 파티클 상한 (다수 몬스터 동시 처치 시 모바일 프레임 드랍 방지) */
 const MAX_COMBAT_PARTICLES = 140;
+/** 3세트 펫 이동 잔상 파티클 상한 (모바일 60fps 보호) */
+const MAX_SET_TRAIL_PARTICLES = 18;
 
 /** 장비 등급별 보물상자 빛기둥 색상 (RARITY_META와 시각 통일) */
 const LOOT_RARITY_BEAM: Record<
@@ -159,6 +180,44 @@ interface Enemy {
   shieldFlash: number;
   // 소환 타이머 (spawner / boss)
   spawnTimer: number;
+  // 도전의 탑 정예·보스 확장 필드
+  isElite?: boolean;
+  elitePattern?: TowerBossPatternId;
+  towerBossMeta?: TowerBossMeta;
+  bossPatternIdx?: number;
+  bossShieldTimer?: number;
+  bossWhirlTimer?: number;
+  bossZigzagLeft?: number;
+  bossJumpTarget?: { x: number; y: number } | null;
+  bossChainPending?: TowerBossPatternId | null;
+  bossPostRecovery?: number;
+}
+
+interface LaserBeam {
+  x: number;
+  y: number;
+  angle: number;
+  length: number;
+  width: number;
+  telegraphTimer: number;
+  maxTelegraph: number;
+  activeTimer: number;
+  damage: number;
+  hitCooldown: number;
+  color: string;
+}
+
+interface SetTrailParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  color: string;
+  secondary: string;
+  life: number;
+  maxLife: number;
+  kind: SetParticleKind;
 }
 
 interface Projectile {
@@ -340,14 +399,42 @@ export class AdventureEngine {
   private skillChargeRate = 1.0;
   private healOnKill = 0;
 
-  // 세트 고정 패시브 & 이속 초과 대시 버프 상태
+  // 세트 고정 패시브 & 2/3세트 시각 이펙트 & 이속 초과 대시 버프 상태
   private activeSetPassive: SetPassiveId | null = null;
+  private equippedSetStatus: EquippedSetStatus = {
+    tier: 0,
+    pieceCount: 0,
+    setId: null,
+    setMeta: null,
+    visual: null,
+    twoSetBonus: null,
+    passiveId: null,
+    passiveMeta: null,
+  };
+  private setTrailParticles: SetTrailParticle[] = [];
+  private setTrailSpawnTimer = 0;
+  private setAttackCounter = 0;
   private invulnShieldCd = 0;
   private dashBerserkTimer = 0;
   private dashPostAtkBonus = 0;
   private dashPostAtkTimer = 0;
   private shockAuraTimer = 0;
   private inToxicBoost = false;
+
+  // 별빛 도전의 탑 (100층 무한 모드) 전용 상태
+  private mode: BattleMode = 'adventure';
+  private towerStartFloor = 1;
+  private towerFloor = 1;
+  private towerHighestClearedFloor = 0;
+  private towerHighestBossFloor = 0;
+  private towerDefeatedBossIds: string[] = [];
+  private towerMonstersKilled = 0;
+  private towerCardsOffered = 0;
+  private towerPrepCardsLeft = 0;
+  private towerInPrepCards = false;
+  private towerBossesDefeatedInRun = 0;
+  private towerFloorCfg: TowerFloorConfig | null = null;
+  private laserBeams: LaserBeam[] = [];
 
   // 대시 & 스킬
   private dashTimer = 0;
@@ -429,8 +516,18 @@ export class AdventureEngine {
     this.ctx = ctx;
     this.canvasEl = canvas;
     this.config = config;
+    this.mode = config.mode ?? 'adventure';
+    this.towerStartFloor = Math.max(1, Math.min(TOWER_MAX_FLOOR, config.towerStartFloor ?? 1));
+    this.towerFloor = this.towerStartFloor;
+    this.towerPrepCardsLeft =
+      this.mode === 'tower' ? getTowerInitialPrepCardPicks(this.towerStartFloor) : 0;
+
     this.stageConfig = getStageConfig(config.stageLevel);
-    this.theme = STAGE_THEMES[this.stageConfig.theme];
+    const initialThemeId =
+      this.mode === 'tower'
+        ? getTowerFloorConfig(this.towerStartFloor).theme
+        : this.stageConfig.theme;
+    this.theme = STAGE_THEMES[initialThemeId];
     this.themeRenderer = createAdventureThemeRenderer(this.theme.id);
 
     this.initPlayerStats();
@@ -574,6 +671,22 @@ export class AdventureEngine {
       }
     }
 
+    // 2세트·3세트 판정 및 2세트 경량 보너스 적용 (기존 3세트 고정 패시브 보존)
+    this.equippedSetStatus = resolveEquippedSetStatus(
+      equippedHat,
+      equippedCape,
+      equippedCharm,
+    );
+    if (this.equippedSetStatus.tier >= 2 && this.equippedSetStatus.visual) {
+      const b = this.equippedSetStatus.visual.twoSetBonus;
+      if (b.atkPct) atkPctBonus += b.atkPct;
+      if (b.hpPct) hpPctBonus += b.hpPct;
+      if (b.moveSpdPct) spd *= 1 + b.moveSpdPct;
+      if (b.aspdPct) aspdBonus += b.aspdPct;
+      if (b.critPct) this.critChance += b.critPct;
+      if (b.skillChargePct) this.skillChargeRate += b.skillChargePct;
+    }
+
     // 3부위 세트 고정 패시브 연동
     const activeSet = resolveActiveSetBonus(equippedHat, equippedCape, equippedCharm);
     this.activeSetPassive = activeSet.passiveId;
@@ -613,9 +726,58 @@ export class AdventureEngine {
     this.running = true;
     window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('keyup', this.boundKeyUp);
-    this.setupRoom(1);
+    if (this.mode === 'tower') {
+      this.setupTowerFloor(this.towerStartFloor);
+      if (this.towerPrepCardsLeft > 0) {
+        this.towerInPrepCards = true;
+        this.waitingForSynergy = true;
+        this.paused = true;
+        this.emitHud();
+        this.config.onRequestSynergy(rollSynergyChoices(3));
+      }
+    } else {
+      this.setupRoom(1);
+    }
     this.lastTime = performance.now();
     this.loop(this.lastTime);
+  }
+
+  /** 별빛 도전의 탑 중도 종료 ('기록 저장 후 나가기') — 직전 클리어 최고 층수와 보스·장비 정상 정산 */
+  public exitAndSaveTower() {
+    if (this.mode !== 'tower' || this.ended) return;
+    this.ended = true;
+    this.paused = true;
+    this.emitHud();
+    this.config.onBattleEnd({
+      mode: 'tower',
+      victory: false,
+      exitedEarly: true,
+      stageLevel: this.stageConfig.level,
+      droppedGears: [],
+      roomsCleared: Math.max(0, this.towerHighestClearedFloor - this.towerStartFloor + 1),
+      towerStartFloor: this.towerStartFloor,
+      towerHighestClearedFloor: this.towerHighestClearedFloor,
+      towerHighestBossFloor: this.towerHighestBossFloor,
+      towerDefeatedBossIds: [...this.towerDefeatedBossIds],
+      towerMonstersKilled: this.towerMonstersKilled,
+    });
+  }
+
+  /** 3세트 풀장착 시 테마 색상 특수 파동 링 연출 */
+  private emitSetPulseRing(maxR = 96) {
+    if (this.equippedSetStatus.tier !== 3 || !this.equippedSetStatus.visual) return;
+    const v = this.equippedSetStatus.visual;
+    this.skillRings.push({
+      x: this.px,
+      y: this.py,
+      r: 14,
+      maxR,
+      color: v.primary,
+      accent: v.secondary,
+      life: 0.34,
+      maxLife: 0.34,
+      kind: 'ring',
+    });
   }
 
   public destroy() {
@@ -659,6 +821,7 @@ export class AdventureEngine {
     if (this.activeSetPassive === 'dash_berserk') {
       this.dashBerserkTimer = 2.5;
       this.spawnFloatingText(this.px, this.py - 30, '폭주 +40%!', '#F97316', '#7C2D12', 14);
+      this.emitSetPulseRing(110);
     }
     playDashSound();
     this.spawnParticles(this.px, this.py, '#4CC9F0', 12, 'star');
@@ -944,13 +1107,39 @@ export class AdventureEngine {
       );
     }
 
+    if (this.mode === 'tower' && this.towerInPrepCards) {
+      this.towerCardsOffered += 1;
+      this.towerPrepCardsLeft = Math.max(0, this.towerPrepCardsLeft - 1);
+      if (this.towerPrepCardsLeft > 0) {
+        this.waitingForSynergy = true;
+        this.paused = true;
+        this.emitHud();
+        this.config.onRequestSynergy(rollSynergyChoices(3));
+        return;
+      }
+      this.towerInPrepCards = false;
+      this.waitingForSynergy = false;
+      this.paused = false;
+      this.showBanner(
+        `🗼 도전의 탑 ${this.towerFloor}층 시작! (남은 강화 카드 ${Math.max(0, TOWER_MAX_CARD_PICKS - this.towerCardsOffered)}회)`,
+        2.4,
+      );
+      this.emitHud();
+      return;
+    }
+
     this.waitingForSynergy = false;
     this.paused = false;
     this.doorOpen = true;
     if (this.portal) {
       this.portal.active = true;
     }
-    this.showBanner('🌀 근처에 다음 방 포털이 열렸어요! (이속 1.8배)', 2.4);
+    this.showBanner(
+      this.mode === 'tower'
+        ? `🌀 ${this.towerFloor + 1}층 이동 포털이 열렸어요! (이속 1.8배)`
+        : '🌀 근처에 다음 방 포털이 열렸어요! (이속 1.8배)',
+      2.4,
+    );
     this.emitHud();
   }
 
@@ -991,6 +1180,7 @@ export class AdventureEngine {
     this.projectiles = [];
     this.aoeHazards = [];
     this.toxicClouds = [];
+    this.laserBeams = [];
     this.pickups = [];
     this.enemies = [];
     this.obstacles = [];
@@ -1038,8 +1228,213 @@ export class AdventureEngine {
     this.emitHud();
   }
 
+  /** 별빛 도전의 탑 층 초기화 (1~100층, X1~X4 일반 리듬 + 5의 배수 보스 20종) */
+  private setupTowerFloor(floor: number) {
+    const cfg = getTowerFloorConfig(floor);
+    this.towerFloor = floor;
+    this.towerFloorCfg = cfg;
+    this.roomIndex = floor;
+    this.roomCleared = false;
+    this.doorOpen = false;
+    this.portal = null;
+    this.waitingForSynergy = false;
+    this.projectiles = [];
+    this.aoeHazards = [];
+    this.toxicClouds = [];
+    this.laserBeams = [];
+    this.pickups = [];
+    this.enemies = [];
+    this.obstacles = [];
+    this.pendingWaveSpawns = 0;
+    this.waveSpawnTimer = 0;
+
+    // 테마 전환 시 해당 테마 렌더러로 즉시 교체
+    if (this.theme.id !== cfg.theme) {
+      this.theme = STAGE_THEMES[cfg.theme];
+      this.themeRenderer = createAdventureThemeRenderer(this.theme.id);
+      this.themeRenderer.init(this.ctx);
+    }
+
+    // 플레이어 하단 중앙 배치 및 카메라 스냅
+    this.px = WORLD_W / 2;
+    this.py = WORLD_H - 220;
+    this.camX = Math.max(0, Math.min(WORLD_W - VISIBLE_W, this.px - VISIBLE_W / 2));
+    this.camY = Math.max(0, Math.min(WORLD_H - VISIBLE_H, this.py - VISIBLE_H / 2));
+    this.shieldCharges = Math.max(this.shieldCharges, this.roomShieldPerRoom);
+    if (this.activeSetPassive === 'room_barrier' && floor > this.towerStartFloor) {
+      const heal = Math.round(this.maxHp * 0.1);
+      this.hp = Math.min(this.maxHp, this.hp + heal);
+    }
+
+    const isBossFloor = cfg.rhythm === 'boss';
+    this.generateObstacles(isBossFloor, cfg.normalHpMultiplier);
+    this.themeRenderer.buildRoom(
+      ARENA,
+      DOOR,
+      this.obstacles,
+      ((floor - 1) % 4) + 1,
+      WORLD_W,
+      WORLD_H,
+    );
+
+    if (isBossFloor && cfg.boss) {
+      // customAssetReady === false일 때 /assets/bosses/ 요청 없이 기존 폴백 WebP만 로드 (404 0건)
+      this.loadBossSpriteUrl(getTowerBossImageUrl(cfg.boss));
+      this.spawnTowerBoss(cfg);
+      this.addShake(0.36, 7.5);
+      this.showBanner(`⚠️ ${floor}층 BOSS · ${cfg.boss.name}`, 2.4);
+    } else {
+      const initialCount = Math.min(TOWER_MAX_SIMULTANEOUS_MOBS, cfg.initialSpawnCount);
+      this.pendingWaveSpawns = Math.max(0, cfg.totalEnemies - initialCount);
+      this.waveSpawnTimer = 2.6;
+      this.spawnTowerFloorEnemies(cfg, initialCount);
+      this.showBanner(`🗼 도전의 탑 ${floor}층 · ${cfg.rhythmLabel}`, 1.9);
+    }
+
+    this.emitHud();
+  }
+
+  private loadBossSpriteUrl(url: string) {
+    this.bossImgLoaded = false;
+    const img = new Image();
+    img.onload = () => {
+      this.bossImgLoaded = true;
+    };
+    img.src = url;
+    this.bossImg = img;
+  }
+
+  private createTowerEnemy(
+    cfg: TowerFloorConfig,
+    pattern: EnemyPatternType,
+    x: number,
+    y: number,
+    isElite = false,
+    isMinion = false,
+  ): Enemy {
+    const base = this.createEnemy(pattern, x, y, isMinion);
+    const patternBaseHp = isMinion
+      ? 18
+      : pattern === 'spawner'
+        ? 64
+        : pattern === 'shielded'
+          ? 54
+          : pattern === 'aoe'
+            ? 52
+            : pattern === 'speedster'
+              ? 38
+              : 46;
+    const eliteMult = isElite ? cfg.eliteHpMultiplier : 1;
+    const maxHp = Math.max(20, Math.round(patternBaseHp * cfg.normalHpMultiplier * eliteMult));
+    const dmg = Math.max(
+      6,
+      Math.round(cfg.normalAtk * (isMinion ? 0.65 : isElite ? 1.18 : 1.0)),
+    );
+    const elitePatterns: TowerBossPatternId[] = ['P01', 'P02', 'P03', 'P04'];
+
+    base.hp = maxHp;
+    base.maxHp = maxHp;
+    base.damage = dmg;
+    base.speed = Math.min(245, base.speed + (cfg.act - 1) * 10);
+    if (isElite) {
+      base.isElite = true;
+      base.r = Math.round(base.r * 1.38);
+      base.elitePattern = elitePatterns[(cfg.floor + this.nextId) % elitePatterns.length];
+      base.attackTimer = 1.6;
+    }
+    return base;
+  }
+
+  private spawnTowerFloorEnemies(cfg: TowerFloorConfig, count: number) {
+    const eliteSlots = cfg.eliteCount;
+    for (let i = 0; i < count; i++) {
+      const isElite = i < eliteSlots;
+      const pool = cfg.allowedPatterns;
+      const pattern = pool[i % pool.length];
+      let x = ARENA.left + 90 + Math.random() * (ARENA.right - ARENA.left - 180);
+      let y = ARENA.top + 140 + Math.random() * (ARENA.bottom - ARENA.top - 520);
+      if (Math.hypot(x - this.px, y - this.py) < 280) {
+        y = Math.max(ARENA.top + 140, this.py - 360 - Math.random() * 260);
+        x = Math.max(ARENA.left + 90, Math.min(ARENA.right - 90, x));
+      }
+      this.enemies.push(this.createTowerEnemy(cfg, pattern, x, y, isElite, false));
+    }
+  }
+
+  private spawnTowerWaveNearPlayer(count: number) {
+    const cfg = this.towerFloorCfg;
+    if (!cfg) return;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 340 + Math.random() * 220;
+      const x = Math.max(
+        ARENA.left + 60,
+        Math.min(ARENA.right - 60, this.px + Math.cos(angle) * dist),
+      );
+      const y = Math.max(
+        ARENA.top + 80,
+        Math.min(ARENA.bottom - 80, this.py + Math.sin(angle) * dist),
+      );
+      const pattern =
+        cfg.allowedPatterns[Math.floor(Math.random() * cfg.allowedPatterns.length)];
+      this.enemies.push(this.createTowerEnemy(cfg, pattern, x, y, false, false));
+      this.spawnParticles(x, y, '#A78BFA', 8, 'star');
+    }
+  }
+
+  private spawnTowerBoss(cfg: TowerFloorConfig) {
+    if (!cfg.boss) return;
+    const meta = cfg.boss;
+    const bossMaxHp = meta.maxHp;
+    const bossAtk = meta.atk;
+    this.enemies.push({
+      id: this.nextId++,
+      x: WORLD_W / 2,
+      y: WORLD_H * 0.42,
+      r: 46,
+      hp: bossMaxHp,
+      maxHp: bossMaxHp,
+      speed: 96 + meta.act * 14,
+      damage: bossAtk,
+      pattern: 'boss',
+      spriteKey: 'boss',
+      isBoss: true,
+      phase2: false,
+      bossPhase: 1,
+      spiralRemaining: 0,
+      spiralAngle: 0,
+      spiralTimer: 0,
+      wasBossDashing: false,
+      facingLeft: false,
+      walkBob: 0,
+      color: meta.fallbackTint,
+      accentColor: meta.accentColor,
+      attackTimer: 1.5,
+      slowTimer: 0,
+      wetTimer: 0,
+      hitFlash: 0,
+      dashVx: 0,
+      dashVy: 0,
+      dashTimer: 0,
+      telegraphTimer: 0,
+      telegraphAngle: 0,
+      shieldHits: 0,
+      maxShieldHits: 0,
+      shieldFlash: 0,
+      spawnTimer: 99,
+      towerBossMeta: meta,
+      bossPatternIdx: 0,
+      bossShieldTimer: 0,
+      bossWhirlTimer: 0,
+      bossZigzagLeft: 0,
+      bossJumpTarget: null,
+      bossChainPending: null,
+      bossPostRecovery: 0,
+    });
+  }
+
   /** 20배 대형 맵에 바위·기둥·파괴 가능한 상자 배치 (이동 동선 확보를 위해 55~58% 컴팩트 크기) */
-  private generateObstacles(isBossRoom: boolean) {
+  private generateObstacles(isBossRoom: boolean, crateHpMult?: number) {
     const count = isBossRoom ? 16 : 26;
     const kinds: ('crate' | 'rock' | 'pillar')[] = ['crate', 'rock', 'pillar'];
 
@@ -1071,7 +1466,7 @@ export class AdventureEngine {
         if (overlaps) continue;
 
         const destructible = kind === 'crate';
-        const crateHp = Math.round(40 * this.stageConfig.enemyHpMultiplier);
+        const crateHp = Math.round(40 * (crateHpMult ?? this.stageConfig.enemyHpMultiplier));
         this.obstacles.push({
           id: this.nextId++,
           x,
@@ -1403,6 +1798,9 @@ export class AdventureEngine {
         const nearby = this.enemies.filter(
           (e) => Math.hypot(e.x - this.px, e.y - this.py) <= 230,
         );
+        if (nearby.length > 0) {
+          this.emitSetPulseRing(105);
+        }
         for (const e of nearby.slice(0, 4)) {
           this.lightningArcs.push({ x1: this.px, y1: this.py, x2: e.x, y2: e.y, life: 0.22 });
           this.applyEnemyDamage(e, Math.round(this.baseAttack * 0.85), false, false);
@@ -1443,14 +1841,29 @@ export class AdventureEngine {
       }
     }
 
-    // 웨이브 증원 처리 (일반 방)
-    if (this.pendingWaveSpawns > 0 && this.enemies.length < 28) {
-      this.waveSpawnTimer -= dt;
-      if (this.waveSpawnTimer <= 0) {
-        const batch = Math.min(this.pendingWaveSpawns, 6);
-        this.pendingWaveSpawns -= batch;
-        this.spawnWaveNearPlayer(batch);
-        this.waveSpawnTimer = 3.6;
+    // 웨이브 증원 처리 (일반 방 vs 도전의 탑 동시 7마리 상한)
+    if (this.pendingWaveSpawns > 0) {
+      if (this.mode === 'tower') {
+        if (this.enemies.length < TOWER_MAX_SIMULTANEOUS_MOBS) {
+          this.waveSpawnTimer -= dt;
+          if (this.waveSpawnTimer <= 0) {
+            const roomLeft = TOWER_MAX_SIMULTANEOUS_MOBS - this.enemies.length;
+            const batch = Math.min(this.pendingWaveSpawns, roomLeft, 3);
+            if (batch > 0) {
+              this.pendingWaveSpawns -= batch;
+              this.spawnTowerWaveNearPlayer(batch);
+            }
+            this.waveSpawnTimer = 2.0;
+          }
+        }
+      } else if (this.enemies.length < 28) {
+        this.waveSpawnTimer -= dt;
+        if (this.waveSpawnTimer <= 0) {
+          const batch = Math.min(this.pendingWaveSpawns, 6);
+          this.pendingWaveSpawns -= batch;
+          this.spawnWaveNearPlayer(batch);
+          this.waveSpawnTimer = 3.6;
+        }
       }
     }
 
@@ -1461,6 +1874,7 @@ export class AdventureEngine {
     this.updateEnemies(dt);
     this.updateProjectiles(dt);
     this.updateAoeHazards(dt);
+    this.updateLaserBeams(dt);
     this.updateToxicClouds(dt);
     this.updatePickups(dt);
     this.updateParticles(dt);
@@ -1525,7 +1939,33 @@ export class AdventureEngine {
     this.px += vx * dt;
     this.py += vy * dt;
 
-    // 1) 플레이어 근처에 소환된 다음 방 이동 포털 진입 시 즉시 이동
+    // 3세트(풀세트) 이동 시 발뒤꿈치 테마 잔상 파티클 (최대 18개 상한으로 모바일 60fps 보호)
+    if (this.equippedSetStatus.tier === 3 && this.equippedSetStatus.visual) {
+      this.setTrailSpawnTimer -= dt;
+      if (
+        Math.hypot(vx, vy) > 25 &&
+        this.setTrailSpawnTimer <= 0 &&
+        this.setTrailParticles.length < MAX_SET_TRAIL_PARTICLES
+      ) {
+        this.setTrailSpawnTimer = 0.068;
+        const v = this.equippedSetStatus.visual;
+        const life = 0.42 + Math.random() * 0.22;
+        this.setTrailParticles.push({
+          x: this.px + (Math.random() - 0.5) * 14,
+          y: this.py + 12 + (Math.random() - 0.5) * 6,
+          vx: -vx * 0.08 + (Math.random() - 0.5) * 24,
+          vy: -vy * 0.08 - 10 - Math.random() * 14,
+          r: 3.5 + Math.random() * 3,
+          color: v.primary,
+          secondary: v.secondary,
+          life,
+          maxLife: life,
+          kind: v.particleKind,
+        });
+      }
+    }
+
+    // 1) 플레이어 근처에 소환된 다음 방/다음 층 이동 포털 진입 시 즉시 이동
     if (this.portal) {
       this.portal.pulse += dt * 6;
       if (
@@ -1533,7 +1973,12 @@ export class AdventureEngine {
         Math.hypot(this.px - this.portal.x, this.py - this.portal.y) <
           this.pr + this.portal.r - 4
       ) {
-        if (this.roomIndex < 4) {
+        if (this.mode === 'tower') {
+          if (this.towerFloor < TOWER_MAX_FLOOR) {
+            this.setupTowerFloor(this.towerFloor + 1);
+            return;
+          }
+        } else if (this.roomIndex < 4) {
           this.setupRoom(this.roomIndex + 1);
           return;
         }
@@ -1547,7 +1992,12 @@ export class AdventureEngine {
       this.px < DOOR.x + DOOR.w &&
       this.py < ARENA.top + 12
     ) {
-      if (this.roomIndex < 4) {
+      if (this.mode === 'tower') {
+        if (this.towerFloor < TOWER_MAX_FLOOR) {
+          this.setupTowerFloor(this.towerFloor + 1);
+          return;
+        }
+      } else if (this.roomIndex < 4) {
         this.setupRoom(this.roomIndex + 1);
         return;
       }
@@ -1749,8 +2199,17 @@ export class AdventureEngine {
       });
     }
 
+    // 3세트(풀세트): 공격 5회마다 펫 주변 테마 색상 특수 파동 링 연출
+    if (this.equippedSetStatus.tier === 3) {
+      this.setAttackCounter += 1;
+      if (this.setAttackCounter % 5 === 0) {
+        this.emitSetPulseRing(92);
+      }
+    }
+
     // 세트 패시브: 추적 미사일 지원 (20% 확률, 1.25배 피해)
     if (this.activeSetPassive === 'extra_missile' && Math.random() < 0.2) {
+      this.emitSetPulseRing(86);
       this.projectiles.push({
         x: this.muzzleX,
         y: this.muzzleY,
@@ -1807,8 +2266,81 @@ export class AdventureEngine {
       e.facingLeft = dx < 0;
       e.walkBob += dt * (e.isBoss ? 6 : 9) * slowFactor;
 
-      // 보스 2페이즈(HP <= 60%) & 3페이즈 광폭화(HP <= 25%) 전환
-      if (e.isBoss) {
+      // 보스 페이즈 전환: 도전의 탑 보스(HP <= 50% 2페이즈) vs 일반 모험 보스(2·3페이즈)
+      if (e.isBoss && e.towerBossMeta) {
+        if (e.bossPhase < 2 && e.hp <= e.maxHp * 0.5) {
+          e.bossPhase = 2;
+          e.phase2 = true;
+          this.addShake(0.32, 6.5);
+          this.showBanner(`🔥 ${e.towerBossMeta.name} 2페이즈 각성!`, 2.2);
+          this.skillRings.push({
+            x: e.x,
+            y: e.y,
+            r: e.r,
+            maxR: 210,
+            color: e.towerBossMeta.fallbackTint,
+            accent: e.towerBossMeta.accentColor,
+            life: 0.46,
+            maxLife: 0.46,
+            kind: 'flame',
+          });
+          this.spawnParticles(e.x, e.y, e.towerBossMeta.fallbackTint, 24, 'star');
+        }
+
+        // P12 일시 보호막(3초) 카운트다운 및 종료 시 반격 밀어내기 파동
+        if (e.bossShieldTimer && e.bossShieldTimer > 0) {
+          e.bossShieldTimer -= dt;
+          if (e.bossShieldTimer <= 0) {
+            e.bossShieldTimer = 0;
+            this.skillRings.push({
+              x: e.x,
+              y: e.y,
+              r: e.r,
+              maxR: 185,
+              color: '#38BDF8',
+              accent: '#E0F2FE',
+              life: 0.4,
+              maxLife: 0.4,
+              kind: 'ring',
+            });
+            const pDist = Math.hypot(this.px - e.x, this.py - e.y);
+            if (pDist <= 185 + this.pr) {
+              const pushA = Math.atan2(this.py - e.y, this.px - e.x);
+              this.px = Math.max(ARENA.left + this.pr, Math.min(ARENA.right - this.pr, this.px + Math.cos(pushA) * 95));
+              this.py = Math.max(ARENA.top + this.pr, Math.min(ARENA.bottom - this.pr, this.py + Math.sin(pushA) * 95));
+              this.damagePlayer(Math.round(e.damage * 0.9));
+            }
+            // B14 2페이즈: 보호막 종료 시 부하 소환 / B15 2페이즈: 360도 탄막 동시 발사
+            if (e.bossPhase >= 2 && e.towerBossMeta.id === 'B14') {
+              this.summonTowerBossMinions(e, 2, false);
+            } else if (e.bossPhase >= 2 && e.towerBossMeta.id === 'B15') {
+              for (let i = 0; i < 10; i++) {
+                this.spawnEnemyProjectile(e.x, e.y, (i * Math.PI * 2) / 10, 235, e.damage, '#F472B6', false, false);
+              }
+            }
+          }
+        }
+
+        // P06 회전 회오리 추격 처리
+        if (e.bossWhirlTimer && e.bossWhirlTimer > 0) {
+          e.bossWhirlTimer -= dt;
+          const whirlSpd = e.speed * 1.65 * slowFactor;
+          e.x += (dx / dist) * whirlSpd * dt;
+          e.y += (dy / dist) * whirlSpd * dt;
+          if (Math.random() < 0.45) {
+            this.spawnParticles(e.x, e.y, e.towerBossMeta.accentColor, 2, 'star');
+          }
+          if (e.bossWhirlTimer <= 0) {
+            e.bossWhirlTimer = 0;
+            // B10 2페이즈: 회오리 종료 시 원형 탄막 추가
+            if (e.bossPhase >= 2 && e.towerBossMeta.id === 'B10') {
+              for (let i = 0; i < 10; i++) {
+                this.spawnEnemyProjectile(e.x, e.y, (i * Math.PI * 2) / 10, 225, e.damage, '#F97316', false, false);
+              }
+            }
+          }
+        }
+      } else if (e.isBoss) {
         if (e.bossPhase < 2 && e.hp <= e.maxHp * 0.6) {
           e.bossPhase = 2;
           e.phase2 = true;
@@ -1863,16 +2395,50 @@ export class AdventureEngine {
         }
       }
 
-      // 1) 빨간 예고선 대기 상태 (speedster / boss)
+      // 1) 빨간 예고선 대기 상태 (speedster / boss / 도전의 탑 P01·P02·P05)
       if (e.telegraphTimer > 0) {
         e.telegraphTimer -= dt;
         if (e.telegraphTimer <= 0) {
-          const dashSpd = e.isBoss ? e.speed * (e.bossPhase === 3 ? 4.2 : 3.6) : 440;
-          e.dashVx = Math.cos(e.telegraphAngle) * dashSpd;
-          e.dashVy = Math.sin(e.telegraphAngle) * dashSpd;
-          e.dashTimer = e.isBoss ? 0.52 : 0.42;
-          if (e.isBoss) e.wasBossDashing = true;
-          this.spawnParticles(e.x, e.y, '#EF4444', 10, 'shard');
+          if (e.bossJumpTarget) {
+            // P02 점프 찍기: 예고 원 위치로 착지 + 충격파
+            const jt = e.bossJumpTarget;
+            e.bossJumpTarget = null;
+            e.x = Math.max(ARENA.left + e.r, Math.min(ARENA.right - e.r, jt.x));
+            e.y = Math.max(ARENA.top + e.r, Math.min(ARENA.bottom - e.r, jt.y));
+            this.addShake(0.22, 6.5);
+            this.skillRings.push({
+              x: e.x,
+              y: e.y,
+              r: 18,
+              maxR: 125,
+              color: e.color,
+              accent: e.accentColor,
+              life: 0.36,
+              maxLife: 0.36,
+              kind: 'ring',
+            });
+            if (Math.hypot(this.px - e.x, this.py - e.y) <= 125 + this.pr) {
+              this.damagePlayer(Math.round(e.damage * 1.1));
+            }
+            // B06 2페이즈: 점프 찍기 후 방사형 탄막 추가
+            if (e.towerBossMeta?.id === 'B06' && e.bossPhase >= 2) {
+              for (let i = 0; i < 8; i++) {
+                this.spawnEnemyProjectile(e.x, e.y, (i * Math.PI * 2) / 8, 225, e.damage, '#F97316', false, false);
+              }
+            }
+          } else {
+            const isB01P2 = e.towerBossMeta?.id === 'B01' && e.bossPhase >= 2;
+            const dashSpd = e.isBoss
+              ? e.speed * (isB01P2 ? 4.3 : e.bossPhase === 3 ? 4.2 : 3.5)
+              : e.isElite
+                ? 390
+                : 440;
+            e.dashVx = Math.cos(e.telegraphAngle) * dashSpd;
+            e.dashVy = Math.sin(e.telegraphAngle) * dashSpd;
+            e.dashTimer = e.isBoss ? 0.5 : 0.42;
+            if (e.isBoss) e.wasBossDashing = true;
+            this.spawnParticles(e.x, e.y, '#EF4444', 10, 'shard');
+          }
         }
       } else if (e.dashTimer > 0) {
         // 2) 고속 돌진 중
@@ -1891,28 +2457,42 @@ export class AdventureEngine {
             maxLife: 0.25,
           });
         }
-        // 보스 고속 돌진 종료 순간 도착 지점에 원형 충격파 폭발!
+        // 보스 고속 돌진 종료 순간: P05 지그재그 추가 돌진 또는 도착 지점 충격파
         if (e.isBoss && e.dashTimer <= 0 && e.wasBossDashing) {
           e.wasBossDashing = false;
-          this.addShake(0.24, 8);
-          this.skillRings.push({
-            x: e.x,
-            y: e.y,
-            r: 18,
-            maxR: 135,
-            color: '#EF4444',
-            accent: '#FACC15',
-            life: 0.38,
-            maxLife: 0.38,
-            kind: 'flame',
-          });
-          this.spawnParticles(e.x, e.y, '#F97316', 20, 'star');
-          if (Math.hypot(this.px - e.x, this.py - e.y) <= 135 + this.pr) {
-            this.damagePlayer(Math.round(e.damage * 1.15));
+          if (e.bossZigzagLeft && e.bossZigzagLeft > 0) {
+            e.bossZigzagLeft -= 1;
+            const nextAng = Math.atan2(this.py - e.y, this.px - e.x) + (e.bossZigzagLeft % 2 === 0 ? 0.28 : -0.28);
+            e.telegraphAngle = nextAng;
+            e.telegraphTimer = 0.38;
+          } else {
+            this.addShake(0.24, 7.5);
+            this.skillRings.push({
+              x: e.x,
+              y: e.y,
+              r: 18,
+              maxR: 125,
+              color: '#EF4444',
+              accent: '#FACC15',
+              life: 0.36,
+              maxLife: 0.36,
+              kind: 'flame',
+            });
+            this.spawnParticles(e.x, e.y, '#F97316', 18, 'star');
+            if (Math.hypot(this.px - e.x, this.py - e.y) <= 125 + this.pr) {
+              this.damagePlayer(Math.round(e.damage * 1.1));
+            }
+            // B11 2페이즈: 지그재그 돌진 직후 반사탄 발사
+            if (e.towerBossMeta?.id === 'B11' && e.bossPhase >= 2) {
+              const aimA = Math.atan2(this.py - e.y, this.px - e.x);
+              for (const off of [-0.35, 0, 0.35]) {
+                this.spawnEnemyProjectile(e.x, e.y, aimA + off, 235, e.damage, '#FB7185', false, false, 1, 3.0);
+              }
+            }
           }
         }
-      // 3) 일반 이동 AI
-      } else {
+      // 3) 일반 이동 AI (P06 회오리 중에는 위에서 별도 이동)
+      } else if (!(e.bossWhirlTimer && e.bossWhirlTimer > 0)) {
         const insideView = this.isEnemyInsideCamera(e, 20);
         const keepDistance = e.pattern === 'missile' || e.pattern === 'shooter3';
         let moveScale = 1.0;
@@ -1953,8 +2533,8 @@ export class AdventureEngine {
         this.fireEnemyPattern(e, Math.atan2(dy, dx));
       }
 
-      // 새끼 소환형(spawner) 및 보스 정예 쫄 소환 (speedster / shielded 등 특수 적 소환!)
-      if ((e.pattern === 'spawner' || e.isBoss) && dist < 640) {
+      // 새끼 소환형(spawner) 및 일반 모험 보스 정예 쫄 소환 (도전의 탑 보스는 P11 패턴으로만 소환)
+      if ((e.pattern === 'spawner' || (e.isBoss && !e.towerBossMeta)) && dist < 640) {
         e.spawnTimer -= dt * slowFactor;
         if (e.spawnTimer <= 0) {
           e.spawnTimer = e.isBoss
@@ -1990,6 +2570,17 @@ export class AdventureEngine {
   }
 
   private fireEnemyPattern(e: Enemy, angleToPlayer: number) {
+    if (e.isBoss && e.towerBossMeta) {
+      this.fireTowerBossPattern(e, angleToPlayer);
+      return;
+    }
+
+    if (e.isElite && e.elitePattern) {
+      this.fireTowerSinglePattern(e, e.elitePattern, angleToPlayer, 1.0, 2.2);
+      e.attackTimer = 2.5;
+      return;
+    }
+
     const pSpd = this.stageConfig.projectileSpeed;
 
     if (e.isBoss) {
@@ -2112,6 +2703,243 @@ export class AdventureEngine {
     }
   }
 
+  /** 별빛 도전의 탑 보스 20종 패턴 로테이션 + 4막 공정성(예고 시간 · 확정 딜타임) 적용 */
+  private fireTowerBossPattern(e: Enemy, angleToPlayer: number) {
+    const meta = e.towerBossMeta;
+    if (!meta) return;
+    const isB20P2 = meta.id === 'B20' && e.bossPhase >= 2;
+    const fairness = getTowerFairness(meta.act, isB20P2);
+
+    let pat: TowerBossPatternId;
+    if (e.bossChainPending) {
+      pat = e.bossChainPending;
+      e.bossChainPending = null;
+      this.fireTowerSinglePattern(e, pat, angleToPlayer, fairness.telegraphSec, fairness.recoverySec);
+      e.attackTimer = fairness.recoverySec;
+      return;
+    }
+
+    const idx = e.bossPatternIdx ?? 0;
+    pat = meta.patterns[idx % meta.patterns.length];
+    e.bossPatternIdx = idx + 1;
+
+    this.fireTowerSinglePattern(e, pat, angleToPlayer, fairness.telegraphSec, fairness.recoverySec);
+
+    // B20 2페이즈: 2개 패턴을 연속으로 연계 후 확정 딜타임 부여
+    if (isB20P2 && meta.patterns.length >= 2) {
+      e.bossChainPending = meta.patterns[(idx + 1) % meta.patterns.length];
+      e.attackTimer = fairness.telegraphSec + 0.55;
+    } else {
+      // 패턴 실행 후 막별 확정 딜타임(recoverySec) 보장
+      e.attackTimer = fairness.telegraphSec + fairness.recoverySec;
+    }
+  }
+
+  /** 도전의 탑 12종 재사용 패턴 모듈 (P01~P12) */
+  private fireTowerSinglePattern(
+    e: Enemy,
+    pat: TowerBossPatternId,
+    angleToPlayer: number,
+    telegraphSec: number,
+    _recoverySec: number,
+  ) {
+    const meta = e.towerBossMeta;
+    const isP2 = e.bossPhase >= 2;
+    const act = meta?.act ?? (this.towerFloorCfg?.act ?? 1);
+    const pSpd = 205 + act * 26;
+    const col = meta?.fallbackTint ?? e.color;
+
+    switch (pat) {
+      case 'P01': {
+        // 직선 돌진 (예고 직선)
+        e.telegraphAngle = angleToPlayer;
+        e.telegraphTimer = telegraphSec;
+        break;
+      }
+      case 'P02': {
+        // 점프 찍기 (원형 예고 후 착지 충격파)
+        const tx = Math.max(ARENA.left + 80, Math.min(ARENA.right - 80, this.px));
+        const ty = Math.max(ARENA.top + 80, Math.min(ARENA.bottom - 80, this.py));
+        e.bossJumpTarget = { x: tx, y: ty };
+        e.telegraphTimer = telegraphSec;
+        this.aoeHazards.push({
+          x: tx,
+          y: ty,
+          r: 72,
+          timer: telegraphSec,
+          maxTimer: telegraphSec,
+          damage: Math.round(e.damage * 1.05),
+          triggered: false,
+        });
+        break;
+      }
+      case 'P03': {
+        // 부채꼴 3~5갈래 탄막 (B02 2P +1발)
+        const shots = (act >= 3 ? 5 : act >= 2 ? 4 : 3) + (meta?.id === 'B02' && isP2 ? 1 : 0);
+        const spread = 0.22;
+        for (let i = 0; i < shots; i++) {
+          const a = angleToPlayer + (i - (shots - 1) / 2) * spread;
+          this.spawnEnemyProjectile(e.x, e.y, a, pSpd, e.damage, col, false, false);
+        }
+        break;
+      }
+      case 'P04': {
+        // 다중 예고 낙하 장판 (3~5곳, B03 2P +1곳)
+        const count = (act >= 3 ? 5 : act >= 2 ? 4 : 3) + (meta?.id === 'B03' && isP2 ? 1 : 0);
+        for (let i = 0; i < count; i++) {
+          const ox = i === 0 ? 0 : (Math.random() - 0.5) * 230;
+          const oy = i === 0 ? 0 : (Math.random() - 0.5) * 230;
+          this.aoeHazards.push({
+            x: Math.max(ARENA.left + 64, Math.min(ARENA.right - 64, this.px + ox)),
+            y: Math.max(ARENA.top + 64, Math.min(ARENA.bottom - 64, this.py + oy)),
+            r: 58,
+            timer: telegraphSec + i * 0.1,
+            maxTimer: telegraphSec + i * 0.1,
+            damage: Math.round(e.damage * 1.05),
+            triggered: false,
+          });
+        }
+        break;
+      }
+      case 'P05': {
+        // 지그재그 2연 돌진 (B16 2P 3연 돌진)
+        e.bossZigzagLeft = meta?.id === 'B16' && isP2 ? 2 : 1;
+        e.telegraphAngle = angleToPlayer;
+        e.telegraphTimer = telegraphSec;
+        break;
+      }
+      case 'P06': {
+        // 회전 회오리 추격 (1.55초간 빠른 회전 추격)
+        e.bossWhirlTimer = isP2 ? 1.85 : 1.5;
+        this.spawnParticles(e.x, e.y, col, 14, 'star');
+        break;
+      }
+      case 'P07': {
+        // 360도 원형 탄막 (B05/B12 2P 2연 발사)
+        const arms = act >= 3 ? 12 : 10;
+        const fireRing = (offset: number) => {
+          for (let i = 0; i < arms; i++) {
+            const a = offset + (i * Math.PI * 2) / arms;
+            this.spawnEnemyProjectile(e.x, e.y, a, pSpd * 0.92, e.damage, col, false, false);
+          }
+        };
+        fireRing(angleToPlayer);
+        if (isP2 && (meta?.id === 'B05' || meta?.id === 'B12')) {
+          fireRing(angleToPlayer + Math.PI / arms);
+        }
+        break;
+      }
+      case 'P08': {
+        // 벽 반사탄 (테두리 1회 반사, B07 2P +1발)
+        const shots = 4 + (meta?.id === 'B07' && isP2 ? 1 : 0);
+        for (let i = 0; i < shots; i++) {
+          const a = angleToPlayer + (i - (shots - 1) / 2) * 0.34;
+          this.spawnEnemyProjectile(e.x, e.y, a, pSpd * 0.96, e.damage, '#FB7185', false, false, 1, 3.6);
+        }
+        if (meta?.id === 'B17' && isP2) {
+          for (const off of [-0.25, 0, 0.25]) {
+            this.spawnEnemyProjectile(e.x, e.y, angleToPlayer + off, pSpd * 1.05, e.damage, '#F97316', false, false);
+          }
+        }
+        break;
+      }
+      case 'P09': {
+        // 유도 느린 별탄 (시간 후 소멸, B09 2P +1발)
+        const shots = (act >= 3 ? 3 : 2) + (meta?.id === 'B09' && isP2 ? 1 : 0);
+        for (let i = 0; i < shots; i++) {
+          const a = angleToPlayer + (i - (shots - 1) / 2) * 0.55;
+          this.spawnEnemyProjectile(e.x, e.y, a, pSpd * 0.62, e.damage, '#A855F7', true, true, 0, 3.3);
+        }
+        break;
+      }
+      case 'P10': {
+        // 십자·X자 레이저 빔 (예고선 후 발사, B13 2P 폭 확대, B08/B18 2P 십자+X자 연계)
+        const beamWidth = meta?.id === 'B13' && isP2 ? 32 : 22;
+        const addCross = (baseAngle: number, delayAdd = 0) => {
+          for (let i = 0; i < 4; i++) {
+            this.laserBeams.push({
+              x: e.x,
+              y: e.y,
+              angle: baseAngle + (i * Math.PI) / 2,
+              length: 760,
+              width: beamWidth,
+              telegraphTimer: telegraphSec + delayAdd,
+              maxTelegraph: telegraphSec + delayAdd,
+              activeTimer: 0.45,
+              damage: Math.round(e.damage * 1.1),
+              hitCooldown: 0,
+              color: col,
+            });
+          }
+        };
+        const startOffset = ((e.bossPatternIdx ?? 0) % 2) * (Math.PI / 4);
+        addCross(startOffset, 0);
+        if (isP2 && (meta?.id === 'B08' || meta?.id === 'B18')) {
+          addCross(startOffset + Math.PI / 4, 0.55);
+        }
+        break;
+      }
+      case 'P11': {
+        // 부하 쫄 소환 (2~3마리, B04 2P +1마리, B19 2P 고속 쫄)
+        const count = (act >= 3 ? 3 : 2) + (meta?.id === 'B04' && isP2 ? 1 : 0);
+        this.summonTowerBossMinions(e, count, meta?.id === 'B19' && isP2);
+        break;
+      }
+      case 'P12': {
+        // 일시 보호막(3초 피해 감소) 후 주변 밀어내기 반격 파동
+        e.bossShieldTimer = 3.0;
+        this.spawnFloatingText(e.x, e.y - e.r - 12, '🛡️ 보호막!', '#38BDF8', '#0E7490', 15);
+        this.spawnParticles(e.x, e.y, '#38BDF8', 16, 'star');
+        break;
+      }
+    }
+  }
+
+  private summonTowerBossMinions(boss: Enemy, count: number, fast: boolean) {
+    const cfg = this.towerFloorCfg;
+    if (!cfg) return;
+    const roomLeft = Math.max(0, TOWER_MAX_SIMULTANEOUS_MOBS - (this.enemies.length - 1));
+    const spawnNum = Math.min(count, roomLeft);
+    for (let i = 0; i < spawnNum; i++) {
+      const ang = (i * Math.PI * 2) / Math.max(1, spawnNum) + Math.random() * 0.4;
+      const sx = Math.max(ARENA.left + 40, Math.min(ARENA.right - 40, boss.x + Math.cos(ang) * 76));
+      const sy = Math.max(ARENA.top + 40, Math.min(ARENA.bottom - 40, boss.y + Math.sin(ang) * 76));
+      const minion = this.createTowerEnemy(cfg, fast ? 'speedster' : 'charger', sx, sy, false, true);
+      if (fast) minion.speed = Math.min(255, minion.speed * 1.2);
+      this.enemies.push(minion);
+      this.spawnParticles(sx, sy, '#F472B6', 8, 'star');
+    }
+  }
+
+  private updateLaserBeams(dt: number) {
+    const alive: LaserBeam[] = [];
+    for (const b of this.laserBeams) {
+      if (b.telegraphTimer > 0) {
+        b.telegraphTimer -= dt;
+        alive.push(b);
+      } else if (b.activeTimer > 0) {
+        b.activeTimer -= dt;
+        if (b.hitCooldown > 0) b.hitCooldown -= dt;
+        // 플레이어와 선분(레이저 빔) 간 최단 거리 충돌 판정
+        if (b.hitCooldown <= 0) {
+          const dx = Math.cos(b.angle);
+          const dy = Math.sin(b.angle);
+          const px = this.px - b.x;
+          const py = this.py - b.y;
+          const proj = Math.max(0, Math.min(b.length, px * dx + py * dy));
+          const cx = b.x + dx * proj;
+          const cy = b.y + dy * proj;
+          if (Math.hypot(this.px - cx, this.py - cy) <= b.width * 0.5 + this.pr * 0.75) {
+            this.damagePlayer(b.damage);
+            b.hitCooldown = 0.45;
+          }
+        }
+        if (b.activeTimer > 0) alive.push(b);
+      }
+    }
+    this.laserBeams = alive;
+  }
+
   private spawnEnemyProjectile(
     x: number,
     y: number,
@@ -2121,6 +2949,8 @@ export class AdventureEngine {
     color: string,
     isMissile: boolean,
     homing: boolean,
+    bouncesLeft = 0,
+    lifeOverride?: number,
   ) {
     this.projectiles.push({
       x,
@@ -2132,14 +2962,14 @@ export class AdventureEngine {
       fromPlayer: false,
       color,
       isMissile,
-      bouncesLeft: 0,
+      bouncesLeft,
       pierce: false,
       homing,
       freeze: false,
       lightning: false,
       isCrit: false,
       hitIds: new Set(),
-      life: isMissile ? 3.2 : 2.6,
+      life: lifeOverride ?? (isMissile ? 3.2 : 2.6),
       trail: [{ x, y }],
     });
   }
@@ -2429,7 +3259,8 @@ export class AdventureEngine {
     const bossMult =
       e.isBoss && this.activeSetPassive === 'boss_slayer' ? 1.25 : 1.0;
     const wetMult = e.wetTimer > 0 ? 1.22 : 1.0;
-    const finalDamage = Math.round(damage * bossMult * wetMult);
+    const shieldMult = e.bossShieldTimer && e.bossShieldTimer > 0 ? 0.45 : 1.0;
+    const finalDamage = Math.max(1, Math.round(damage * bossMult * wetMult * shieldMult));
 
     e.hp -= finalDamage;
     e.hitFlash = 0.12;
@@ -2458,7 +3289,15 @@ export class AdventureEngine {
       );
     }
 
-    this.spawnParticles(e.x, e.y, isCrit ? '#FACC15' : '#FFFFFF', isCrit ? 9 : 4, 'star');
+    const hitBurstColor =
+      this.equippedSetStatus.tier === 3 && this.equippedSetStatus.visual
+        ? isCrit
+          ? this.equippedSetStatus.visual.secondary
+          : this.equippedSetStatus.visual.primary
+        : isCrit
+          ? '#FACC15'
+          : '#FFFFFF';
+    this.spawnParticles(e.x, e.y, hitBurstColor, isCrit ? 9 : 4, 'star');
 
     // 스킬 게이지 충전
     this.skillCharge = Math.min(100, this.skillCharge + 4.5 * this.skillChargeRate);
@@ -2470,6 +3309,9 @@ export class AdventureEngine {
 
   private onEnemyKilled(e: Enemy) {
     this.enemies = this.enemies.filter((item) => item.id !== e.id);
+    if (this.mode === 'tower') {
+      this.towerMonstersKilled += 1;
+    }
     this.spawnParticles(e.x, e.y, e.color, e.isBoss ? 36 : 16, 'star');
     this.spawnParticles(e.x, e.y, '#FFCE31', e.isBoss ? 18 : 6, 'shard');
 
@@ -2482,6 +3324,7 @@ export class AdventureEngine {
       const h = Math.max(2, Math.round(this.maxHp * 0.03));
       this.hp = Math.min(this.maxHp, this.hp + h);
       this.spawnFloatingText(this.px, this.py - 28, `+${h}`, '#4ADE80', '#14532D', 12);
+      this.emitSetPulseRing(82);
     }
     // 시너지: 아군 독구름 장판 생성
     if (this.allyToxicDuration > 0) {
@@ -2536,19 +3379,76 @@ export class AdventureEngine {
     }
 
     if (e.isBoss) {
-      this.addShake(0.5, 11);
-      // 보스 처치 시 남은 졸개도 깔끔히 소멸 + 장비 1~2개 확정 드랍
+      this.addShake(0.42, 8.5);
       this.enemies = [];
       this.pendingWaveSpawns = 0;
+      this.aoeHazards = [];
+      this.laserBeams = [];
+      playBossClearFanfare();
+
+      if (this.mode === 'tower') {
+        if (e.towerBossMeta && !this.towerDefeatedBossIds.includes(e.towerBossMeta.id)) {
+          this.towerDefeatedBossIds.push(e.towerBossMeta.id);
+        }
+        this.towerBossesDefeatedInRun += 1;
+        this.towerHighestBossFloor = Math.max(this.towerHighestBossFloor, this.towerFloor);
+        this.towerHighestClearedFloor = Math.max(this.towerHighestClearedFloor, this.towerFloor);
+
+        // 100층 완주!
+        if (this.towerFloor >= TOWER_MAX_FLOOR) {
+          this.ended = true;
+          this.emitHud();
+          window.setTimeout(() => {
+            this.config.onBattleEnd({
+              mode: 'tower',
+              victory: true,
+              stageLevel: this.stageConfig.level,
+              droppedGears: [],
+              roomsCleared: Math.max(1, this.towerHighestClearedFloor - this.towerStartFloor + 1),
+              towerStartFloor: this.towerStartFloor,
+              towerHighestClearedFloor: this.towerHighestClearedFloor,
+              towerHighestBossFloor: this.towerHighestBossFloor,
+              towerDefeatedBossIds: [...this.towerDefeatedBossIds],
+              towerMonstersKilled: this.towerMonstersKilled,
+            });
+          }, 650);
+          return;
+        }
+
+        // 5의 배수 보스 층 돌파 (5~95층) → A안 정책에 따라 중간 장비 드롭 없이 다음 층 포털 + 카드 선택 여부 판정
+        this.roomCleared = true;
+        this.openTowerNextFloorPortal();
+        const offerCard = shouldOfferTowerCardOnFloorClear({
+          startFloor: this.towerStartFloor,
+          clearedFloor: this.towerFloor,
+          bossesDefeatedInRun: this.towerBossesDefeatedInRun,
+          cardsOfferedSoFar: this.towerCardsOffered,
+        });
+        if (offerCard) {
+          this.towerCardsOffered += 1;
+          this.waitingForSynergy = true;
+          this.paused = true;
+          this.emitHud();
+          this.config.onRequestSynergy(rollSynergyChoices(3));
+        } else {
+          this.doorOpen = true;
+          if (this.portal) this.portal.active = true;
+          this.showBanner(`🏆 ${this.towerFloor}층 보스 돌파! ${this.towerFloor + 1}층 포털이 열렸어요!`, 2.6);
+          this.emitHud();
+        }
+        return;
+      }
+
+      // 일반 모험: 보스 처치 시 장비 1~2개 확정 드랍 (기존 로직 보존)
       const bossDropCount = Math.random() < 0.45 ? 2 : 1;
       for (let i = 0; i < bossDropCount; i++) {
         this.droppedGears.push(rollRandomGear(this.stageConfig.level, true));
       }
-      playBossClearFanfare();
       this.ended = true;
       this.emitHud();
       window.setTimeout(() => {
         this.config.onBattleEnd({
+          mode: 'adventure',
           victory: true,
           stageLevel: this.stageConfig.level,
           droppedGears: this.droppedGears,
@@ -2568,6 +3468,7 @@ export class AdventureEngine {
       this.invulnTimer = 3.0;
       this.spawnFloatingText(this.px, this.py - 30, '절대 방벽 3초!', '#38BDF8', '#1E3A8A', 15);
       this.spawnParticles(this.px, this.py, '#38BDF8', 18, 'star');
+      this.emitSetPulseRing(115);
       playHitSound();
       this.emitHud();
       return;
@@ -2601,12 +3502,28 @@ export class AdventureEngine {
     if (this.hp <= 0) {
       this.ended = true;
       window.setTimeout(() => {
-        this.config.onBattleEnd({
-          victory: false,
-          stageLevel: this.stageConfig.level,
-          droppedGears: this.droppedGears,
-          roomsCleared: this.roomIndex - 1,
-        });
+        if (this.mode === 'tower') {
+          this.config.onBattleEnd({
+            mode: 'tower',
+            victory: false,
+            stageLevel: this.stageConfig.level,
+            droppedGears: [],
+            roomsCleared: Math.max(0, this.towerHighestClearedFloor - this.towerStartFloor + 1),
+            towerStartFloor: this.towerStartFloor,
+            towerHighestClearedFloor: this.towerHighestClearedFloor,
+            towerHighestBossFloor: this.towerHighestBossFloor,
+            towerDefeatedBossIds: [...this.towerDefeatedBossIds],
+            towerMonstersKilled: this.towerMonstersKilled,
+          });
+        } else {
+          this.config.onBattleEnd({
+            mode: 'adventure',
+            victory: false,
+            stageLevel: this.stageConfig.level,
+            droppedGears: this.droppedGears,
+            roomsCleared: this.roomIndex - 1,
+          });
+        }
       }, 450);
     }
   }
@@ -2703,6 +3620,13 @@ export class AdventureEngine {
     }
     this.particles = this.particles.filter((p) => p.life > 0);
 
+    for (const pt of this.setTrailParticles) {
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+    }
+    this.setTrailParticles = this.setTrailParticles.filter((p) => p.life > 0);
+
     for (const arc of this.lightningArcs) arc.life -= dt;
     this.lightningArcs = this.lightningArcs.filter((a) => a.life > 0);
   }
@@ -2772,7 +3696,59 @@ export class AdventureEngine {
     });
   }
 
+  private openTowerNextFloorPortal() {
+    const preferUp = this.py - 155 >= ARENA.top + 80;
+    const baseY = preferUp
+      ? this.py - 155
+      : Math.min(ARENA.bottom - 90, this.py + 155);
+    const centerX = Math.max(
+      ARENA.left + 120,
+      Math.min(ARENA.right - 120, this.px),
+    );
+    this.portal = {
+      x: centerX,
+      y: baseY,
+      r: 36,
+      active: false,
+      pulse: 0,
+    };
+  }
+
   private checkRoomClear() {
+    if (this.mode === 'tower') {
+      if (
+        this.roomCleared ||
+        this.towerFloorCfg?.rhythm === 'boss' ||
+        this.enemies.length > 0 ||
+        this.pendingWaveSpawns > 0
+      ) {
+        return;
+      }
+      this.roomCleared = true;
+      this.towerHighestClearedFloor = Math.max(this.towerHighestClearedFloor, this.towerFloor);
+      this.openTowerNextFloorPortal();
+
+      const offerCard = shouldOfferTowerCardOnFloorClear({
+        startFloor: this.towerStartFloor,
+        clearedFloor: this.towerFloor,
+        bossesDefeatedInRun: this.towerBossesDefeatedInRun,
+        cardsOfferedSoFar: this.towerCardsOffered,
+      });
+      if (offerCard) {
+        this.towerCardsOffered += 1;
+        this.waitingForSynergy = true;
+        this.paused = true;
+        this.emitHud();
+        this.config.onRequestSynergy(rollSynergyChoices(3));
+      } else {
+        this.doorOpen = true;
+        if (this.portal) this.portal.active = true;
+        this.showBanner(`✨ ${this.towerFloor}층 클리어! ${this.towerFloor + 1}층 포털이 열렸어요!`, 2.2);
+        this.emitHud();
+      }
+      return;
+    }
+
     if (
       this.roomCleared ||
       this.roomIndex === 4 ||
@@ -2822,15 +3798,20 @@ export class AdventureEngine {
 
   private emitHud() {
     const boss = this.enemies.find((e) => e.isBoss);
+    const setVisual = this.equippedSetStatus.visual;
     this.config.onHudUpdate({
       hp: Math.ceil(this.hp),
       maxHp: this.maxHp,
       shieldCharges: this.shieldCharges,
-      roomIndex: this.roomIndex,
-      totalRooms: 4,
+      roomIndex: this.mode === 'tower' ? this.towerFloor : this.roomIndex,
+      totalRooms: this.mode === 'tower' ? TOWER_MAX_FLOOR : 4,
       skillCharge: Math.floor(this.skillCharge),
       dashCooldownRatio: this.dashCooldown / this.dashMaxCooldown,
-      bossName: boss ? this.stageConfig.boss.name : null,
+      bossName: boss
+        ? boss.towerBossMeta
+          ? `${boss.towerBossMeta.floor}F · ${boss.towerBossMeta.name}`
+          : this.stageConfig.boss.name
+        : null,
       bossHp: boss ? Math.max(0, Math.ceil(boss.hp)) : 0,
       bossMaxHp: boss ? boss.maxHp : 0,
       bossPhase2: boss ? boss.bossPhase >= 2 : false,
@@ -2840,6 +3821,20 @@ export class AdventureEngine {
       activeSynergies: [...this.synergies],
       lootCount: this.droppedGears.length,
       bannerText: this.bannerText,
+      activeSetTier: this.equippedSetStatus.tier,
+      activeSetName: this.equippedSetStatus.setMeta?.name ?? null,
+      activeSetIcon: setVisual ? setVisual.icon : null,
+      activeSetColor: setVisual ? setVisual.primary : null,
+      mode: this.mode,
+      towerFloor: this.towerFloor,
+      towerStartFloor: this.towerStartFloor,
+      towerCardsRemaining:
+        this.mode === 'tower'
+          ? Math.max(0, TOWER_MAX_CARD_PICKS - this.towerCardsOffered)
+          : 0,
+      towerHighestClearedFloor: this.towerHighestClearedFloor,
+      towerHighestBossFloor: this.towerHighestBossFloor,
+      towerMonstersKilled: this.towerMonstersKilled,
     });
   }
 
@@ -2882,11 +3877,13 @@ export class AdventureEngine {
     this.drawArenaWorld(ctx);
     this.drawToxicClouds(ctx);
     this.drawAoeHazards(ctx);
+    this.drawLaserBeams(ctx);
     this.drawSkillRings(ctx);
     this.drawObstacles(ctx);
     this.drawPortal(ctx);
     this.drawPickups(ctx);
     this.drawEnemies(ctx);
+    this.drawSetTrailParticles(ctx);
     this.drawPlayer(ctx);
     this.drawOrbitals(ctx);
     this.drawProjectiles(ctx);
@@ -3015,6 +4012,80 @@ export class AdventureEngine {
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  private drawLaserBeams(ctx: CanvasRenderingContext2D) {
+    for (const b of this.laserBeams) {
+      const ex = b.x + Math.cos(b.angle) * b.length;
+      const ey = b.y + Math.sin(b.angle) * b.length;
+      ctx.save();
+      if (b.telegraphTimer > 0) {
+        const progress = 1 - b.telegraphTimer / Math.max(0.05, b.maxTelegraph);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.35 + progress * 0.5})`;
+        ctx.lineWidth = Math.max(4, b.width * 0.35);
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = b.color;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = b.width * 1.45;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = b.width * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  private drawSetTrailParticles(ctx: CanvasRenderingContext2D) {
+    if (this.setTrailParticles.length === 0) return;
+    for (const pt of this.setTrailParticles) {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.82;
+      ctx.translate(pt.x, pt.y);
+      ctx.fillStyle = pt.color;
+      if (pt.kind === 'star' || pt.kind === 'frost') {
+        ctx.rotate(this.worldTime * 4);
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.lineTo(Math.cos(a) * pt.r * 1.35, Math.sin(a) * pt.r * 1.35);
+          ctx.lineTo(Math.cos(a + Math.PI / 4) * pt.r * 0.48, Math.sin(a + Math.PI / 4) * pt.r * 0.48);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (pt.kind === 'pixel' || pt.kind === 'leaf') {
+        ctx.fillRect(-pt.r * 0.75, -pt.r * 0.75, pt.r * 1.5, pt.r * 1.5);
+      } else if (pt.kind === 'spark') {
+        ctx.strokeStyle = pt.secondary;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-pt.r, -pt.r * 0.5);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(pt.r, pt.r * 0.6);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.r * alpha + 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -3229,6 +4300,59 @@ export class AdventureEngine {
       ctx.ellipse(0, e.r * 0.85, e.r * 0.82, e.r * 0.32, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // 도전의 탑 보스 전용 고유 색조 글로우·성좌 오라 (폴백 WebP 구분용)
+      if (e.isBoss && e.towerBossMeta) {
+        ctx.save();
+        ctx.strokeStyle = e.towerBossMeta.fallbackTint;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 5;
+        ctx.setLineDash([12, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r + 10, this.worldTime * 1.6, this.worldTime * 1.6 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 상단 미니 왕관/별빛 표시
+        ctx.fillStyle = e.towerBossMeta.accentColor;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -e.r - 10);
+        ctx.lineTo(-9, -e.r - 22);
+        ctx.lineTo(0, -e.r - 14);
+        ctx.lineTo(9, -e.r - 22);
+        ctx.lineTo(14, -e.r - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 도전의 탑 정예 몬스터 보라-황금 오라
+      if (e.isElite && !e.isBoss) {
+        ctx.save();
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r + 7, -this.worldTime * 2, -this.worldTime * 2 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // P12 보스 일시 보호막(3초 피해 감소) 시각화
+      if (e.bossShieldTimer && e.bossShieldTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r + 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // 보스 2페이즈 붉은 분노 오라 & 3페이즈 광폭화 번개/불꽃 이중 오라
       if (e.isBoss && e.bossPhase >= 2) {
         ctx.strokeStyle =
@@ -3406,6 +4530,40 @@ export class AdventureEngine {
     ctx.ellipse(0, this.pr * 0.9, this.pr * 0.9, this.pr * 0.34, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // 2세트·3세트 발밑 테마 회전 링 오라 (경량 Canvas 2D 렌더링)
+    if (this.equippedSetStatus.tier >= 2 && this.equippedSetStatus.visual) {
+      const sv = this.equippedSetStatus.visual;
+      const isFull = this.equippedSetStatus.tier === 3;
+      const rot = this.worldTime * (isFull ? 2.4 : 1.5);
+      ctx.save();
+      ctx.translate(0, this.pr * 0.62);
+      ctx.scale(1, 0.45);
+      ctx.rotate(rot);
+      ctx.strokeStyle = sv.primary;
+      ctx.globalAlpha = isFull ? 0.82 : 0.62;
+      ctx.lineWidth = isFull ? 4.5 : 3.2;
+      if (sv.auraStyle === 'hex_ring' || sv.auraStyle === 'leaf_shield') {
+        ctx.setLineDash([10, 6]);
+      } else if (sv.auraStyle === 'volt_ring' || sv.auraStyle === 'crystal_ring') {
+        ctx.setLineDash([6, 6]);
+      } else {
+        ctx.setLineDash([16, 8]);
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, this.pr + (isFull ? 14 : 11), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (isFull) {
+        ctx.strokeStyle = sv.secondary;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.pr + 18, -rot * 1.4, -rot * 1.4 + Math.PI * 1.35);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // 성체 황금 오라
     if (this.config.isAdult) {
       const meta = getPetSpeciesById(this.config.speciesId);
@@ -3483,11 +4641,26 @@ export class AdventureEngine {
     for (const p of this.projectiles) {
       if (!this.isVisible(p.x, p.y, 40)) continue;
 
-      // 발광 꼬리 트레일
+      const setVisual =
+        p.fromPlayer && this.equippedSetStatus.tier === 3
+          ? this.equippedSetStatus.visual
+          : null;
+
+      // 발광 꼬리 트레일 (3세트 착용 시 외곽 글로우 틴트 추가)
       if (p.trail.length >= 2) {
         ctx.save();
         for (let i = 1; i < p.trail.length; i++) {
           const ratio = i / p.trail.length;
+          if (setVisual) {
+            ctx.strokeStyle = setVisual.projectileTint;
+            ctx.globalAlpha = ratio * 0.42;
+            ctx.lineWidth = p.r * 2.1 * ratio;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
+            ctx.lineTo(p.trail[i].x, p.trail[i].y);
+            ctx.stroke();
+          }
           ctx.strokeStyle = p.isMissile ? '#FB923C' : p.color;
           ctx.globalAlpha = ratio * 0.65;
           ctx.lineWidth = p.r * 1.4 * ratio;
@@ -3497,6 +4670,15 @@ export class AdventureEngine {
           ctx.lineTo(p.trail[i].x, p.trail[i].y);
           ctx.stroke();
         }
+        ctx.restore();
+      }
+
+      if (setVisual) {
+        ctx.save();
+        ctx.fillStyle = setVisual.glow;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 1.55, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
 

@@ -1,4 +1,6 @@
-import type { StudyGradeLevel, StudySubject } from '../types/game';
+import type { PetSpeciesId, StudyGradeLevel, StudySubject } from '../types/game';
+import { PET_SPECIES_LIST } from './pets';
+import { TOWER_BOSSES } from './towerBosses';
 
 export type BadgeCategory =
   | 'attendance'
@@ -8,7 +10,8 @@ export type BadgeCategory =
   | 'habit'
   | 'pet'
   | 'decor'
-  | 'adventure';
+  | 'adventure'
+  | 'tower';
 
 export type BadgeTier = 'bronze' | 'silver' | 'gold' | 'diamond' | 'legendary';
 
@@ -23,6 +26,9 @@ export interface BadgeMeta {
   target: number;
   subject?: StudySubject;
   grade?: StudyGradeLevel;
+  /** 도전의 탑 펫별/보스별 뱃지 매칭용 선택 메타 */
+  petId?: PetSpeciesId;
+  bossId?: string;
 }
 
 export const BADGE_CATEGORY_LABELS: Record<BadgeCategory, string> = {
@@ -34,6 +40,7 @@ export const BADGE_CATEGORY_LABELS: Record<BadgeCategory, string> = {
   pet: '육성',
   decor: '꾸미기',
   adventure: '모험',
+  tower: '도전의 탑',
 };
 
 export const BADGE_TIER_STYLE: Record<
@@ -232,7 +239,157 @@ const ADVENTURE_BADGES: BadgeMeta[] = [
   { id: 'adv_legend_gear', category: 'adventure', tier: 'legendary', title: '전설의 보물 발견', description: '전설 이상 등급 전투 장비 획득', icon: '🌟', rewardStars: 80, target: 1 },
 ];
 
-/** 전체 131종 확장 뱃지 마스터 목록 */
+/** 7. 별빛 도전의 탑 전용 뱃지 (79종, 신규 총 보상 2,330★) */
+const TOWER_FLOOR_MILESTONES: [number, BadgeTier, number, string][] = [
+  [5, 'bronze', 15, '🗼'],
+  [10, 'bronze', 20, '🗼'],
+  [15, 'bronze', 25, '🗼'],
+  [20, 'silver', 30, '🌟'],
+  [25, 'silver', 40, '🌟'],
+  [35, 'silver', 45, '✨'],
+  [50, 'gold', 60, '🏅'],
+  [65, 'gold', 70, '🎖️'],
+  [75, 'diamond', 85, '💎'],
+  [100, 'legendary', 150, '👑'],
+];
+
+const TOWER_FLOOR_BADGES: BadgeMeta[] = TOWER_FLOOR_MILESTONES.map(
+  ([floor, tier, rewardStars, icon]) => ({
+    id: `tower_floor_${floor}`,
+    category: 'tower',
+    tier,
+    title: `도전의 탑 ${floor}층 돌파`,
+    description: `별빛 도전의 탑 최고 ${floor}층 클리어`,
+    icon,
+    rewardStars,
+    target: floor,
+  }),
+);
+
+// B-1. 보스 20종 최초 처치 (20개, 350★)
+const TOWER_BOSS_FIRST_KILL_BADGES: BadgeMeta[] = TOWER_BOSSES.map((boss) => ({
+  id: `tower_boss_${boss.id}`,
+  category: 'tower',
+  tier:
+    boss.act === 1
+      ? 'bronze'
+      : boss.act === 2
+        ? 'silver'
+        : boss.act === 3
+          ? 'gold'
+          : boss.floor === 100
+            ? 'legendary'
+            : 'diamond',
+  title: `${boss.floor}층 ${boss.name} 격파`,
+  description: `도전의 탑 ${boss.floor}층 보스 [${boss.name}] 최초 처치`,
+  icon: boss.floor === 100 ? '🐉' : '👾',
+  rewardStars: boss.firstKillBadgeStars,
+  target: 1,
+  bossId: boss.id,
+}));
+
+// B-2. 보스 도감 누적 (4개, 210★)
+const TOWER_BOSS_DEX_BADGES: BadgeMeta[] = [
+  { id: 'tower_boss_dex_5', category: 'tower', tier: 'bronze', title: '탑 보스 도감 5종', description: '서로 다른 도전의 탑 보스 5종 처치', icon: '📘', rewardStars: 20, target: 5 },
+  { id: 'tower_boss_dex_10', category: 'tower', tier: 'silver', title: '탑 보스 도감 10종', description: '서로 다른 도전의 탑 보스 10종 처치', icon: '📗', rewardStars: 35, target: 10 },
+  { id: 'tower_boss_dex_15', category: 'tower', tier: 'gold', title: '탑 보스 도감 15종', description: '서로 다른 도전의 탑 보스 15종 처치', icon: '📙', rewardStars: 55, target: 15 },
+  { id: 'tower_boss_dex_20', category: 'tower', tier: 'legendary', title: '탑 보스 도감 20종 완성', description: '도전의 탑 보스 20종 모두 처치', icon: '👑', rewardStars: 100, target: 20 },
+];
+
+// C-1. 탑 누적 도전 (5개, 150★, 패배 포함)
+const TOWER_RUN_BADGES: BadgeMeta[] = [
+  { id: 'tower_runs_3', category: 'tower', tier: 'bronze', title: '탑 도전자 I', description: '별빛 도전의 탑 누적 3회 도전 (패배 포함)', icon: '🚩', rewardStars: 10, target: 3 },
+  { id: 'tower_runs_10', category: 'tower', tier: 'bronze', title: '탑 도전자 II', description: '별빛 도전의 탑 누적 10회 도전', icon: '🚩', rewardStars: 15, target: 10 },
+  { id: 'tower_runs_25', category: 'tower', tier: 'silver', title: '탑 탐험가 I', description: '별빛 도전의 탑 누적 25회 도전', icon: '🧭', rewardStars: 25, target: 25 },
+  { id: 'tower_runs_50', category: 'tower', tier: 'gold', title: '탑 탐험가 II', description: '별빛 도전의 탑 누적 50회 도전', icon: '🔥', rewardStars: 40, target: 50 },
+  { id: 'tower_runs_100', category: 'tower', tier: 'diamond', title: '불굴의 탑 등반가', description: '별빛 도전의 탑 누적 100회 도전', icon: '💎', rewardStars: 60, target: 100 },
+];
+
+// C-2. 탑 누적 처치 (5개, 170★)
+const TOWER_KILL_BADGES: BadgeMeta[] = [
+  { id: 'tower_kills_100', category: 'tower', tier: 'bronze', title: '탑 몬스터 헌터 I', description: '도전의 탑 몬스터 누적 100마리 처치', icon: '⚔️', rewardStars: 10, target: 100 },
+  { id: 'tower_kills_300', category: 'tower', tier: 'bronze', title: '탑 몬스터 헌터 II', description: '도전의 탑 몬스터 누적 300마리 처치', icon: '⚔️', rewardStars: 20, target: 300 },
+  { id: 'tower_kills_700', category: 'tower', tier: 'silver', title: '탑 몬스터 헌터 III', description: '도전의 탑 몬스터 누적 700마리 처치', icon: '🗡️', rewardStars: 30, target: 700 },
+  { id: 'tower_kills_1500', category: 'tower', tier: 'gold', title: '탑 수호 기사', description: '도전의 탑 몬스터 누적 1,500마리 처치', icon: '🛡️', rewardStars: 45, target: 1500 },
+  { id: 'tower_kills_3000', category: 'tower', tier: 'diamond', title: '별빛 탑 전설 헌터', description: '도전의 탑 몬스터 누적 3,000마리 처치', icon: '🌠', rewardStars: 65, target: 3000 },
+];
+
+// D-1. 펫별 층수 도달 (7종 × 3 = 21개, 560★)
+const TOWER_PET_FLOOR_BADGES: BadgeMeta[] = PET_SPECIES_LIST.flatMap((pet) => [
+  {
+    id: `tower_pet_floor_${pet.id}_10`,
+    category: 'tower' as const,
+    tier: 'bronze' as const,
+    title: `${pet.defaultNickname} 10층 등반`,
+    description: `${pet.name}로 도전의 탑 10층 도달`,
+    icon: '🐾',
+    rewardStars: 10,
+    target: 10,
+    petId: pet.id,
+  },
+  {
+    id: `tower_pet_floor_${pet.id}_50`,
+    category: 'tower' as const,
+    tier: 'silver' as const,
+    title: `${pet.defaultNickname} 50층 등반`,
+    description: `${pet.name}로 도전의 탑 50층 도달`,
+    icon: '⭐',
+    rewardStars: 25,
+    target: 50,
+    petId: pet.id,
+  },
+  {
+    id: `tower_pet_floor_${pet.id}_100`,
+    category: 'tower' as const,
+    tier: 'gold' as const,
+    title: `${pet.defaultNickname} 100층 정복`,
+    description: `${pet.name}로 도전의 탑 100층 완주`,
+    icon: '🏆',
+    rewardStars: 45,
+    target: 100,
+    petId: pet.id,
+  },
+]);
+
+// D-2. 펫별 막 보스 격파 (7종 × 2 = 14개, 350★)
+const TOWER_PET_BOSS_BADGES: BadgeMeta[] = PET_SPECIES_LIST.flatMap((pet) => [
+  {
+    id: `tower_pet_boss_${pet.id}_B05`,
+    category: 'tower' as const,
+    tier: 'silver' as const,
+    title: `${pet.defaultNickname} · 1막 보스 격파`,
+    description: `${pet.name}로 25층 보스 [초승달 천문학자 여우] 격파`,
+    icon: '🌙',
+    rewardStars: 15,
+    target: 1,
+    petId: pet.id,
+    bossId: 'B05',
+  },
+  {
+    id: `tower_pet_boss_${pet.id}_B20`,
+    category: 'tower' as const,
+    tier: 'legendary' as const,
+    title: `${pet.defaultNickname} · 100층 제왕 격파`,
+    description: `${pet.name}로 100층 최종 보스 [성좌의 제왕 은하수 드래곤] 격파`,
+    icon: '👑',
+    rewardStars: 35,
+    target: 1,
+    petId: pet.id,
+    bossId: 'B20',
+  },
+]);
+
+export const TOWER_BADGES: BadgeMeta[] = [
+  ...TOWER_FLOOR_BADGES,
+  ...TOWER_BOSS_FIRST_KILL_BADGES,
+  ...TOWER_BOSS_DEX_BADGES,
+  ...TOWER_RUN_BADGES,
+  ...TOWER_KILL_BADGES,
+  ...TOWER_PET_FLOOR_BADGES,
+  ...TOWER_PET_BOSS_BADGES,
+];
+
+/** 전체 211종 확장 뱃지 마스터 목록 (기존 132종 + V7 도전의 탑 79종) */
 export const ALL_BADGES: BadgeMeta[] = [
   ...ATTENDANCE_BADGES,
   ...SUBJECT_BADGES,
@@ -240,6 +397,7 @@ export const ALL_BADGES: BadgeMeta[] = [
   ...PET_BADGES,
   ...DECOR_BADGES,
   ...ADVENTURE_BADGES,
+  ...TOWER_BADGES,
 ];
 
 export const BADGE_MAP: Record<string, BadgeMeta> = Object.fromEntries(
