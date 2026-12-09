@@ -21,7 +21,7 @@ import {
 import { getPetSpeciesById } from '../../data/pets';
 import { getStageConfig } from '../../data/stages';
 import { getTowerFloorConfig } from '../../data/tower';
-import { TOWER_BOSS_BY_ID } from '../../data/towerBosses';
+import { TOWER_BOSS_BY_ID, getTowerBossImageUrl } from '../../data/towerBosses';
 import type { StageThemeId, TowerRunSummary } from '../../types/game';
 
 const THEME_WRAPPER_BG: Record<StageThemeId, string> = {
@@ -548,11 +548,31 @@ export function BattleCanvas({
               </div>
 
               {towerSummary.defeatedBossIdsInRun.length > 0 && (
-                <div className="text-[10.5px] font-bold text-[#5B21B6] bg-[#EDE9FE] rounded-xl px-2.5 py-1.5">
-                  처치 보스:{' '}
-                  {towerSummary.defeatedBossIdsInRun
-                    .map((id: string) => TOWER_BOSS_BY_ID[id]?.name ?? id)
-                    .join(', ')}
+                <div className="bg-[#EDE9FE] rounded-xl px-2.5 py-2 space-y-1.5">
+                  <div className="text-[10.5px] font-extrabold text-[#5B21B6]">
+                    처치 보스 ({towerSummary.defeatedBossIdsInRun.length}체)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {towerSummary.defeatedBossIdsInRun.map((id: string) => {
+                      const boss = TOWER_BOSS_BY_ID[id];
+                      if (!boss) return null;
+                      return (
+                        <div
+                          key={id}
+                          className="inline-flex items-center gap-1.5 bg-[#FFFDF7] border border-[#C4B5FD] rounded-lg px-1.5 py-1"
+                        >
+                          <img
+                            src={getTowerBossImageUrl(boss)}
+                            alt={boss.name}
+                            className="w-6 h-6 object-contain shrink-0"
+                          />
+                          <span className="text-[10px] font-bold text-[#3D2314]">
+                            {boss.floor}F {boss.name}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 

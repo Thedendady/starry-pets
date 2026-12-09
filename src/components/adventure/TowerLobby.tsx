@@ -272,11 +272,17 @@ export function TowerLobby({
                         }`}
                       >
                         <div
-                          className="w-10 h-10 rounded-lg border flex items-center justify-center p-0.5 relative"
+                          className="w-11 h-11 rounded-lg border flex items-center justify-center p-0.5 relative"
                           style={{
-                            borderColor: defeated ? boss.fallbackTint : '#C4B7A3',
+                            borderColor: defeated
+                              ? boss.customAssetReady
+                                ? '#3D2314'
+                                : boss.fallbackTint
+                              : '#C4B7A3',
                             backgroundColor: defeated
-                              ? `${boss.fallbackTint}22`
+                              ? boss.customAssetReady
+                                ? '#FFFDF7'
+                                : `${boss.fallbackTint}22`
                               : '#E7E0D3',
                           }}
                         >

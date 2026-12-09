@@ -4300,30 +4300,50 @@ export class AdventureEngine {
       ctx.ellipse(0, e.r * 0.85, e.r * 0.82, e.r * 0.32, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 도전의 탑 보스 전용 고유 색조 글로우·성좌 오라 (폴백 WebP 구분용)
+      // 도전의 탑 보스 오라: 신규 일러스트 활성화 시 색감을 가리지 않는 발밑 오라만 깔끔히 표시
       if (e.isBoss && e.towerBossMeta) {
         ctx.save();
-        ctx.strokeStyle = e.towerBossMeta.fallbackTint;
-        ctx.globalAlpha = 0.72;
-        ctx.lineWidth = 5;
-        ctx.setLineDash([12, 6]);
-        ctx.beginPath();
-        ctx.arc(0, 0, e.r + 10, this.worldTime * 1.6, this.worldTime * 1.6 + Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        // 상단 미니 왕관/별빛 표시
-        ctx.fillStyle = e.towerBossMeta.accentColor;
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-14, -e.r - 10);
-        ctx.lineTo(-9, -e.r - 22);
-        ctx.lineTo(0, -e.r - 14);
-        ctx.lineTo(9, -e.r - 22);
-        ctx.lineTo(14, -e.r - 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (e.towerBossMeta.customAssetReady) {
+          // 발밑 원근 오라 링 (일러스트 본체 색감 보존)
+          ctx.translate(0, e.r * 0.82);
+          ctx.scale(1, 0.42);
+          ctx.strokeStyle = e.towerBossMeta.fallbackTint;
+          ctx.globalAlpha = 0.56;
+          ctx.lineWidth = 4.5;
+          ctx.setLineDash([14, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, e.r * 1.18, this.worldTime * 1.4, this.worldTime * 1.4 + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = e.towerBossMeta.accentColor;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, e.r * 1.32, -this.worldTime * 1.1, -this.worldTime * 1.1 + Math.PI * 1.5);
+          ctx.stroke();
+        } else {
+          // 폴백 WebP 전용 구분 오라 + 미니 왕관
+          ctx.strokeStyle = e.towerBossMeta.fallbackTint;
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = 5;
+          ctx.setLineDash([12, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, e.r + 10, this.worldTime * 1.6, this.worldTime * 1.6 + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = e.towerBossMeta.accentColor;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-14, -e.r - 10);
+          ctx.lineTo(-9, -e.r - 22);
+          ctx.lineTo(0, -e.r - 14);
+          ctx.lineTo(9, -e.r - 22);
+          ctx.lineTo(14, -e.r - 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -4393,7 +4413,13 @@ export class AdventureEngine {
       if (e.isBoss && this.bossImg && this.bossImgLoaded) {
         ctx.save();
         ctx.scale(e.facingLeft ? -squashX : squashX, squashY);
-        ctx.drawImage(this.bossImg, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+        const boxSize = e.towerBossMeta?.customAssetReady ? e.r * 2.65 : drawSize;
+        const nw = this.bossImg.naturalWidth || 1;
+        const nh = this.bossImg.naturalHeight || 1;
+        const ratio = nw / nh;
+        const drawW = ratio >= 1 ? boxSize : boxSize * ratio;
+        const drawH = ratio >= 1 ? boxSize / ratio : boxSize;
+        ctx.drawImage(this.bossImg, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
         drewSprite = true;
       } else if (!e.isBoss && e.spriteKey !== 'boss') {

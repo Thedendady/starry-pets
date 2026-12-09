@@ -136,20 +136,23 @@ try {
   });
 
   console.log('\n[2] Phase 3 — 별빛 도전의 탑 100층·보스 20종·카드 5회·A안 장비 검증');
-  check('보스 20종 메타데이터 및 404 없는 폴백 이미지 실파일 존재 확인', () => {
+  check('보스 20종 신규 WebP 에셋 활성화(customAssetReady===true) 및 실파일 존재 확인', () => {
     assert.equal(towerBossMod.TOWER_BOSSES.length, 20);
     for (let i = 0; i < 20; i++) {
       const b = towerBossMod.TOWER_BOSSES[i];
       assert.equal(b.floor, (i + 1) * 5);
-      assert.equal(b.customAssetReady, false);
+      assert.equal(b.customAssetReady, true, `${b.id} customAssetReady는 true여야 함`);
       const url = towerBossMod.getTowerBossImageUrl(b);
-      assert.equal(url, b.fallbackAssetPath);
-      assert.ok(!url.includes('/assets/bosses/'), '미준비 상태에서 /assets/bosses/ 요청 금지');
+      assert.equal(url, b.customAssetPath);
+      assert.ok(url.startsWith('/assets/bosses/boss_b') && url.endsWith('.webp'));
       const diskPath = path.join(ROOT, 'public', url.replace(/^\//, ''));
-      assert.ok(fs.existsSync(diskPath), `폴백 이미지 누락: ${diskPath}`);
-      // customAssetReady=true 시 customAssetPath 반환 검증
-      const customUrl = towerBossMod.getTowerBossImageUrl({ ...b, customAssetReady: true });
-      assert.equal(customUrl, b.customAssetPath);
+      assert.ok(fs.existsSync(diskPath), `신규 보스 WebP 누락: ${diskPath}`);
+      assert.ok(fs.statSync(diskPath).size > 0, `신규 보스 WebP 0B: ${diskPath}`);
+      // 폴백 경로도 안전하게 보존되는지 확인
+      const fbUrl = towerBossMod.getTowerBossImageUrl({ ...b, customAssetReady: false });
+      assert.equal(fbUrl, b.fallbackAssetPath);
+      const fbDiskPath = path.join(ROOT, 'public', fbUrl.replace(/^\//, ''));
+      assert.ok(fs.existsSync(fbDiskPath), `폴백 이미지 누락: ${fbDiskPath}`);
     }
   });
 
