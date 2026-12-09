@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  BookOpen,
   Check,
   ChevronDown,
   Heart,
@@ -40,6 +41,14 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   const pets = useGameStore((s) => s.pets);
   const setCurrentPet = useGameStore((s) => s.setCurrentPet);
   const currentPet = useGameStore((s) => s.getCurrentPet());
+  const todayRecord = useGameStore((s) => s.getTodayRecord());
+  const attendanceStreak = useGameStore((s) => s.attendanceStreak);
+  const todaySolvedTotal =
+    todayRecord.study.english.solved +
+    todayRecord.study.math.solved +
+    todayRecord.study.korean.solved;
+  const dailyStudyGoal = 10;
+  const dailyStudyPct = Math.min(100, Math.round((todaySolvedTotal / dailyStudyGoal) * 100));
   const activeProfile =
     profiles.find((p) => p.id === activeProfileKey) ??
     profiles[0] ?? { id: activeProfileKey, name: activeProfileKey, createdAt: '' };
@@ -63,9 +72,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   }, [profileMenuOpen]);
 
   return (
-    <header className="shrink-0 bg-gradient-to-b from-[#FFE675] via-[#FFD347] to-[#F7B917] border-b-[2.5px] border-[#3D2314] px-2 py-1.5 shadow-[0_3px_10px_rgba(61,35,20,0.12)] z-20">
+    <header className="shrink-0 bg-gradient-to-b from-[#FFE985] via-[#FFD54F] to-[#F7BA22] border-b-[3px] border-[#3D2314] px-2 py-1.5 space-y-1.5 shadow-[0_4px_12px_rgba(61,35,20,0.14)] z-20">
       <div className="flex items-center justify-between gap-1.5">
-        {/* 좌측: 자녀 프로필 전환 칩(이름 잘림 방지) + 반짝이는 학습 별 뱃지 */}
+        {/* 좌측: 자녀 프로필 알약 HUD + 보유 별(★) 알약 HUD */}
         <div className="flex items-center gap-1 shrink-0">
           <div className="relative" ref={menuRef}>
             <button
@@ -77,9 +86,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
               }}
               aria-label={`자녀 프로필 전환 (현재 ${activeProfile.name})`}
               aria-expanded={profileMenuOpen}
-              className="cartoon-btn flex items-center gap-0.5 bg-[#FFFDF7] text-[#3D2314] px-2 py-1 text-[11px] font-extrabold max-w-[84px] disabled:opacity-60"
+              className="game-hud-pill min-h-[38px] flex items-center gap-0.5 text-[#3D2314] px-1.5 py-1 text-[11px] font-extrabold max-w-[92px] active:translate-y-[1px] transition-transform cursor-pointer disabled:opacity-60"
             >
-              <span className="w-4 h-4 rounded-full bg-[#EDE9FE] border border-[#3D2314] flex items-center justify-center shrink-0">
+              <span className="w-4 h-4 rounded-full bg-[#EDE9FE] border-[1.5px] border-[#7C3AED] flex items-center justify-center shrink-0">
                 <User className="w-2.5 h-2.5 text-[#7C3AED] stroke-[2.8]" />
               </span>
               <span className="truncate">{activeProfile.name}</span>
@@ -89,7 +98,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             {profileMenuOpen && (
               <div
                 role="menu"
-                className="absolute left-0 top-full mt-1.5 w-44 cartoon-card bg-[#FFFDF7] p-2 space-y-1 z-50 shadow-xl animate-pop-in"
+                className="absolute left-0 top-full mt-1.5 w-44 game-modal-frame p-2 space-y-1 z-50 animate-pop-in"
               >
                 <div className="px-2 py-0.5 text-[10px] font-extrabold text-[#8B6B53]">
                   아이 프로필 선택
@@ -106,7 +115,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
                         switchProfile(prof.id);
                         setProfileMenuOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold text-left border-2 transition-colors ${
+                      className={`w-full min-h-[40px] flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold text-left border-2 transition-colors cursor-pointer ${
                         isCurrent
                           ? 'bg-[#FFE066] border-[#3D2314] text-[#3D2314]'
                           : 'bg-[#FFF8E7] border-transparent text-[#6B4630] hover:border-[#3D2314]/30'
@@ -122,21 +131,21 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
           </div>
 
           <div
-            className="cartoon-badge flex items-center gap-1 bg-[#FFFDF7] px-2 py-1 shrink-0"
+            className="game-hud-pill min-h-[38px] flex items-center gap-1 px-2.5 py-1 shrink-0"
             aria-label={`보유 학습 별 ${stars}개`}
           >
             <img
               src="/assets/items/star_coin.webp"
               alt="학습 별"
-              className="w-4 h-4 object-contain animate-star-twinkle"
+              className="w-4 h-4 object-contain animate-star-twinkle shrink-0"
             />
-            <span className="font-num font-bold text-xs tracking-tight text-[#3D2314] tabular-nums">
+            <span className="font-num font-extrabold text-xs tracking-tight text-[#3D2314] tabular-nums">
               {stars.toLocaleString()}
             </span>
           </div>
         </div>
 
-        {/* 중앙: 터치 가능한 대표 펫 썸네일 + 이름·성장 게이지 */}
+        {/* 중앙: 터치 가능한 대표 펫 알약 HUD */}
         <button
           type="button"
           disabled={isBattleInProgress}
@@ -145,7 +154,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             setPetCardOpen(true);
           }}
           aria-label="내 펫 정보 및 대표 펫 교체 열기"
-          className="flex-1 min-w-0 bg-[#FFFDF7] border-2 border-[#3D2314] border-b-[3.5px] rounded-2xl px-1.5 py-0.5 flex items-center gap-1.5 text-left shadow-[inset_0_2px_0_rgba(255,255,255,0.9)] active:translate-y-[1px] transition-transform cursor-pointer disabled:cursor-default"
+          className="game-hud-pill min-h-[38px] flex-1 min-w-0 px-1.5 py-0.5 flex items-center gap-1.5 text-left active:translate-y-[1px] transition-transform cursor-pointer disabled:cursor-default"
         >
           <div
             className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#3D2314] flex items-center justify-center shrink-0 overflow-hidden p-0.5"
@@ -158,16 +167,16 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             />
           </div>
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 pr-1">
             <div className="flex items-center justify-between gap-1 text-[11px] font-extrabold text-[#3D2314]">
               <span className="truncate font-display text-[11px] sm:text-xs">
                 {currentPet.nickname}
-                <span className="hidden min-[415px]:inline text-[#E04F82]">
+                <span className="hidden min-[420px]:inline text-[#E04F82]">
                   {' '}
                   ({growth.stageLabel})
                 </span>
               </span>
-              <span className="shrink-0 font-num text-[10px] text-[#7D5A44] tabular-nums">
+              <span className="shrink-0 font-num text-[9.5px] text-[#7D5A44] tabular-nums">
                 {growth.isMax
                   ? 'MAX'
                   : `${growth.currentInStage}/${growth.nextThreshold}`}
@@ -182,7 +191,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
           </div>
         </button>
 
-        {/* 우측: 3D 광택 사운드 + 학부모 자물쇠 버튼 */}
+        {/* 우측: 입체 사운드 + 학부모 자물쇠 버튼 */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
@@ -191,9 +200,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
               playClickSound();
             }}
             aria-label={soundEnabled ? '사운드 끄기' : '사운드 켜기'}
-            className={`cartoon-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center ${
+            className={`game-btn w-9 h-9 min-h-[38px] rounded-xl p-0 ${
               soundEnabled
-                ? 'bg-[#64D2F5] text-[#3D2314]'
+                ? 'game-btn-sky'
                 : 'bg-[#E7DCC8] text-[#8A7060]'
             }`}
           >
@@ -211,12 +220,42 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
               onOpenParentModal();
             }}
             aria-label="학부모 설정 열기"
-            className="cartoon-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center bg-[#B399FF] text-[#FFFDF7]"
+            className="game-btn game-btn-violet w-9 h-9 min-h-[38px] rounded-xl p-0"
           >
             <Lock className="w-4 h-4 stroke-[2.6]" />
           </button>
         </div>
       </div>
+
+      {/* 일일 학습 진행률 알약 HUD 스트립 (전투 중 제외) */}
+      {!isBattleInProgress && (
+        <div className="game-hud-pill px-2.5 py-1 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="w-4 h-4 rounded-full bg-[#DBEAFE] border border-[#0284C7] flex items-center justify-center">
+              <BookOpen className="w-2.5 h-2.5 text-[#0284C7] stroke-[2.8]" />
+            </span>
+            <span className="text-[10px] font-extrabold text-[#3D2314] whitespace-nowrap">
+              오늘 학습
+            </span>
+          </div>
+          <div className="flex-1 h-2 bg-[#EFE3CC] border-[1.5px] border-[#3D2314] rounded-full overflow-hidden min-w-[60px]">
+            <div
+              className="h-full bg-gradient-to-r from-[#4CC9F0] via-[#52E082] to-[#FFCF33] rounded-full transition-all duration-300"
+              style={{ width: `${Math.max(dailyStudyPct, todaySolvedTotal > 0 ? 10 : 0)}%` }}
+            />
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-extrabold font-num">
+            <span className="text-[#0369A1] tabular-nums">
+              {todaySolvedTotal}/{dailyStudyGoal}문제
+            </span>
+            {attendanceStreak > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#FEF3C7] border border-[#D97706]/60 text-[#B45309] text-[9px]">
+                🔥{attendanceStreak}일
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 대표 펫 미니 프로필 & 빠른 교체 모달 */}
       {petCardOpen &&
@@ -232,10 +271,10 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             }}
           >
             <div
-              className="cartoon-card w-full max-w-[360px] max-h-[82dvh] flex flex-col bg-[#FFFDF7] overflow-hidden animate-pop-in"
+              className="game-modal-frame w-full max-w-[360px] max-h-[82dvh] flex flex-col overflow-hidden animate-pop-in"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between bg-gradient-to-r from-[#FFE066] to-[#FFCA3A] border-b-[2.5px] border-[#3D2314] px-4 py-2.5">
+              <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#FFE066] to-[#FFCA3A] px-4 py-2.5">
                 <div className="flex items-center gap-1.5 text-[#3D2314]">
                   <Heart className="w-4 h-4 fill-[#FF6B9D] text-[#3D2314] stroke-[2.4]" />
                   <h2 className="text-sm font-extrabold font-display">
@@ -249,9 +288,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
                     setPetCardOpen(false);
                   }}
                   aria-label="닫기"
-                  className="cartoon-btn w-7 h-7 flex items-center justify-center bg-[#FFFDF7] text-[#3D2314]"
+                  className="game-btn game-btn-secondary w-9 h-9 min-h-[36px] rounded-xl p-0"
                 >
-                  <X className="w-3.5 h-3.5 stroke-[3]" />
+                  <X className="w-4 h-4 stroke-[3]" />
                 </button>
               </div>
 

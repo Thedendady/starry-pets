@@ -184,11 +184,11 @@ export function ShowcaseModal({
       }}
     >
       <div
-        className="cartoon-card w-full max-w-[420px] max-h-[85dvh] flex flex-col bg-[#FFFDF7] overflow-hidden animate-pop-in"
+        className="game-modal-frame w-full max-w-[420px] max-h-[85dvh] flex flex-col overflow-hidden animate-pop-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
-        <div className="flex items-center justify-between bg-[#FFCF33] border-b-[3px] border-[#3D2314] px-4 py-3 shrink-0">
+        <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#FFE375] to-[#FFCA3A] px-4 py-3 shrink-0">
           <div className="flex items-center gap-2 text-[#3D2314]">
             <Award className="w-5 h-5 stroke-[2.5]" />
             <h2 id="showcase-title" className="text-base font-extrabold">
@@ -202,7 +202,7 @@ export function ShowcaseModal({
               onClose();
             }}
             aria-label="진열장 닫기"
-            className="cartoon-btn w-8 h-8 flex items-center justify-center bg-[#FFFDF7] text-[#3D2314]"
+            className="game-btn game-btn-secondary w-10 h-10 rounded-xl p-0 shrink-0"
           >
             <X className="w-4 h-4 stroke-[3]" />
           </button>
@@ -216,10 +216,8 @@ export function ShowcaseModal({
               playClickSound();
               setModalTab('figures');
             }}
-            className={`cartoon-btn py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
-              modalTab === 'figures'
-                ? 'bg-[#4CC9F0] text-[#3D2314]'
-                : 'bg-[#FFFDF7] text-[#6B4630]'
+            className={`game-btn py-2 text-xs gap-1 ${
+              modalTab === 'figures' ? 'game-btn-sky' : 'game-btn-secondary text-[#6B4630]'
             }`}
           >
             <Trophy className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -235,10 +233,8 @@ export function ShowcaseModal({
                 setModalTab('badges');
               }
             }}
-            className={`cartoon-btn py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 relative ${
-              modalTab === 'badges'
-                ? 'bg-[#FF6B9D] text-[#FFFDF7]'
-                : 'bg-[#FFFDF7] text-[#6B4630]'
+            className={`game-btn py-2 text-xs gap-1 relative ${
+              modalTab === 'badges' ? 'game-btn-primary' : 'game-btn-secondary text-[#6B4630]'
             }`}
           >
             <Medal className="w-3.5 h-3.5 stroke-[2.5]" />

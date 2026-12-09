@@ -162,7 +162,7 @@ export function App() {
       </div>
 
       {/* 모바일 전체 화면 / 태블릿·PC 중앙 정렬 상용 2D 카툰 앱 프레임 */}
-      <div className="relative z-10 w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col bg-gradient-to-b from-[#FFFBF2] to-[#FFF5E1] sm:border-[3.5px] sm:border-[#3D2314] sm:rounded-[2.3rem] sm:shadow-[0_10px_0_#3D2314,0_22px_38px_rgba(61,35,20,0.20)] overflow-hidden">
+      <div className="relative z-10 w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col diorama-sky-backdrop sm:border-[3.5px] sm:border-[#3D2314] sm:rounded-[2.3rem] sm:shadow-[0_10px_0_#3D2314,0_22px_38px_rgba(61,35,20,0.20)] overflow-hidden">
         <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />
 
         {tutorialToast ? (

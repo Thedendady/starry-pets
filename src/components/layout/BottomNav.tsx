@@ -51,43 +51,49 @@ export function BottomNav() {
   return (
     <nav
       aria-label="메인 메뉴"
-      className="shrink-0 bg-gradient-to-b from-[#FFF7E2] to-[#FCE4B3] border-t-[2.5px] border-[#3D2314] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(61,35,20,0.08)] z-20"
+      className="shrink-0 px-2.5 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-[#F7E5C4]/95 via-[#FFF6E5]/85 to-transparent z-20"
     >
-      <div className="grid grid-cols-4 gap-1.5">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-tutorial={`nav-${item.id}`}
-              onClick={() => {
-                playClickSound();
-                setActiveTab(item.id);
-              }}
-              aria-current={isActive ? 'page' : undefined}
-              className={`cartoon-btn flex flex-col items-center justify-center py-1.5 px-1 gap-0.5 rounded-2xl transition-all ${
-                isActive
-                  ? `${item.activeBg} ${item.activeText} -translate-y-1 scale-[1.03]`
-                  : 'bg-[#FFFDF7] text-[#7D5A44]'
-              }`}
-            >
-              <span
-                className={`w-7 h-7 rounded-xl flex items-center justify-center transition-transform ${
+      <div className="rounded-[22px] bg-[#FFFDF7] border-[2.5px] border-[#3D2314] border-b-[5px] p-1.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.95),0_-4px_14px_rgba(61,35,20,0.12)]">
+        <div className="grid grid-cols-4 gap-1.5">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-tutorial={`nav-${item.id}`}
+                onClick={() => {
+                  playClickSound();
+                  setActiveTab(item.id);
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`game-btn flex-col min-h-[48px] py-1.5 px-1 gap-0.5 rounded-2xl transition-all ${
                   isActive
-                    ? 'bg-white/45 scale-105'
-                    : 'bg-[#FFF6E3]'
+                    ? `${item.activeBg} ${item.activeText} -translate-y-1.5 scale-[1.03] shadow-[inset_0_2.5px_0_rgba(255,255,255,0.75),0_6px_12px_rgba(61,35,20,0.18)]`
+                    : 'bg-[#FFF9EB] text-[#7D5A44] border-[#3D2314]/65 border-b-[3px] shadow-none'
                 }`}
               >
-                <Icon className="w-4 h-4 stroke-[2.7]" />
-              </span>
-              <span className="font-display text-[11px] leading-none">
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 left-1/2 -translate-x-1/2 w-5 h-1 rounded-full bg-white/85"
+                  />
+                )}
+                <span
+                  className={`w-7 h-7 rounded-xl flex items-center justify-center transition-transform ${
+                    isActive ? 'bg-white/50 scale-105' : 'bg-[#FFF2D6]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 stroke-[2.7]" />
+                </span>
+                <span className="font-display text-[11px] leading-none whitespace-nowrap">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

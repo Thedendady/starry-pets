@@ -190,11 +190,11 @@ export function BadgeCollectionModal({
       }}
     >
       <div
-        className="cartoon-card w-full max-w-[420px] max-h-[85dvh] flex flex-col bg-[#FFFDF7] overflow-hidden animate-pop-in"
+        className="game-modal-frame w-full max-w-[420px] max-h-[85dvh] flex flex-col overflow-hidden animate-pop-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 상단 헤더 (고정) */}
-        <div className="flex items-center justify-between bg-[#FF6B9D] border-b-[3px] border-[#3D2314] px-4 py-3 text-[#FFFDF7] shrink-0">
+        <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#FF78A9] to-[#FF5E99] px-4 py-3 text-[#FFFDF7] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Medal className="w-5 h-5 stroke-[2.5] shrink-0" />
             <h2 id="badge-collection-title" className="text-base font-extrabold truncate">
@@ -208,7 +208,7 @@ export function BadgeCollectionModal({
               onClose();
             }}
             aria-label="뱃지 도감 닫기"
-            className="cartoon-btn w-8 h-8 flex items-center justify-center bg-[#FFFDF7] text-[#3D2314] shrink-0"
+            className="game-btn game-btn-secondary w-10 h-10 rounded-xl p-0 shrink-0"
           >
             <X className="w-4 h-4 stroke-[3]" />
           </button>

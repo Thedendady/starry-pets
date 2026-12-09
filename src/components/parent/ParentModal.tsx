@@ -422,9 +422,9 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
       aria-labelledby="parent-modal-title"
     >
       {toast}
-      <div className="cartoon-card w-full max-w-sm max-h-[86dvh] flex flex-col bg-[#FFFDF5] overflow-hidden animate-pop-in">
+      <div className="game-modal-frame w-full max-w-sm max-h-[86dvh] flex flex-col overflow-hidden animate-pop-in">
         {/* 헤더 */}
-        <div className="flex items-center justify-between bg-[#A78BFA] border-b-[3px] border-[#2B2338] px-4 py-3 text-[#FFFDF5] shrink-0">
+        <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#A78BFA] to-[#8B5CF6] px-4 py-3 text-[#FFFDF7] shrink-0">
           <div className="flex items-center gap-2">
             {unlocked ? (
               <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
@@ -442,7 +442,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               onClose();
             }}
             aria-label="닫기"
-            className="cartoon-btn w-8 h-8 flex items-center justify-center bg-[#FFFDF5] text-[#2B2338]"
+            className="game-btn game-btn-secondary w-10 h-10 rounded-xl p-0 shrink-0"
           >
             <X className="w-4 h-4 stroke-[3]" />
           </button>

@@ -268,8 +268,8 @@ export function AdventureTab() {
             playClickSound();
             setSubTab('lobby');
           }}
-          className={`cartoon-btn py-2 text-xs font-extrabold flex items-center justify-center gap-1 ${
-            subTab === 'lobby' ? 'bg-[#FF6B9D] text-[#FFFDF5]' : 'bg-[#FFFDF5] text-[#5C4F73]'
+          className={`game-btn py-2 text-xs gap-1 ${
+            subTab === 'lobby' ? 'game-btn-primary' : 'game-btn-secondary text-[#6B4630]'
           }`}
         >
           <Swords className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -282,8 +282,8 @@ export function AdventureTab() {
             playClickSound();
             setSubTab('upgrade');
           }}
-          className={`cartoon-btn py-2 text-xs font-extrabold flex items-center justify-center gap-1 ${
-            subTab === 'upgrade' ? 'bg-[#FFCE31] text-[#2B2338]' : 'bg-[#FFFDF5] text-[#5C4F73]'
+          className={`game-btn py-2 text-xs gap-1 ${
+            subTab === 'upgrade' ? 'game-btn-gold' : 'game-btn-secondary text-[#6B4630]'
           }`}
         >
           <ArrowUpCircle className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -296,8 +296,8 @@ export function AdventureTab() {
             playClickSound();
             setSubTab('gear');
           }}
-          className={`cartoon-btn py-2 text-xs font-extrabold flex items-center justify-center gap-1 ${
-            subTab === 'gear' ? 'bg-[#4CC9F0] text-[#2B2338]' : 'bg-[#FFFDF5] text-[#5C4F73]'
+          className={`game-btn py-2 text-xs gap-1 ${
+            subTab === 'gear' ? 'game-btn-sky' : 'game-btn-secondary text-[#6B4630]'
           }`}
         >
           <Shield className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -311,17 +311,17 @@ export function AdventureTab() {
       {subTab === 'lobby' && (
         <div className="space-y-3">
           {/* 상단 모드 전환 탭: 일반 모험 vs 별빛 도전의 탑 */}
-          <div className="grid grid-cols-2 gap-1.5 bg-[#F4EBD6] p-1 rounded-2xl border-2 border-[#3D2314]">
+          <div className="grid grid-cols-2 gap-1.5 bg-[#FFFDF7] p-1.5 rounded-2xl border-2 border-[#3D2314] border-b-4">
             <button
               type="button"
               onClick={() => {
                 playClickSound();
                 setLobbyMode('adventure');
               }}
-              className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`game-btn py-2 text-xs gap-1.5 ${
                 lobbyMode === 'adventure'
-                  ? 'bg-[#FF6B9D] text-white border-2 border-[#3D2314] shadow-[0_2px_0_#3D2314]'
-                  : 'text-[#6B4630] hover:bg-white/50'
+                  ? 'game-btn-primary'
+                  : 'game-btn-secondary text-[#6B4630] border-transparent shadow-none'
               }`}
             >
               <Swords className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -333,10 +333,10 @@ export function AdventureTab() {
                 playClickSound();
                 setLobbyMode('tower');
               }}
-              className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`game-btn py-2 text-xs gap-1.5 ${
                 lobbyMode === 'tower'
-                  ? 'bg-[#7C3AED] text-white border-2 border-[#3D2314] shadow-[0_2px_0_#3D2314]'
-                  : 'text-[#5B21B6] hover:bg-white/50'
+                  ? 'game-btn-violet'
+                  : 'game-btn-secondary text-[#5B21B6] border-transparent shadow-none'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -484,11 +484,11 @@ export function AdventureTab() {
                 <button
                   type="button"
                   onClick={handleStartBattle}
-                  className={`cartoon-btn w-full py-3.5 text-base font-extrabold flex items-center justify-center gap-2 ${
+                  className={`game-btn w-full py-3.5 text-base gap-2 font-display ${
                     canStart
                       ? isFreeFirstRun
-                        ? 'bg-[#4ADE80] text-[#2B2338]'
-                        : 'bg-[#FF6B9D] text-[#FFFDF5]'
+                        ? 'game-btn-mint'
+                        : 'game-btn-primary'
                       : 'bg-[#E5DFD0] text-[#8E83A3]'
                   }`}
                 >

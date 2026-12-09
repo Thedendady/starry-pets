@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Crown,
-  Eye,
   Palette,
   ShoppingBag,
   Sparkles,
@@ -156,7 +155,7 @@ export function RoomTab() {
 
   return (
     <section className="p-2.5 space-y-2.5">
-      {/* 1. 상단 4:3 고정 비율 방 스테이지 (내 방이 화면의 주인공) */}
+      {/* 1. 상단 4:3 고정 비율 미니어처 디오라마 방 스테이지 (내 방이 화면의 주인공) */}
       <RoomStage
         isEditMode={isEditMode}
         isViewMode={isViewMode}
@@ -171,6 +170,7 @@ export function RoomTab() {
           setIsViewMode(false);
           setIsEditMode((v) => !v);
         }}
+        onEnterViewMode={enterViewMode}
         onExitViewMode={() => setIsViewMode(false)}
         onOpenShowcase={() => setIsShowcaseOpen(true)}
         onOpenBadges={() => setIsBadgeModalOpen(true)}
@@ -189,46 +189,32 @@ export function RoomTab() {
             <span>우리 펫의 포근한 방 구경 중이에요!</span>
           </div>
           <p className="text-[11px] font-bold text-[#7D5A44]">
-            펫을 톡톡 눌러 인사하거나, 우측 상단 ‘구경 끝’으로 돌아올 수 있어요.
+            펫을 톡톡 눌러 인사하거나, 방 우측 하단 ‘구경 끝’으로 돌아올 수 있어요.
           </p>
         </div>
       ) : (
         <>
-          {/* 2. 방 꾸미기 메인 CTA + 방 구경 모드 토글 */}
-          <div className="flex items-stretch gap-2">
-            <button
-              type="button"
-              data-tutorial="room-deco-btn"
-              onClick={toggleRoomDeco}
-              className={`cartoon-btn flex-1 py-2.5 px-3 flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold ${
-                isDecoOpen
-                  ? 'bg-gradient-to-r from-[#72DCFF] to-[#52E082] text-[#3D2314]'
-                  : 'bg-gradient-to-r from-[#FFE375] via-[#FFD452] to-[#FFC34D] text-[#3D2314]'
-              }`}
-            >
-              <span className="flex items-center gap-1.5">
-                <span className="w-6 h-6 rounded-lg bg-white/65 border-[1.5px] border-[#3D2314] flex items-center justify-center shrink-0">
-                  <Palette className="w-3.5 h-3.5 stroke-[2.6]" />
-                </span>
-                <span className="font-display">
-                  {isDecoOpen ? '방 꾸미기 닫기' : '내 방 꾸미기'}
-                </span>
+          {/* 2. 방 꾸미기 메인 입체 게임 CTA (구경 모드는 디오라마 우측 하단 플로팅 아이콘으로 이동) */}
+          <button
+            type="button"
+            data-tutorial="room-deco-btn"
+            onClick={toggleRoomDeco}
+            className={`game-btn w-full py-2.5 px-3.5 justify-between gap-2 text-xs sm:text-sm ${
+              isDecoOpen ? 'game-btn-mint' : 'game-btn-gold'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-xl bg-white/70 border-[1.5px] border-[#3D2314] flex items-center justify-center shrink-0">
+                <Palette className="w-4 h-4 stroke-[2.6]" />
               </span>
-              <span className="cartoon-badge bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-extrabold text-[#6B4630] font-num">
-                배치 {placedCount} · 보유 {ownedDecorIds.length}
+              <span className="font-display">
+                {isDecoOpen ? '방 꾸미기 닫기' : '내 방 꾸미기'}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={enterViewMode}
-              aria-label="방 구경 모드"
-              className="cartoon-btn bg-[#FFFDF7] text-[#3D2314] px-3 py-2 flex items-center justify-center gap-1 text-xs font-extrabold shrink-0"
-            >
-              <Eye className="w-4 h-4 text-[#7C3AED] stroke-[2.5]" />
-              <span>구경</span>
-            </button>
-          </div>
+            </span>
+            <span className="game-hud-pill px-2.5 py-0.5 text-[10px] font-extrabold text-[#6B4630] font-num">
+              배치 {placedCount} · 보유 {ownedDecorIds.length}
+            </span>
+          </button>
 
           {/* 3. 하단 서랍형 방 꾸미기 OR 퀵 먹이 주기 & 테마 아지트 카드 */}
           {isDecoOpen ? (

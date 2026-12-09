@@ -144,12 +144,12 @@ export function ThemeRoomPreviewModal({
       }}
     >
       <div
-        className="cartoon-card w-full max-w-[420px] max-h-[88dvh] flex flex-col bg-[#FFFDF7] overflow-hidden animate-pop-in"
+        className="game-modal-frame w-full max-w-[420px] max-h-[88dvh] flex flex-col overflow-hidden animate-pop-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 헤더 */}
         <div
-          className="flex items-center justify-between border-b-[3px] border-[#3D2314] px-4 py-3 shrink-0"
+          className="game-modal-header flex items-center justify-between px-4 py-3 shrink-0"
           style={{ backgroundColor: progress?.meta.accentBg ?? '#FFE066' }}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -170,7 +170,7 @@ export function ThemeRoomPreviewModal({
               onClose();
             }}
             aria-label="미리보기 닫기"
-            className="cartoon-btn w-8 h-8 flex items-center justify-center bg-[#FFFDF7] text-[#3D2314] shrink-0"
+            className="game-btn game-btn-secondary w-10 h-10 rounded-xl p-0 shrink-0"
           >
             <X className="w-4 h-4 stroke-[3]" />
           </button>

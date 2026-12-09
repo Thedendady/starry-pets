@@ -175,10 +175,8 @@ export function TowerLobby({
                   playClickSound();
                   onSelectCheckpoint(cp);
                 }}
-                className={`px-2.5 py-1.5 rounded-xl border-2 border-[#3D2314] text-xs font-extrabold font-num transition-transform active:scale-95 cursor-pointer ${
-                  active
-                    ? 'bg-[#7C3AED] text-white shadow-[0_2px_0_#3D2314]'
-                    : 'bg-[#FFF8E7] text-[#3D2314] hover:bg-[#FEF3C7]'
+                className={`game-btn px-3 py-1.5 text-xs font-num ${
+                  active ? 'game-btn-violet' : 'game-btn-secondary'
                 }`}
               >
                 {cp}층
@@ -208,10 +206,8 @@ export function TowerLobby({
             onStartTower(safeCheckpoint);
           }}
           disabled={!canStart}
-          className={`cartoon-btn w-full py-3.5 text-base font-extrabold flex items-center justify-center gap-2 ${
-            canStart
-              ? 'bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white'
-              : 'bg-[#E5DFD0] text-[#8E83A3] cursor-not-allowed'
+          className={`game-btn w-full py-3.5 text-base gap-2 font-display ${
+            canStart ? 'game-btn-violet' : 'bg-[#E5DFD0] text-[#8E83A3]'
           }`}
         >
           {canStart ? (

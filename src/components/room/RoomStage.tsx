@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EyeOff, Heart, Medal, Move, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Eye, EyeOff, Heart, Medal, Move, RotateCcw, Sparkles, X } from 'lucide-react';
 import { ALL_BADGES } from '../../data/badges';
 import {
   DECOR_THEME_SETS,
@@ -21,12 +21,26 @@ interface RoomStageProps {
   /** 상위 모달이 열려 있을 때 배경 가구 드래그 차단 */
   isModalOpen?: boolean;
   onToggleEditMode: () => void;
+  onEnterViewMode?: () => void;
   onExitViewMode?: () => void;
   onOpenShowcase: () => void;
   onOpenBadges: () => void;
   previewItem?: DecorItem | null;
   lastFedEvent?: { id: number; foodType: FoodType } | null;
 }
+
+/** 디오라마 상단 테두리 안쪽 미니 전구 가랜드 좌표 (9구) */
+const FAIRY_BULB_SLOTS = [
+  { left: '8%', top: '7px', delay: '0s', color: '#FFF3B0' },
+  { left: '18.5%', top: '12px', delay: '0.4s', color: '#FFE082' },
+  { left: '29%', top: '14px', delay: '0.8s', color: '#FFF8DC' },
+  { left: '39.5%', top: '13px', delay: '1.2s', color: '#FFD97D' },
+  { left: '50%', top: '10px', delay: '1.6s', color: '#FFF3B0' },
+  { left: '60.5%', top: '13px', delay: '0.3s', color: '#FFE082' },
+  { left: '71%', top: '14px', delay: '0.9s', color: '#FFF8DC' },
+  { left: '81.5%', top: '12px', delay: '1.4s', color: '#FFD97D' },
+  { left: '92%', top: '7px', delay: '1.9s', color: '#FFF3B0' },
+] as const;
 
 /** 가구 ID별 펫 맞춤 상호작용 대사 (신규 5세트 포함) */
 const FURNITURE_SPEECH_MAP: Record<string, string[]> = {
@@ -201,6 +215,7 @@ export function RoomStage({
   isViewMode = false,
   isModalOpen = false,
   onToggleEditMode,
+  onEnterViewMode,
   onExitViewMode,
   onOpenShowcase,
   onOpenBadges,
@@ -730,16 +745,16 @@ export function RoomStage({
           zIndex: isSelected ? 140 : zIndex,
         }}
       >
-        {/* 바닥 접지 그림자 (침대·바닥 소품이 방 바닥에 자연스럽게 안착) */}
+        {/* 통일된 반투명 타원형 바닥 접지 그림자 (침대·바닥 소품·장난감, 러그 제외) */}
         {needsFloorShadow && (
           <div
             aria-hidden="true"
-            className="absolute bottom-[-3%] left-1/2 -translate-x-1/2 pointer-events-none rounded-full"
+            className="absolute bottom-[-2.5%] left-1/2 -translate-x-1/2 pointer-events-none rounded-full z-0"
             style={{
-              width: '84%',
-              height: '20%',
+              width: '86%',
+              height: '22%',
               background:
-                'radial-gradient(ellipse, rgba(61,35,20,0.26) 0%, rgba(61,35,20,0.08) 55%, rgba(61,35,20,0) 78%)',
+                'radial-gradient(ellipse, rgba(61,35,20,0.32) 0%, rgba(61,35,20,0.13) 52%, rgba(61,35,20,0) 78%)',
             }}
           />
         )}
@@ -807,26 +822,68 @@ export function RoomStage({
   const nowTs = performance.now();
 
   return (
-    <div
-      className="cartoon-card overflow-hidden bg-[#FFFDF7] shrink-0 transition-shadow"
-      style={
-        fullThemeRoomMeta
-          ? {
-              boxShadow: `0 0 0 3px ${fullThemeRoomMeta.frameBorder}55, 0 5px 0 #3D2314`,
-            }
-          : undefined
-      }
-    >
+    <div className="relative pb-2 shrink-0">
+      {/* 디오라마 하단 받침 그림자 (공중에 살짝 떠 있는 미니어처 룸 입체감) */}
       <div
-        ref={containerRef}
-        onPointerMove={handleContainerPointerMove}
-        onPointerUp={endDecorDrag}
-        onPointerCancel={endDecorDrag}
-        onClick={() => {
-          if (isEditMode) setSelectedDecor(null);
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[88%] h-4 rounded-full"
+        style={{
+          background:
+            'radial-gradient(ellipse, rgba(61,35,20,0.22) 0%, rgba(61,35,20,0.08) 55%, rgba(61,35,20,0) 80%)',
         }}
-        className="relative w-full aspect-[4/3] overflow-hidden select-none"
+      />
+
+      {/* Dreamy Room풍 크림·우드 톤 입체 미니어처 디오라마 박스 프레임 */}
+      <div
+        className="diorama-box-frame relative transition-shadow"
+        style={
+          fullThemeRoomMeta
+            ? {
+                boxShadow: `inset 0 2.5px 0 rgba(255,255,255,0.95), 0 0 0 3px ${fullThemeRoomMeta.frameBorder}66, 0 12px 24px rgba(61,35,20,0.22)`,
+              }
+            : undefined
+        }
       >
+        <div
+          ref={containerRef}
+          onPointerMove={handleContainerPointerMove}
+          onPointerUp={endDecorDrag}
+          onPointerCancel={endDecorDrag}
+          onClick={() => {
+            if (isEditMode) setSelectedDecor(null);
+          }}
+          className="relative w-full aspect-[4/3] rounded-[21px] border-2 border-[#3D2314]/85 overflow-hidden select-none shadow-[inset_0_3px_10px_rgba(61,35,20,0.14)]"
+        >
+          {/* 디오라마 상단 테두리 안쪽 따뜻한 미니 전구 가랜드 (CSS 경량, prefers-reduced-motion 준수) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-7 z-[136] overflow-hidden"
+          >
+            <svg
+              viewBox="0 0 400 28"
+              preserveAspectRatio="none"
+              className="w-full h-full opacity-55"
+            >
+              <path
+                d="M 0 4 Q 100 22 200 11 Q 300 22 400 4"
+                fill="none"
+                stroke="#5A3921"
+                strokeWidth="1.6"
+              />
+            </svg>
+            {FAIRY_BULB_SLOTS.map((bulb, idx) => (
+              <span
+                key={idx}
+                className="absolute w-2 h-2 rounded-full border border-[#8A5A2B]/60 animate-fairy-bulb"
+                style={{
+                  left: bulb.left,
+                  top: bulb.top,
+                  backgroundColor: bulb.color,
+                  animationDelay: bulb.delay,
+                }}
+              />
+            ))}
+          </div>
         {/* Layer 1: 방 테마 배경 (현재 활성 배경 우선 로드 + 실패 시 기본 방 자동 복구) */}
         <div className="absolute inset-0 z-0">
           <DecorIllustration item={themeItem} className="w-full h-full" eager />
@@ -986,9 +1043,10 @@ export function RoomStage({
                 playClickSound();
                 onExitViewMode?.();
               }}
-              className="absolute top-[4.5%] right-[3%] z-[150] cartoon-btn bg-[#FFFDF7]/92 px-2.5 py-1 flex items-center gap-1 text-[11px] font-extrabold text-[#3D2314]"
+              aria-label="방 구경 모드 종료"
+              className="absolute bottom-2.5 right-2.5 z-[150] min-h-[38px] rounded-full bg-[#FFFDF7]/85 backdrop-blur-sm border-2 border-[#3D2314] border-b-[3.5px] px-3 py-1 flex items-center gap-1 text-[11px] font-extrabold text-[#3D2314] shadow-sm active:translate-y-[1px] transition-transform cursor-pointer"
             >
-              <EyeOff className="w-3.5 h-3.5 stroke-[2.5]" />
+              <EyeOff className="w-3.5 h-3.5 stroke-[2.6]" />
               <span>구경 끝</span>
             </button>
           </>
@@ -1019,6 +1077,23 @@ export function RoomStage({
                     : `${completedFurnitureSetMeta!.name} 3/3`}
                 </span>
               </div>
+            )}
+
+            {/* 하단 우측: 방 구경 모드 반투명 플로팅 아이콘 버튼 (방 화면 가림 최소화) */}
+            {!isEditMode && onEnterViewMode && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playClickSound();
+                  onEnterViewMode();
+                }}
+                aria-label="방 구경 모드"
+                title="방 구경 모드"
+                className="absolute bottom-2.5 right-2.5 z-[150] w-10 h-10 rounded-full bg-[#FFFDF7]/78 backdrop-blur-sm border-2 border-[#3D2314]/80 border-b-[3.5px] flex items-center justify-center text-[#7C3AED] shadow-[0_3px_8px_rgba(61,35,20,0.16)] active:translate-y-[1px] transition-transform cursor-pointer"
+              >
+                <Eye className="w-4 h-4 stroke-[2.6]" />
+              </button>
             )}
 
             {/* 상단 좌측: 배치 편집 토글 버튼 */}
@@ -1209,12 +1284,31 @@ export function RoomStage({
                   </div>
                 )}
 
+              {/* 펫·알 통일 반투명 타원형 접지 그림자 (좌표 불변, 바닥 안착감 강화) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[1.5%] left-1/2 -translate-x-1/2 rounded-full z-0"
+                style={{
+                  width:
+                    pet.stage === 'adult'
+                      ? '68%'
+                      : pet.stage === 'baby'
+                        ? '46%'
+                        : pet.stage === 'egg'
+                          ? '58%'
+                          : '56%',
+                  height: '15%',
+                  background:
+                    'radial-gradient(ellipse, rgba(61,35,20,0.32) 0%, rgba(61,35,20,0.12) 55%, rgba(61,35,20,0) 80%)',
+                }}
+              />
+
               <button
                 type="button"
                 data-tutorial={pet.id === currentPet.id ? 'room-pet' : undefined}
                 onClick={() => handlePetTouch(pet)}
                 aria-label={`${pet.nickname} 쓰다듬기`}
-                className={`w-full h-full cursor-pointer focus:outline-none transition-transform ${
+                className={`relative z-10 w-full h-full cursor-pointer focus:outline-none transition-transform ${
                   pet.stage === 'egg'
                     ? 'animate-egg-wobble'
                     : isBouncing
@@ -1234,6 +1328,7 @@ export function RoomStage({
                   <PetIllustration
                     speciesId={pet.speciesId}
                     stage={pet.stage}
+                    showShadow={false}
                   />
                 </div>
               </button>
@@ -1270,6 +1365,7 @@ export function RoomStage({
             <Heart className="w-5 h-5 fill-[#FF6B9D] text-[#3D2314] stroke-[2.5]" />
           </div>
         ))}
+        </div>
       </div>
     </div>
   );

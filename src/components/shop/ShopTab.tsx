@@ -188,7 +188,7 @@ export function ShopTab() {
                 playClickSound();
                 setPreviewBgItem(item);
               }}
-              className="cartoon-btn w-full py-1 text-[11px] font-extrabold bg-[#FFF8E7] text-[#3D2314] flex items-center justify-center gap-1"
+              className="game-btn game-btn-secondary w-full py-1.5 text-[11px] gap-1"
             >
               <Eye className="w-3.5 h-3.5 stroke-[2.5] text-[#7C3AED]" />
               내 방 미리보기
@@ -198,10 +198,10 @@ export function ShopTab() {
             <button
               type="button"
               onClick={() => handleEquipDecor(item)}
-              className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
+              className={`game-btn w-full py-1.5 text-xs gap-1 ${
                 equipped
                   ? 'bg-[#DCFCE7] text-[#15803D]'
-                  : 'bg-[#4CC9F0] text-[#3D2314]'
+                  : 'game-btn-sky'
               }`}
             >
               <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -211,11 +211,11 @@ export function ShopTab() {
             <button
               type="button"
               onClick={() => handleBuyDecor(item)}
-              className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
+              className={`game-btn w-full py-1.5 text-xs gap-1 ${
                 canAfford
                   ? item.giftBoxExclusive
-                    ? 'bg-[#EDE9FE] text-[#5B21B6]'
-                    : 'bg-[#FFCF33] text-[#3D2314]'
+                    ? 'game-btn-violet'
+                    : 'game-btn-gold'
                   : 'bg-[#E5DFD0] text-[#8E83A3]'
               }`}
             >
@@ -248,8 +248,8 @@ export function ShopTab() {
                 playClickSound();
                 setSubTab(tab.id);
               }}
-              className={`cartoon-btn py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold ${
-                active ? tab.activeBg : 'bg-[#FFFDF5] text-[#5C4F73]'
+              className={`game-btn flex-col min-h-[44px] py-1.5 px-1 gap-0.5 text-[10px] ${
+                active ? tab.activeBg : 'game-btn-secondary text-[#6B4630]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
@@ -304,9 +304,9 @@ export function ShopTab() {
             <button
               type="button"
               onClick={handleOpenGiftBox}
-              className={`cartoon-btn w-full py-3 text-base font-extrabold flex items-center justify-center gap-2 ${
+              className={`game-btn w-full py-3 text-base gap-2 font-display ${
                 stars >= GIFT_BOX_PRICE
-                  ? 'bg-[#FFCF33] text-[#3D2314]'
+                  ? 'game-btn-gold'
                   : 'bg-[#E5DFD0] text-[#8E83A3]'
               }`}
             >

@@ -697,17 +697,17 @@ export function StudyTab() {
     return (
       <section className="p-3.5 space-y-3.5">
         {/* 상단 배너 */}
-        <div className="cartoon-card bg-[#4CC9F0] p-3.5 text-[#2B2338]">
+        <div className="cartoon-card bg-gradient-to-r from-[#7CE0FF] via-[#4CC9F0] to-[#3ABAE3] p-3.5 text-[#3D2314]">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold">
+              <h2 className="text-base sm:text-lg font-extrabold font-display">
                 별 모으기 퀴즈 학습
               </h2>
               <p className="text-xs font-bold text-[#14394A] mt-0.5">
                 1문제 +{STARS_PER_CORRECT}★ · 완주 +{SET_COMPLETE_BONUS}★ (총 60★) · 펫 +{STUDY_PET_EXP_PER_CORRECT} EXP
               </p>
             </div>
-            <div className="cartoon-badge bg-[#FFFDF5] px-2.5 py-1 text-xs font-extrabold shrink-0">
+            <div className="game-hud-pill px-2.5 py-1 text-xs font-extrabold shrink-0 font-num">
               오늘 {todayStat.solved}문제
             </div>
           </div>
@@ -734,14 +734,14 @@ export function StudyTab() {
               <button
                 type="button"
                 onClick={resumeSavedSession}
-                className="cartoon-btn bg-[#52E082] text-[#3D2314] py-2 text-xs font-extrabold"
+                className="game-btn game-btn-mint py-2 text-xs"
               >
                 이어 풀기 ▶
               </button>
               <button
                 type="button"
                 onClick={discardSavedSession}
-                className="cartoon-btn bg-[#FFFDF5] text-[#6B5E80] py-2 text-xs font-extrabold"
+                className="game-btn game-btn-secondary text-[#6B5E80] py-2 text-xs"
               >
                 처음부터 다시
               </button>
@@ -767,7 +767,7 @@ export function StudyTab() {
             <button
               type="button"
               onClick={startNextDayReviewSet}
-              className="cartoon-btn w-full bg-[#FF6B9D] text-[#FFFDF5] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5"
+              className="game-btn game-btn-primary w-full py-2.5 text-xs gap-1.5"
             >
               <RotateCcw className="w-4 h-4 stroke-[2.6]" />
               <span>어제 틀린 문제 {dueReviewItems.length}개 복습 시작</span>
@@ -867,7 +867,7 @@ export function StudyTab() {
           type="button"
           data-tutorial="study-start-btn"
           onClick={startQuizSet}
-          className="cartoon-btn w-full bg-[#52E082] text-[#3D2314] py-3.5 px-4 text-base font-extrabold flex items-center justify-center gap-2"
+          className="game-btn game-btn-mint w-full py-3.5 px-4 text-base gap-2 font-display"
         >
           <Play className="w-5 h-5 fill-[#3D2314] stroke-[2.5]" />
           <span>10문제 시작하기 (완료 시 60★)</span>
