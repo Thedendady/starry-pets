@@ -53,9 +53,15 @@ import {
   type SynergyId,
 } from './types';
 import {
+  CraftPixPropsLayer,
   createAdventureThemeRenderer,
   type AdventureThemeRenderer,
 } from './themes';
+
+interface SpriteStampPair {
+  outline: HTMLCanvasElement;
+  flash: HTMLCanvasElement;
+}
 
 /** 전투 파티클 상한 (다수 몬스터 동시 처치 시 모바일 프레임 드랍 방지) */
 const MAX_COMBAT_PARTICLES = 140;
@@ -356,14 +362,22 @@ export class AdventureEngine {
   private paused = false;
   private ended = false;
 
-  // 카메라 & 화면 흔들림
+  // 카메라 & 부드러운 감속 화면 흔들림 (micro-shake)
   private camX = WORLD_W / 2 - VISIBLE_W / 2;
   private camY = WORLD_H - VISIBLE_H;
   private shakeTime = 0;
+  private shakeDuration = 0.12;
   private shakeIntensity = 0;
+  private shakeEnabled =
+    typeof window === 'undefined' ||
+    !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   private muzzleFlashTimer = 0;
   private muzzleX = 0;
   private muzzleY = 0;
+
+  // UI-3: 비충돌 환경 프롭 레이어 & 오프스크린 외곽 컨투어/화이트 플래시 스탬프 캐시
+  private propsLayer = new CraftPixPropsLayer();
+  private spriteStampCache = new Map<string, SpriteStampPair>();
 
   // 플레이어 상태
   private px = WORLD_W / 2;
@@ -763,10 +777,11 @@ export class AdventureEngine {
     });
   }
 
-  /** 3세트 풀장착 시 테마 색상 특수 파동 링 연출 */
+  /** 3세트 풀장착 시 테마 색상 특수 파동 링 연출 + 0.12초 미세 흔들림 */
   private emitSetPulseRing(maxR = 96) {
     if (this.equippedSetStatus.tier !== 3 || !this.equippedSetStatus.visual) return;
     const v = this.equippedSetStatus.visual;
+    this.addShake(0.12, 2.8);
     this.skillRings.push({
       x: this.px,
       y: this.py,
@@ -799,6 +814,92 @@ export class AdventureEngine {
     if (!this.waitingForSynergy) {
       this.paused = p;
     }
+  }
+
+  public setShakeEnabled(enabled: boolean) {
+    this.shakeEnabled = enabled;
+    if (!enabled) {
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
+    }
+  }
+
+  /** 오프스크린 외곽 컨투어(어두운 림) & 0.07초 피격 화이트 플래시 스탬프 1회 사전 생성 캐시 */
+  private getSpriteStamps(img: HTMLImageElement, stampSize = 96): SpriteStampPair | null {
+    const key = `${img.src}|${stampSize}`;
+    const cached = this.spriteStampCache.get(key);
+    if (cached) return cached;
+    if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return null;
+
+    const pad = 4;
+    const inner = stampSize - pad * 2;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    const dw = ratio >= 1 ? inner : inner * ratio;
+    const dh = ratio >= 1 ? inner / ratio : inner;
+    const dx = (stampSize - dw) / 2;
+    const dy = (stampSize - dh) / 2;
+
+    // 1) 어두운 외곽 컨투어 스탬프 (ctx.filter 없이 8방향 오프셋 실루엣 베이킹)
+    const outline = document.createElement('canvas');
+    outline.width = stampSize;
+    outline.height = stampSize;
+    const octx = outline.getContext('2d');
+    if (octx) {
+      const r = Math.max(2, stampSize * 0.025);
+      const offsets = [
+        [-r, 0],
+        [r, 0],
+        [0, -r],
+        [0, r],
+        [-r * 0.72, -r * 0.72],
+        [r * 0.72, -r * 0.72],
+        [-r * 0.72, r * 0.72],
+        [r * 0.72, r * 0.72],
+      ];
+      for (const [ox, oy] of offsets) {
+        octx.drawImage(img, dx + ox, dy + oy, dw, dh);
+      }
+      octx.globalCompositeOperation = 'source-in';
+      octx.fillStyle = '#2B180E';
+      octx.fillRect(0, 0, stampSize, stampSize);
+    }
+
+    // 2) 정확한 실루엣 피격 화이트 플래시 스탬프
+    const flash = document.createElement('canvas');
+    flash.width = stampSize;
+    flash.height = stampSize;
+    const fctx = flash.getContext('2d');
+    if (fctx) {
+      fctx.drawImage(img, dx, dy, dw, dh);
+      fctx.globalCompositeOperation = 'source-in';
+      fctx.fillStyle = '#FFFFFF';
+      fctx.fillRect(0, 0, stampSize, stampSize);
+    }
+
+    const pair = { outline, flash };
+    this.spriteStampCache.set(key, pair);
+    return pair;
+  }
+
+  /** 전경 캐릭터·몬스터·보스·상자·장애물 통일 이중 타원 접지 그림자 */
+  private drawContactShadow(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+  ) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(30, 18, 12, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 1.15, ry * 1.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(22, 12, 8, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 0.78, ry * 0.76, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   public triggerDash() {
@@ -1144,9 +1245,15 @@ export class AdventureEngine {
   }
 
   private addShake(duration: number, intensity: number) {
-    // 어린이 눈 피로 방지를 위해 최대 흔들림 강도와 시간을 부드럽게 제한
-    this.shakeTime = Math.max(this.shakeTime, Math.min(0.42, duration));
-    this.shakeIntensity = Math.max(this.shakeIntensity, Math.min(8.5, intensity));
+    if (!this.shakeEnabled) return;
+    // 어린이 눈 피로 방지를 위해 부드러운 감속 보간 및 강도 상한 적용
+    const clampedDur = Math.min(0.32, Math.max(0.08, duration));
+    const clampedInt = Math.min(6.5, intensity);
+    if (clampedDur >= this.shakeTime) {
+      this.shakeTime = clampedDur;
+      this.shakeDuration = clampedDur;
+    }
+    this.shakeIntensity = Math.max(this.shakeIntensity, clampedInt);
   }
 
   private damageEnemiesInRadius(
@@ -1206,6 +1313,13 @@ export class AdventureEngine {
       room,
       WORLD_W,
       WORLD_H,
+    );
+    this.propsLayer.build(
+      this.theme.id,
+      ARENA,
+      DOOR,
+      this.obstacles,
+      this.stageConfig.level * 10 + room,
     );
 
     if (room < 4) {
@@ -1275,6 +1389,13 @@ export class AdventureEngine {
       ((floor - 1) % 4) + 1,
       WORLD_W,
       WORLD_H,
+    );
+    this.propsLayer.build(
+      this.theme.id,
+      ARENA,
+      DOOR,
+      this.obstacles,
+      1000 + floor,
     );
 
     if (isBossFloor && cfg.boss) {
@@ -3263,7 +3384,7 @@ export class AdventureEngine {
     const finalDamage = Math.max(1, Math.round(damage * bossMult * wetMult * shieldMult));
 
     e.hp -= finalDamage;
-    e.hitFlash = 0.12;
+    e.hitFlash = 0.07;
     if (freeze) e.slowTimer = Math.max(e.slowTimer, this.freezeDuration);
     playHitSound();
 
@@ -3275,9 +3396,9 @@ export class AdventureEngine {
         `★${finalDamage}!`,
         '#FACC15',
         '#3D2314',
-        18,
+        19,
       );
-      this.addShake(0.08, 3);
+      this.addShake(0.12, 3.2);
     } else {
       this.spawnFloatingText(
         e.x + (Math.random() - 0.5) * 12,
@@ -3863,11 +3984,14 @@ export class AdventureEngine {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
-    // 화면 흔들림 오프셋
-    const shakeX =
-      this.shakeTime > 0 ? (Math.random() - 0.5) * 2 * this.shakeIntensity : 0;
-    const shakeY =
-      this.shakeTime > 0 ? (Math.random() - 0.5) * 2 * this.shakeIntensity : 0;
+    // 부드러운 감속 보간 화면 흔들림 오프셋 (micro-shake)
+    const shakeDecay =
+      this.shakeTime > 0 && this.shakeDuration > 0
+        ? Math.min(1, this.shakeTime / this.shakeDuration)
+        : 0;
+    const shakeAmp = this.shakeIntensity * shakeDecay;
+    const shakeX = shakeAmp > 0.05 ? (Math.random() - 0.5) * 2 * shakeAmp : 0;
+    const shakeY = shakeAmp > 0.05 ? (Math.random() - 0.5) * 2 * shakeAmp : 0;
 
     ctx.save();
     // 줌 아웃 변환 적용 (월드 요소만 축소, HUD/미니맵은 1.0 유지)
@@ -3875,6 +3999,10 @@ export class AdventureEngine {
     ctx.translate(-Math.round(this.camX + shakeX), -Math.round(this.camY + shakeY));
 
     this.drawArenaWorld(ctx);
+    this.propsLayer.drawFloorCalmingWash(ctx, ARENA);
+    this.propsLayer.drawProps(ctx, this.worldTime, (x, y, m) =>
+      this.isVisible(x, y, m),
+    );
     this.drawToxicClouds(ctx);
     this.drawAoeHazards(ctx);
     this.drawLaserBeams(ctx);
@@ -4207,6 +4335,14 @@ export class AdventureEngine {
   private drawObstacles(ctx: CanvasRenderingContext2D) {
     for (const o of this.obstacles) {
       if (!this.isVisible(o.x + o.w / 2, o.y + o.h / 2, 90)) continue;
+      // 장애물 통일 이중 타원 접지 그림자
+      this.drawContactShadow(
+        ctx,
+        o.x + o.w / 2,
+        o.y + o.h - 2,
+        o.w * 0.52,
+        Math.max(6, o.h * 0.22),
+      );
       this.themeRenderer.drawObstacle(ctx, o, INK, this.worldTime);
     }
   }
@@ -4224,6 +4360,15 @@ export class AdventureEngine {
       const bob = Math.sin(pk.bobTime) * 4;
       ctx.save();
       ctx.translate(pk.x, pk.y + bob);
+
+      // 보상 상자·하트 통일 이중 타원 접지 그림자
+      this.drawContactShadow(
+        ctx,
+        0,
+        (pk.kind === 'heart' ? 12 : 16) - bob,
+        pk.kind === 'heart' ? 11 : 19,
+        pk.kind === 'heart' ? 4.5 : 7,
+      );
 
       if (pk.kind === 'heart') {
         ctx.fillStyle = '#FB7185';
@@ -4294,11 +4439,8 @@ export class AdventureEngine {
       ctx.save();
       ctx.translate(e.x, e.y + bob);
 
-      // 바닥 그림자
-      ctx.fillStyle = 'rgba(43, 35, 56, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(0, e.r * 0.85, e.r * 0.82, e.r * 0.32, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // 전경 몬스터·정예·보스 통일 이중 타원 접지 그림자
+      this.drawContactShadow(ctx, 0, e.r * 0.85, e.r * 0.84, e.r * 0.34);
 
       // 도전의 탑 보스 오라: 신규 일러스트 활성화 시 색감을 가리지 않는 발밑 오라만 깔끔히 표시
       if (e.isBoss && e.towerBossMeta) {
@@ -4403,7 +4545,7 @@ export class AdventureEngine {
         ctx.fill();
       }
 
-      // 스프라이트 렌더링 (피격 시 탄성 스쿼시 + 소프트 플래시로 타격감 강화 및 ctx.filter 비용 절감)
+      // 스프라이트 렌더링 (오프스크린 외곽 컨투어 + 0.07s 실루엣 화이트 플래시 + 피격 스쿼시)
       const drawSize = e.r * 2.35;
       let drewSprite = false;
       const hitSquash = e.hitFlash > 0;
@@ -4414,12 +4556,27 @@ export class AdventureEngine {
         ctx.save();
         ctx.scale(e.facingLeft ? -squashX : squashX, squashY);
         const boxSize = e.towerBossMeta?.customAssetReady ? e.r * 2.65 : drawSize;
+        const stamps = this.getSpriteStamps(this.bossImg, 144);
+        if (stamps) {
+          const padScale = 144 / (144 - 8);
+          const stampDraw = boxSize * padScale;
+          ctx.globalAlpha = 0.72;
+          ctx.drawImage(stamps.outline, -stampDraw / 2, -stampDraw / 2, stampDraw, stampDraw);
+          ctx.globalAlpha = 1;
+        }
         const nw = this.bossImg.naturalWidth || 1;
         const nh = this.bossImg.naturalHeight || 1;
         const ratio = nw / nh;
         const drawW = ratio >= 1 ? boxSize : boxSize * ratio;
         const drawH = ratio >= 1 ? boxSize / ratio : boxSize;
         ctx.drawImage(this.bossImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        if (hitSquash && stamps) {
+          const padScale = 144 / (144 - 8);
+          const stampDraw = boxSize * padScale;
+          ctx.globalAlpha = 0.86;
+          ctx.drawImage(stamps.flash, -stampDraw / 2, -stampDraw / 2, stampDraw, stampDraw);
+          ctx.globalAlpha = 1;
+        }
         ctx.restore();
         drewSprite = true;
       } else if (!e.isBoss && e.spriteKey !== 'boss') {
@@ -4427,17 +4584,25 @@ export class AdventureEngine {
         if (mob?.loaded) {
           ctx.save();
           ctx.scale(e.facingLeft ? -squashX : squashX, squashY);
+          const stamps = this.getSpriteStamps(mob.img, 96);
+          if (stamps) {
+            const padScale = 96 / (96 - 8);
+            const stampDraw = drawSize * padScale;
+            ctx.globalAlpha = 0.72;
+            ctx.drawImage(stamps.outline, -stampDraw / 2, -stampDraw / 2, stampDraw, stampDraw);
+            ctx.globalAlpha = 1;
+          }
           ctx.drawImage(mob.img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          if (hitSquash && stamps) {
+            const padScale = 96 / (96 - 8);
+            const stampDraw = drawSize * padScale;
+            ctx.globalAlpha = 0.86;
+            ctx.drawImage(stamps.flash, -stampDraw / 2, -stampDraw / 2, stampDraw, stampDraw);
+            ctx.globalAlpha = 1;
+          }
           ctx.restore();
           drewSprite = true;
         }
-      }
-
-      if (hitSquash && drewSprite) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.beginPath();
-        ctx.arc(0, 0, e.r * 0.92, 0, Math.PI * 2);
-        ctx.fill();
       }
 
       if (!drewSprite) {
@@ -4550,11 +4715,8 @@ export class AdventureEngine {
     ctx.save();
     ctx.translate(this.px, this.py + bob);
 
-    // 그림자
-    ctx.fillStyle = 'rgba(43, 35, 56, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(0, this.pr * 0.9, this.pr * 0.9, this.pr * 0.34, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 플레이어 펫 통일 이중 타원 접지 그림자
+    this.drawContactShadow(ctx, 0, this.pr * 0.92, this.pr * 0.92, this.pr * 0.36);
 
     // 2세트·3세트 발밑 테마 회전 링 오라 (경량 Canvas 2D 렌더링)
     if (this.equippedSetStatus.tier >= 2 && this.equippedSetStatus.visual) {
@@ -4621,6 +4783,14 @@ export class AdventureEngine {
     if (this.petImg && this.petImgLoaded) {
       ctx.save();
       if (this.facingLeft) ctx.scale(-1, 1);
+      const stamps = this.getSpriteStamps(this.petImg, 96);
+      if (stamps) {
+        const padScale = 96 / (96 - 8);
+        const stampDraw = 52 * padScale;
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(stamps.outline, -stampDraw / 2, -stampDraw / 2, stampDraw, stampDraw);
+        ctx.globalAlpha = 1;
+      }
       ctx.drawImage(this.petImg, -26, -26, 52, 52);
       ctx.restore();
     } else {
@@ -4912,17 +5082,25 @@ export class AdventureEngine {
     for (const ft of this.floatingTexts) {
       if (!this.isVisible(ft.x, ft.y, 40)) continue;
       const ratio = ft.life / ft.maxLife;
-      const alpha = Math.min(1, ratio * 1.4);
-      const popScale = ratio > 0.78 ? 1 + (ratio - 0.78) * 1.2 : 1;
+      const alpha = Math.min(1, ratio * 1.45);
+      const isCritText = ft.text.includes('!');
+      const popScale =
+        ratio > 0.74
+          ? 1 + (ratio - 0.74) * (isCritText ? 1.85 : 1.15)
+          : 1;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(ft.x, ft.y);
       if (popScale !== 1) ctx.scale(popScale, popScale);
-      ctx.font = `900 ${ft.size}px sans-serif`;
+      ctx.font = `900 ${ft.size}px "Fredoka", "Jua", "Noto Sans KR", sans-serif`;
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      // 진한 하단 드롭 외곽선 + 둥근 본체 외곽선
       ctx.strokeStyle = ft.stroke;
-      ctx.lineWidth = 3.5;
-      ctx.strokeText(ft.text, 0, 0);
+      ctx.lineWidth = isCritText ? 5 : 4;
+      ctx.strokeText(ft.text, 0, 1.5);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, 0, 0);
       ctx.restore();

@@ -26,3 +26,4 @@ export function createAdventureThemeRenderer(
 
 export * from './themeTypes';
 export * from './themeAssetManifest';
+export * from './craftPixPropsLayer';

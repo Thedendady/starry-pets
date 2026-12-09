@@ -134,6 +134,11 @@ export function BattleCanvas({
   });
   const [synergyChoices, setSynergyChoices] = useState<SynergyCardOffer[]>([]);
   const [isPaused, setIsPaused] = useState(false);
+  const [shakeEnabled, setShakeEnabled] = useState(
+    () =>
+      typeof window === 'undefined' ||
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
   const [battleResult, setBattleResult] = useState<BattleEndResult | null>(null);
   const [victoryMeta, setVictoryMeta] = useState<VictorySummary | null>(null);
   const [towerSummary, setTowerSummary] = useState<TowerRunSummary | null>(null);
@@ -187,6 +192,7 @@ export function BattleCanvas({
     });
 
     engineRef.current = engine;
+    engine.setShakeEnabled(shakeEnabled);
     engine.start();
 
     return () => {
@@ -208,6 +214,15 @@ export function BattleCanvas({
     engineRef.current?.setPaused(next);
   };
 
+  const toggleShake = () => {
+    playClickSound();
+    setShakeEnabled((prev) => {
+      const next = !prev;
+      engineRef.current?.setShakeEnabled(next);
+      return next;
+    });
+  };
+
   const hpPercent = Math.max(0, Math.min(100, Math.round((hud.hp / Math.max(1, hud.maxHp)) * 100)));
   const bossPercent =
     hud.bossMaxHp > 0
@@ -225,11 +240,11 @@ export function BattleCanvas({
       className="relative w-full h-full flex flex-col select-none overflow-hidden"
       style={{ backgroundColor: THEME_WRAPPER_BG[currentThemeId] }}
     >
-      {/* 상단 전투 HUD */}
-      <div className="shrink-0 bg-gradient-to-b from-[#FFFDF7] to-[#FFF6E0] border-b-[3px] border-[#3D2314] px-2.5 py-2 space-y-1.5 z-20">
-        <div className="flex items-center justify-between gap-2">
-          {/* 체력 바 + 보호막 */}
-          <div className="flex-1 min-w-0">
+      {/* 상단 전투 HUD (.game-hud-pill + .game-btn 캐주얼 게임 스킨 통일) */}
+      <div className="shrink-0 bg-gradient-to-b from-[#FFFDF7] to-[#FFF2D4] border-b-[3px] border-[#3D2314] px-2.5 py-2 space-y-1.5 z-20 shadow-[0_3px_10px_rgba(61,35,20,0.16)]">
+        <div className="flex items-center justify-between gap-1.5">
+          {/* 체력 바 + 보호막 + 층수/방 알약 HUD */}
+          <div className="game-hud-pill flex-1 min-w-0 px-2.5 py-1.5 rounded-2xl">
             <div className="flex items-center justify-between text-[11px] font-extrabold text-[#3D2314] gap-1">
               <span className="flex items-center gap-1 font-num shrink-0">
                 <Heart className="w-3.5 h-3.5 fill-[#FF6B9D] text-[#3D2314]" />
@@ -267,7 +282,7 @@ export function BattleCanvas({
               }}
               title="기록 저장 후 나가기"
               aria-label="기록 저장 후 나가기"
-              className="cartoon-btn px-2 h-9 flex items-center justify-center gap-1 bg-[#EDE9FE] text-[#5B21B6] text-[10px] font-extrabold shrink-0"
+              className="game-btn game-btn-violet px-2.5 h-10 gap-1 text-[10px] shrink-0"
             >
               <Save className="w-3.5 h-3.5 stroke-[2.5]" />
               <span className="hidden sm:inline">저장 퇴장</span>
@@ -279,7 +294,7 @@ export function BattleCanvas({
             type="button"
             onClick={togglePause}
             aria-label="일시정지"
-            className="cartoon-btn w-9 h-9 flex items-center justify-center bg-[#FFD84D] text-[#3D2314] shrink-0"
+            className="game-btn game-btn-gold w-10 h-10 p-0 shrink-0"
           >
             {isPaused ? <Play className="w-4 h-4 stroke-[2.8]" /> : <Pause className="w-4 h-4 stroke-[2.8]" />}
           </button>
@@ -290,7 +305,7 @@ export function BattleCanvas({
           <div className="flex items-center justify-between gap-1.5 flex-wrap">
             {hud.activeSetTier && hud.activeSetTier >= 2 && hud.activeSetName ? (
               <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border-[1.5px] border-[#3D2314] text-[10px] font-extrabold text-[#3D2314]"
+                className="game-hud-pill inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-extrabold text-[#3D2314]"
                 style={{
                   backgroundColor: hud.activeSetColor ? `${hud.activeSetColor}2E` : '#FEF3C7',
                 }}
@@ -305,7 +320,7 @@ export function BattleCanvas({
             )}
 
             {isTower && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDE9FE] border border-[#7C3AED]/40 text-[10px] font-extrabold text-[#5B21B6] font-num">
+              <span className="game-hud-pill inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#EDE9FE] text-[10px] font-extrabold text-[#5B21B6] font-num">
                 {getTowerFloorConfig(hud.towerFloor ?? towerStartFloor).rhythmLabel} · 남은 강화 카드{' '}
                 {hud.towerCardsRemaining ?? 0}회
               </span>
@@ -313,25 +328,25 @@ export function BattleCanvas({
           </div>
         ) : null}
 
-        {/* 보스 체력 바 */}
+        {/* 보스 체력 바 (.game-hud-pill 스타일) */}
         {hud.bossName && (
-          <div className="space-y-0.5">
+          <div className="game-hud-pill rounded-2xl px-2.5 py-1.5 bg-[#FFF5F7] space-y-1">
             <div className="flex items-center justify-between text-[11px] font-extrabold">
-              <span className="text-[#BE123C] flex items-center gap-1 font-display">
-                <Skull className="w-3.5 h-3.5" />
-                {hud.bossName}
+              <span className="text-[#BE123C] flex items-center gap-1 font-display truncate">
+                <Skull className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{hud.bossName}</span>
                 {hud.bossPhase === 3 ? (
-                  <span className="bg-[#7C3AED] text-[#FEF08A] px-1.5 py-0.2 rounded-full text-[9px] animate-pulse">
+                  <span className="bg-[#7C3AED] text-[#FEF08A] px-1.5 py-0.2 rounded-full text-[9px] animate-pulse shrink-0">
                     ⚡ 3페이즈 광폭화!
                   </span>
                 ) : hud.bossPhase2 ? (
-                  <span className="bg-[#EF4444] text-white px-1.5 py-0.2 rounded-full text-[9px]">
+                  <span className="bg-[#EF4444] text-white px-1.5 py-0.2 rounded-full text-[9px] shrink-0">
                     🔥 2페이즈 분노!
                   </span>
                 ) : null}
               </span>
-              <span className="text-[#7D5A44] tabular-nums font-num">
-                {hud.bossHp} / {hud.bossMaxHp}
+              <span className="text-[#7D5A44] tabular-nums font-num shrink-0 ml-1">
+                {hud.bossHp.toLocaleString()} / {hud.bossMaxHp.toLocaleString()}
               </span>
             </div>
             <div className="h-2.5 w-full bg-[#FFE4E6] border-2 border-[#3D2314] rounded-full overflow-hidden">
@@ -457,7 +472,7 @@ export function BattleCanvas({
       {/* 일시정지 오버레이 */}
       {isPaused && !battleResult && synergyChoices.length === 0 && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#3D2314]/65 backdrop-blur-[2px] p-4">
-          <div className="cartoon-card w-full max-w-xs bg-[#FFFDF7] p-5 text-center space-y-3 animate-pop-in">
+          <div className="game-modal-frame w-full max-w-xs p-5 text-center space-y-3 animate-pop-in">
             <h3 className="text-lg font-extrabold text-[#3D2314] font-display">잠시 멈춤</h3>
             <p className="text-xs font-bold text-[#7D5A44]">
               {isTower
@@ -467,9 +482,16 @@ export function BattleCanvas({
             <button
               type="button"
               onClick={togglePause}
-              className="cartoon-btn w-full bg-[#52E082] text-[#3D2314] py-2.5 text-sm font-extrabold"
+              className="game-btn game-btn-mint w-full py-2.5 text-sm"
             >
               계속 모험하기
+            </button>
+            <button
+              type="button"
+              onClick={toggleShake}
+              className="game-btn game-btn-secondary w-full py-2 text-xs"
+            >
+              타격 화면 흔들림: {shakeEnabled ? '켜짐' : '꺼짐'}
             </button>
             {isTower ? (
               <button
@@ -479,7 +501,7 @@ export function BattleCanvas({
                   setIsPaused(false);
                   engineRef.current?.exitAndSaveTower();
                 }}
-                className="cartoon-btn w-full bg-[#EDE9FE] text-[#5B21B6] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
+                className="game-btn game-btn-violet w-full py-2.5 text-xs gap-1"
               >
                 <Save className="w-4 h-4" />
                 기록 저장 후 나가기
@@ -491,7 +513,7 @@ export function BattleCanvas({
                   playClickSound();
                   onExit();
                 }}
-                className="cartoon-btn w-full bg-[#FFE4EC] text-[#BE123C] py-2.5 text-xs font-extrabold flex items-center justify-center gap-1"
+                className="game-btn game-btn-primary w-full py-2.5 text-xs gap-1"
               >
                 <LogOut className="w-4 h-4" />
                 로비로 돌아가기
