@@ -30,14 +30,17 @@ import {
   resolveEquippedSetStatus,
 } from '../../data/gears';
 import { getUnlockedTowerCheckpoints } from '../../data/tower';
-import { getPetLevelCombatBonus, getPetSpeciesById } from '../../data/pets';
+import {
+  getPetCombatAbilityTag,
+  getPetLevelCombatBonus,
+  getPetSpeciesById,
+} from '../../data/pets';
 import {
   ADVENTURE_TICKET_PRICE,
   MAX_SKILL_LEVEL,
   TUTORIAL_WELCOME_GEAR_TEMPLATE,
   getAdventureEntryPriceByCount,
   getMaxStatLevel,
-  getPetStageLabel,
   getSkillUpgradeCost,
   getStatUpgradeCost,
   useGameStore,
@@ -348,11 +351,11 @@ export function AdventureTab() {
             </button>
           </div>
 
-          {/* 출전 펫 선택 (컴팩트 세로 높이로 첫 화면 공간 확보) */}
-          <div className="cartoon-card bg-[#FFFDF7] px-2.5 py-2 space-y-1.5">
+          {/* 출전 펫 선택 (컴팩트 세로 높이 + 성장 단계별 능력 요약 + 골드 글로우 하이라이트) */}
+          <div className="cartoon-card px-2.5 py-2 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[11.5px] font-extrabold text-[#3D2314] flex items-center gap-1">
-                <Crown className="w-3.5 h-3.5 text-[#FF944D] stroke-[2.6]" />
+              <h3 className="game-section-ribbon game-ribbon-gold">
+                <Crown className="w-3 h-3 text-[#B45309] stroke-[2.6]" />
                 출전 펫 선택
               </h3>
               <span className="text-[10px] font-bold text-[#7D5A44]">
@@ -364,7 +367,7 @@ export function AdventureTab() {
               {pets.map((pet) => {
                 const locked = pet.stage === 'egg';
                 const selected = !locked && adventurePet.id === pet.id;
-                const petAdult = pet.stage === 'adult';
+                const abilityTag = getPetCombatAbilityTag(pet.stage, pet.level ?? 1);
                 return (
                   <button
                     key={pet.id}
@@ -374,15 +377,15 @@ export function AdventureTab() {
                       playClickSound();
                       setSelectedAdventurePet(pet.id);
                     }}
-                    className={`cartoon-btn px-2 py-1 min-w-[68px] flex flex-col items-center gap-0.5 shrink-0 relative ${
+                    className={`cartoon-btn px-2 py-1 min-w-[82px] flex flex-col items-center gap-0.5 shrink-0 relative ${
                       locked
                         ? 'bg-[#E5DFD0] text-[#9E95B0] opacity-75 cursor-not-allowed'
                         : selected
-                          ? 'bg-[#FFCE31] text-[#3D2314]'
-                          : 'bg-[#FFF8E7] text-[#5C4F73]'
+                          ? 'bg-gradient-to-b from-[#FFF1A0] to-[#FFCF33] text-[#2B180E] slot-selected-glow'
+                          : 'bg-gradient-to-b from-[#FFFDF9] to-[#FFF4DC] text-[#5C4F73]'
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-lg bg-white/85 border-[1.5px] border-[#3D2314] p-0.5 relative">
+                    <div className="w-8 h-8 rounded-lg bg-white/90 border-[1.5px] border-[#3D2314] p-0.5 relative">
                       <PetIllustration
                         speciesId={pet.speciesId}
                         stage={pet.stage}
@@ -394,15 +397,19 @@ export function AdventureTab() {
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-extrabold leading-tight truncate max-w-[62px]">
+                    <span className="text-[10px] font-extrabold leading-tight truncate max-w-[76px]">
                       {pet.nickname}
                     </span>
-                    <span className="text-[8.5px] font-bold leading-none opacity-85">
-                      {locked
-                        ? '부화 필요'
-                        : petAdult
-                          ? `Lv.${pet.level ?? 1}`
-                          : getPetStageLabel(pet.stage)}
+                    <span
+                      className={`text-[8px] font-extrabold leading-none px-1.5 py-0.5 rounded-full whitespace-nowrap ${
+                        locked
+                          ? 'bg-[#D6CFC0] text-[#6B5E80]'
+                          : pet.stage === 'adult'
+                            ? 'bg-[#FFFDF7]/90 text-[#BE123C] border border-[#3D2314]/30'
+                            : 'bg-[#FFFDF7]/80 text-[#0369A1]'
+                      }`}
+                    >
+                      {abilityTag}
                     </span>
                   </button>
                 );

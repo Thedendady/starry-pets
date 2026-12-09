@@ -818,10 +818,11 @@ export function StudyTab() {
         </div>
 
         {/* 1~6단계 난이도 선택 */}
-        <div className="cartoon-card bg-[#FFFDF5] p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-[#2B2338]">
-              {activeSubjectMeta.label} 난이도 선택 ({activeSubjectMeta.desc})
+        <div className="cartoon-card p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="game-section-ribbon game-ribbon-lavender">
+              <Sparkles className="w-3 h-3 text-[#6D28D9]" />
+              <span>{activeSubjectMeta.label} 난이도 선택 ({activeSubjectMeta.desc})</span>
             </h3>
             {lockedGrade !== null && (
               <span className="cartoon-badge bg-[#EDE9FE] px-2 py-0.5 text-[10px] font-extrabold text-[#6D28D9] flex items-center gap-1">
@@ -1126,9 +1127,9 @@ export function StudyTab() {
         </div>
       </div>
 
-      {/* 질문 카드 (키보드 열림 시 상단 고정 컴팩트 헤더로 문제 가림 차단) */}
+      {/* 질문 카드 (스토리북/칠판 입체 보드 프레임 · 키보드 열림 시 상단 고정 컴팩트 헤더) */}
       <div
-        className={`cartoon-card bg-[#FFFDF5] ${
+        className={`study-board-card ${
           isKeyboardOpen
             ? 'sticky top-0 z-10 p-2.5 space-y-1.5 shadow-md'
             : 'p-3 space-y-2'

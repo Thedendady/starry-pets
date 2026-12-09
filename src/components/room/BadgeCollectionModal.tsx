@@ -227,7 +227,9 @@ export function BadgeCollectionModal({
                   setFilter(t.id);
                 }}
                 className={`shrink-0 px-2.5 py-1 rounded-full border-2 border-[#3D2314] text-[11px] font-extrabold cursor-pointer ${
-                  active ? 'bg-[#FFCF33] text-[#3D2314]' : 'bg-[#FFFDF7] text-[#6B4630]'
+                  active
+                    ? 'bg-gradient-to-b from-[#FFE675] to-[#FFCF33] text-[#2B180E] slot-selected-glow'
+                    : 'bg-[#FFFDF7] text-[#6B4630]'
                 }`}
               >
                 {t.label}

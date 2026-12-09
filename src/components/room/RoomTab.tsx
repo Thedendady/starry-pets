@@ -12,7 +12,17 @@ import {
   DECOR_THEME_SETS,
   getThemeSetProgress,
 } from '../../data/decorations';
-import { getPetLevelCombatBonus, getPetSpeciesById } from '../../data/pets';
+import {
+  ADULT_COMBAT_STAT_BONUS,
+  ADULT_MOVE_SPEED_BONUS_PCT,
+  ADULT_SKILL_POWER_MULT,
+  PET_GROWTH_THRESHOLDS,
+  getPetBasicAttackLabel,
+  getPetLevelCombatBonus,
+  getPetNextLevelDeltaPct,
+  getPetSpeciesById,
+  getPetTotalAdultBonusPct,
+} from '../../data/pets';
 import {
   PET_LEVELUP_BONUS_STARS,
   getPetGrowthProgress,
@@ -65,7 +75,21 @@ export function RoomTab() {
   const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [isBadgeModalOpen, setIsBadgeModalOpen] = useState(false);
   const [evolutionInfo, setEvolutionInfo] = useState<FeedResult | null>(null);
+  const [levelUpBanner, setLevelUpBanner] = useState<{
+    petName: string;
+    newLevel: number;
+    prevBonusPct: number;
+    newBonusPct: number;
+    bonusStars: number;
+  } | null>(null);
   const { toast: feedToast, show: setFeedToast } = useFloatingToast();
+
+  // 성체 레벨업 축하 배너 자동 닫기 (3.8초)
+  useEffect(() => {
+    if (!levelUpBanner) return;
+    const timer = window.setTimeout(() => setLevelUpBanner(null), 3800);
+    return () => window.clearTimeout(timer);
+  }, [levelUpBanner]);
 
   // 최초 4/4 테마 방 완성 감지 (프로필별 1회만 축하 카드 표시, 별·능력치 보너스 없음)
   useEffect(() => {
@@ -87,14 +111,16 @@ export function RoomTab() {
   ]);
 
   const speciesMeta = getPetSpeciesById(currentPet.speciesId);
+  const basicAttackLabel = getPetBasicAttackLabel(currentPet.speciesId);
   const growth = getPetGrowthProgress(
     currentPet.exp,
     currentPet.level ?? 1,
     currentPet.levelExp ?? 0,
   );
-  const totalAdultCombatBonusPct = Math.round(
-    (0.35 + getPetLevelCombatBonus(growth.level)) * 100,
-  );
+  const adultBaseBonusPct = Math.round(ADULT_COMBAT_STAT_BONUS * 100);
+  const adultLevelBonusPct = Math.round(getPetLevelCombatBonus(growth.level) * 100);
+  const totalAdultCombatBonusPct = getPetTotalAdultBonusPct(growth.level);
+  const nextLevelDeltaPct = getPetNextLevelDeltaPct(growth.level);
   const placedCount =
     (roomPlacement.bed ? 1 : 0) +
     (roomPlacement.window ? 1 : 0) +
@@ -115,6 +141,7 @@ export function RoomTab() {
       return;
     }
 
+    const prevBonusPct = getPetTotalAdultBonusPct(growth.level);
     const result = feedCurrentPet(foodType);
     if (!result.success) return;
 
@@ -125,8 +152,23 @@ export function RoomTab() {
       setEvolutionInfo(result);
     } else if (result.levelsGained > 0) {
       playEvolutionFanfare();
+      const newBonusPct = getPetTotalAdultBonusPct(result.newLevel);
+      const bonusStars = result.levelsGained * PET_LEVELUP_BONUS_STARS;
+      setLevelUpBanner({
+        petName: currentPet.nickname,
+        newLevel: result.newLevel,
+        prevBonusPct,
+        newBonusPct,
+        bonusStars,
+      });
       setFeedToast(
-        `🎉 Lv.${result.newLevel} 달성! 보너스 +${result.levelsGained * PET_LEVELUP_BONUS_STARS}별!`,
+        `🎉 성체 Lv.${result.newLevel} 달성! 전 능력치 +${newBonusPct}% · 보너스 +${bonusStars}별!`,
+      );
+    } else if (result.nextStage === 'adult') {
+      playFeedSound();
+      const nextDelta = getPetNextLevelDeltaPct(result.newLevel);
+      setFeedToast(
+        `냠냠! +${result.expGained} EXP · 성체 Lv.${result.newLevel} 성장 중 (다음 레벨 시 전 능력치 +${nextDelta}%)`,
       );
     } else {
       playFeedSound();
@@ -181,6 +223,33 @@ export function RoomTab() {
       {/* 먹이 피드백 토스트 (고정 플로팅으로 방 화면 흔들림 차단) */}
       {feedToast}
 
+      {/* 성체 레벨업 즉시 축하 피드백 배너 */}
+      {levelUpBanner && (
+        <div
+          role="status"
+          className="cartoon-card bg-gradient-to-r from-[#FFF3B0] via-[#FFE066] to-[#FFD166] px-3 py-2 flex items-center justify-between gap-2 animate-pop-in"
+        >
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-[#2B180E] flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+              <span>
+                {levelUpBanner.petName} 성체 Lv.{levelUpBanner.newLevel} 달성! (+{levelUpBanner.bonusStars}★)
+              </span>
+            </div>
+            <p className="text-[10.5px] font-extrabold text-[#6B4630] mt-0.5">
+              모험 전투 능력치 +{levelUpBanner.prevBonusPct}% → +{levelUpBanner.newBonusPct}% 상승!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLevelUpBanner(null)}
+            className="game-btn game-btn-secondary min-h-[32px] px-2 py-0.5 text-[10px] shrink-0"
+          >
+            확인
+          </button>
+        </div>
+      )}
+
       {/* 방 구경 모드일 때는 하단 컨트롤을 숨기고 깔끔한 감상 안내만 표시 */}
       {isViewMode ? (
         <div className="cartoon-card-sm bg-[#FFFDF7] p-3 text-center space-y-1.5 animate-pop-in">
@@ -232,10 +301,8 @@ export function RoomTab() {
               {/* 퀵 먹이 주기 바 */}
               <div className="cartoon-card p-2.5 bg-[#FFFDF7] space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#3D2314] font-display">
-                    <span className="w-5 h-5 rounded-lg bg-[#FFE5B4] border-[1.5px] border-[#3D2314] flex items-center justify-center">
-                      <Utensils className="w-3 h-3 text-[#D97706] stroke-[2.6]" />
-                    </span>
+                  <div className="game-section-ribbon game-ribbon-gold">
+                    <Utensils className="w-3 h-3 text-[#B45309] stroke-[2.8]" />
                     <span>{currentPet.nickname} 간식 챙겨주기</span>
                   </div>
                   <span className="text-[10px] font-extrabold text-[#7D5A44] font-num">
@@ -308,13 +375,87 @@ export function RoomTab() {
                     </span>
                   </button>
                 </div>
+                {/* 펫 성장 단계 & 능력 변화 가이드 카드 */}
+                <div className="rounded-2xl bg-gradient-to-b from-[#FFF9EA] to-[#FFF2D4] border-2 border-[#3D2314]/80 p-2.5 space-y-1.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.9)]">
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                    <span className="game-section-ribbon game-ribbon-mint text-[10px] px-2 py-0.5">
+                      <Sparkles className="w-3 h-3 text-[#15803D]" />
+                      성장 단계 & 능력 변화 가이드
+                    </span>
+                    {/* 4단계 성장 진행 스텝 칩 */}
+                    <div className="flex items-center gap-1 text-[9px] font-extrabold">
+                      {(['egg', 'baby', 'child', 'adult'] as const).map((st) => {
+                        const order = { egg: 0, baby: 1, child: 2, adult: 3 };
+                        const curOrder = order[currentPet.stage];
+                        const isCur = currentPet.stage === st;
+                        const isDone = order[st] < curOrder;
+                        return (
+                          <span
+                            key={st}
+                            className={`px-1.5 py-0.5 rounded-full border leading-none ${
+                              isCur
+                                ? 'bg-[#FFCF33] text-[#2B180E] border-[#3D2314]'
+                                : isDone
+                                  ? 'bg-[#DCFCE7] text-[#15803D] border-[#16A34A]/50'
+                                  : 'bg-[#FFFDF7] text-[#9A8574] border-[#3D2314]/25'
+                            }`}
+                          >
+                            {st === 'adult' ? '어른(성체)' : getPetStageLabel(st)}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {currentPet.stage === 'egg' ? (
+                    <div className="text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-0.5">
+                      <p className="font-extrabold text-[#B45309]">
+                        🥚 알 상태 · 부화까지 {Math.max(0, PET_GROWTH_THRESHOLDS.baby - currentPet.exp)} EXP 남음
+                      </p>
+                      <p>
+                        · 부화 시 <strong className="text-[#2B180E]">모험·도전의 탑 출전 해금</strong> + 기본 공격{' '}
+                        <strong className="text-[#0369A1]">[{basicAttackLabel}]</strong> & 고유 스킬{' '}
+                        <strong className="text-[#BE123C]">[{speciesMeta.skillName}]</strong> 활성화!
+                      </p>
+                    </div>
+                  ) : currentPet.stage === 'baby' || currentPet.stage === 'child' ? (
+                    <div className="text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-0.5">
+                      <p className="font-extrabold text-[#15803D]">
+                        ✓ 현재 해금 ({getPetStageLabel(currentPet.stage)}): 기본 공격 [{basicAttackLabel}] · 고유 스킬 [{speciesMeta.skillName}]
+                      </p>
+                      <p>
+                        · {currentPet.stage === 'baby'
+                          ? `어린이(${PET_GROWTH_THRESHOLDS.child} EXP) → 어른(성체, ${PET_GROWTH_THRESHOLDS.adult.toLocaleString()} EXP)`
+                          : `다음 단계 어른(성체, ${PET_GROWTH_THRESHOLDS.adult.toLocaleString()} EXP)`}{' '}
+                        진화 시 <strong className="text-[#BE123C]">전 전투 능력치 +{adultBaseBonusPct}%</strong> · 이속 +{ADULT_MOVE_SPEED_BONUS_PCT}% 각성 & 고유 스킬{' '}
+                        <strong className="text-[#7C3AED]">[{speciesMeta.awakenedSkillName}] 위력 ×{ADULT_SKILL_POWER_MULT}</strong> 강화!
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-1">
+                      <div className="rounded-xl bg-[#FFFDF7] border border-[#3D2314]/35 px-2 py-1 text-[10px] font-extrabold text-[#2B180E]">
+                        👑 성체 각성 +{adultBaseBonusPct}% + 성체 Lv.{growth.level} 추가 +{adultLevelBonusPct}% ={' '}
+                        <span className="text-[#BE123C]">총 +{totalAdultCombatBonusPct}% 적용 중</span>{' '}
+                        <span className="text-[#6B4630]">(스킬 위력 ×{ADULT_SKILL_POWER_MULT} · 이속 +{ADULT_MOVE_SPEED_BONUS_PCT}%)</span>
+                      </div>
+                      <p className="text-[10px]">
+                        · 먹이 급여로 성체 레벨업 시 <strong className="text-[#0369A1]">전 능력치 추가 상승(최대 +300%)</strong> · 레벨당 +{PET_LEVELUP_BONUS_STARS}★ & 육성 뱃지 해금!
+                      </p>
+                      {!growth.isMax && (
+                        <p className="text-[10px] font-extrabold text-[#B45309]">
+                          ▶ 다음 Lv.{growth.level + 1} 달성 시 전 능력치 +{nextLevelDeltaPct}% 상승 (필요 {growth.nextThreshold - growth.currentInStage} EXP)
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* 테마 가구 컬렉션 한눈에 보기 (방 꾸미기 동기부여 & 하단 여백 감성 채움) */}
-              <div className="cartoon-card-sm bg-[#FFFDF7] p-2.5 space-y-2">
+              <div className="cartoon-card-sm p-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#3D2314] font-display">
-                    <Sparkles className="w-3.5 h-3.5 text-[#E04F82]" />
+                  <div className="game-section-ribbon game-ribbon-pink">
+                    <Sparkles className="w-3.5 h-3.5 text-[#BE123C]" />
                     <span>테마 방 컬렉션</span>
                   </div>
                   <button
@@ -600,17 +741,36 @@ export function RoomTab() {
                 {evolutionInfo.becameAdult ? (
                   <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
                     <p className="font-extrabold text-[#2B2338]">
-                      황금 오라 & 왕관 획득! 모험 전투 능력치 +35%!
+                      👑 황금 오라 & 왕관 획득! 전 전투 능력치 +{adultBaseBonusPct}% · 이동속도 +{ADULT_MOVE_SPEED_BONUS_PCT}% 각성!
                     </p>
-                    <p>각성 스킬 [{speciesMeta.awakenedSkillName}]이 열렸어요!</p>
+                    <p>
+                      각성 스킬 [{speciesMeta.awakenedSkillName}] (위력 ×{ADULT_SKILL_POWER_MULT})이 열렸어요!
+                    </p>
+                    <p className="text-[#0369A1]">
+                      이제 먹이로 성체 Lv.9,999(전 능력치 최대 +300%)까지 성장할 수 있어요!
+                    </p>
                     <p className="text-[#7C3AED]">
                       명예 진열장 피규어 전시 & 상점 새 펫 알 입양이 해금되었어요!
                     </p>
                   </div>
+                ) : evolutionInfo.prevStage === 'egg' ? (
+                  <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
+                    <p className="font-extrabold text-[#15803D]">
+                      🎉 알에서 부화했어요! 모험 · 도전의 탑 출전 해금!
+                    </p>
+                    <p>
+                      기본 공격 [{basicAttackLabel}] & 고유 스킬 [{speciesMeta.skillName}]이 활성화되었어요!
+                    </p>
+                  </div>
                 ) : (
-                  <p className="text-xs font-bold text-[#6B5E80]">
-                    {currentPet.nickname}가 한 단계 더 멋지게 자랐어요!
-                  </p>
+                  <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
+                    <p className="font-extrabold text-[#2B2338]">
+                      {currentPet.nickname}가 어린이 단계로 쑥쑥 자랐어요!
+                    </p>
+                    <p className="text-[#B45309]">
+                      다음 어른(성체) 진화 시 전 전투 능력치 +{adultBaseBonusPct}% 각성 & 스킬 위력 ×{ADULT_SKILL_POWER_MULT} 강화!
+                    </p>
+                  </div>
                 )}
 
                 <button

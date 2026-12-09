@@ -86,7 +86,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   }, [profileMenuOpen]);
 
   return (
-    <header className="shrink-0 bg-gradient-to-b from-[#FFE985] via-[#FFD54F] to-[#F7BA22] border-b-[3px] border-[#3D2314] px-2 py-1 space-y-1 shadow-[0_4px_12px_rgba(61,35,20,0.14)] z-20">
+    <header className="shrink-0 bg-gradient-to-b from-[#FFF1A8] via-[#FFD859] to-[#F4B424] border-b-[3px] border-[#3D2314] px-2 py-1 space-y-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.75),0_4px_12px_rgba(61,35,20,0.16)] z-20">
       <div className="flex items-center justify-between gap-1.5">
         {/* 좌측: 자녀 프로필 알약 HUD + 보유 별(★) 알약 HUD */}
         <div className="flex items-center gap-1 shrink-0">
@@ -196,9 +196,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
                   : `${growth.currentInStage}/${growth.nextThreshold}`}
               </span>
             </div>
-            <div className="mt-0.5 h-2 w-full bg-[#EFE3CC] border-[1.5px] border-[#3D2314] rounded-full overflow-hidden">
+            <div className="mt-0.5 h-2 w-full game-progress-track">
               <div
-                className="h-full bg-gradient-to-r from-[#5AE68B] to-[#22C55E] transition-all duration-300 rounded-full"
+                className="game-progress-fill bg-gradient-to-r from-[#5AE68B] to-[#22C55E]"
                 style={{ width: `${Math.max(growth.percent, 7)}%` }}
               />
             </div>
@@ -252,9 +252,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
               오늘 학습
             </span>
           </div>
-          <div className="flex-1 h-1.5 bg-[#EFE3CC] border border-[#3D2314] rounded-full overflow-hidden min-w-[56px]">
+          <div className="flex-1 h-2 game-progress-track min-w-[56px]">
             <div
-              className="h-full bg-gradient-to-r from-[#4CC9F0] via-[#52E082] to-[#FFCF33] rounded-full transition-all duration-300"
+              className="game-progress-fill bg-gradient-to-r from-[#4CC9F0] via-[#52E082] to-[#FFCF33]"
               style={{ width: `${Math.max(dailyStudyPct, todaySolvedTotal > 0 ? 10 : 0)}%` }}
             />
           </div>

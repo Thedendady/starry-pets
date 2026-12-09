@@ -7,10 +7,14 @@ import {
   type BadgeCategory,
   type BadgeMeta,
 } from '../../data/badges';
-import { PET_SPECIES_LIST, getPetSpeciesById } from '../../data/pets';
+import {
+  PET_SPECIES_LIST,
+  getPetCombatAbilityTag,
+  getPetSpeciesById,
+} from '../../data/pets';
 import { countUniqueSolvedInStage } from '../../data/quizzes';
 import { STAGE_CONFIGS } from '../../data/stages';
-import { getPetStageLabel, useGameStore } from '../../store/useGameStore';
+import { useGameStore } from '../../store/useGameStore';
 import type { TrophyTier } from '../../types/game';
 import { playClickSound } from '../../utils/sound';
 import { PetIllustration } from './PetIllustration';
@@ -254,13 +258,15 @@ export function ShowcaseModal({
           <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
             {/* 1. 보유한 펫 목록 (대표 펫 교체) */}
             <div className="space-y-2">
-              <h3 className="text-xs font-extrabold text-[#6B4630]">
-                보유 펫 ({pets.length}마리) · 터치해서 대표 펫 교체
-              </h3>
+              <div className="game-section-ribbon game-ribbon-gold">
+                <Crown className="w-3.5 h-3.5 text-[#B45309]" />
+                <span>보유 펫 ({pets.length}마리) · 터치해서 대표 펫 교체</span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {pets.map((pet) => {
                   const meta = getPetSpeciesById(pet.speciesId);
                   const isSelected = pet.id === currentPetId;
+                  const abilityTag = getPetCombatAbilityTag(pet.stage, pet.level ?? 1);
                   return (
                     <button
                       key={pet.id}
@@ -270,7 +276,9 @@ export function ShowcaseModal({
                         setCurrentPet(pet.id);
                       }}
                       className={`cartoon-btn p-2.5 flex flex-col items-center text-center relative ${
-                        isSelected ? 'bg-[#FFF3B0]' : 'bg-white'
+                        isSelected
+                          ? 'bg-gradient-to-b from-[#FFF4B8] to-[#FFE066] slot-selected-glow'
+                          : 'bg-gradient-to-b from-[#FFFDF9] to-[#FFF6E3]'
                       }`}
                     >
                       {isSelected && (
@@ -288,11 +296,19 @@ export function ShowcaseModal({
                         {pet.nickname}
                       </div>
                       <div className="text-[10px] font-bold text-[#6B4630]">
-                        {meta.name} ·{' '}
-                        {pet.stage === 'adult'
-                          ? `성체 Lv.${pet.level ?? 1}`
-                          : getPetStageLabel(pet.stage)}
+                        {meta.name}
                       </div>
+                      <span
+                        className={`mt-1 px-2 py-0.5 rounded-full border text-[9px] font-extrabold leading-none ${
+                          pet.stage === 'adult'
+                            ? 'bg-[#FFE066] text-[#2B180E] border-[#3D2314]'
+                            : pet.stage === 'egg'
+                              ? 'bg-[#EFECE4] text-[#7D5A44] border-[#3D2314]/30'
+                              : 'bg-[#E0F2FE] text-[#0369A1] border-[#0284C7]/50'
+                        }`}
+                      >
+                        {abilityTag}
+                      </span>
                     </button>
                   );
                 })}
@@ -302,12 +318,12 @@ export function ShowcaseModal({
             {/* 2. 성체 펫 피규어 나무 선반 진열대 */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-extrabold text-[#6B4630] flex items-center gap-1.5">
-                  <Crown className="w-4 h-4 text-[#FF944D] stroke-[2.5]" />
+                <span className="game-section-ribbon game-ribbon-pink">
+                  <Crown className="w-3.5 h-3.5 text-[#BE123C] stroke-[2.5]" />
                   <span>
-                    성체 펫 영구 피규어 ({adultPetFigures.length}/{PET_SPECIES_LIST.length})
+                    성체 펫 피규어 ({adultPetFigures.length}/{PET_SPECIES_LIST.length})
                   </span>
-                </h3>
+                </span>
                 <span className="text-[10px] font-extrabold text-[#8B5A2B]">
                   따뜻한 원목 선반
                 </span>
@@ -369,10 +385,10 @@ export function ShowcaseModal({
             {/* 3. 모험 보스 피규어 & 동/은/금 트로피 나무 선반 진열대 */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-extrabold text-[#6B4630] flex items-center gap-1.5">
-                  <Trophy className="w-4 h-4 text-[#D97706] stroke-[2.5]" />
-                  <span>모험 보스 피규어 & 트로피 ({earnedTrophies.length}/10)</span>
-                </h3>
+                <span className="game-section-ribbon game-ribbon-sky">
+                  <Trophy className="w-3.5 h-3.5 text-[#0369A1] stroke-[2.5]" />
+                  <span>보스 피규어 & 트로피 ({earnedTrophies.length}/10)</span>
+                </span>
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#92400E]">
                   <Sparkles className="w-3 h-3" />
                   10개 스테이지

@@ -150,12 +150,12 @@ export function ShopTab() {
     return (
       <div
         key={item.id}
-        className={`cartoon-card-sm p-2.5 flex flex-col justify-between gap-2 ${
-          owned ? 'bg-[#FFFDF5]' : 'bg-white'
+        className={`cartoon-card-sm p-2.5 flex flex-col justify-between gap-2 transition-transform ${
+          equipped ? 'slot-selected-glow' : ''
         }`}
       >
         <div>
-          <div className="relative h-20 rounded-xl bg-[#FFF8E7] border-2 border-[#3D2314] p-2 flex items-center justify-center overflow-hidden">
+          <div className="relative h-20 rounded-xl bg-gradient-to-b from-[#FFFDF7] to-[#FFF2D4] border-2 border-[#3D2314] p-2 flex items-center justify-center overflow-hidden shadow-[inset_0_2px_0_rgba(255,255,255,0.92)]">
             <DecorIllustration item={item} className="w-full h-full" />
             {item.giftBoxExclusive ? (
               <span className="absolute top-1 left-1 bg-[#A78BFA] text-[#FFFDF7] border border-[#3D2314] rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none">
@@ -249,7 +249,9 @@ export function ShopTab() {
                 setSubTab(tab.id);
               }}
               className={`game-btn flex-col min-h-[44px] py-1.5 px-1 gap-0.5 text-[10px] ${
-                active ? tab.activeBg : 'game-btn-secondary text-[#6B4630]'
+                active
+                  ? `${tab.activeBg} slot-selected-glow`
+                  : 'game-btn-secondary text-[#6B4630]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />

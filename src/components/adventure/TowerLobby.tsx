@@ -18,6 +18,7 @@ import {
   getTowerInitialPrepCardPicks,
   getUnlockedTowerCheckpoints,
 } from '../../data/tower';
+import { getPetCombatAbilityTag } from '../../data/pets';
 import {
   TOWER_BOSSES,
   getTowerBossImageUrl,
@@ -58,6 +59,11 @@ export function TowerLobby({
   const remainingAttempts = useGameStore((s) => s.getTowerRemainingAttempts());
   const dailyAdventureLimit = useGameStore((s) => s.parentSettings.dailyAdventureLimit);
   const todayRecord = useGameStore((s) => s.getTodayRecord());
+  const adventurePet = useGameStore((s) => s.getAdventurePet());
+  const adventurePetTag = getPetCombatAbilityTag(
+    adventurePet.stage,
+    adventurePet.level ?? 1,
+  );
 
   const unlockedCheckpoints = getUnlockedTowerCheckpoints(towerHighestFloor);
   const safeCheckpoint = unlockedCheckpoints.includes(selectedCheckpoint)
@@ -84,82 +90,81 @@ export function TowerLobby({
   };
 
   return (
-    <div className="space-y-2">
-      {/* 탑 히어로 요약 카드 (컴팩트 높이로 첫 화면 시인성 확보) */}
-      <div className="cartoon-card bg-gradient-to-br from-[#2B1F4E] via-[#3B2B6E] to-[#1E1638] text-white p-2.5 space-y-2 relative overflow-hidden">
+    <div className="space-y-1.5">
+      {/* 탑 히어로 요약 카드 (360×800 0px 겹침을 위한 초컴팩트 설계) */}
+      <div className="cartoon-card bg-gradient-to-br from-[#2B1F4E] via-[#3B2B6E] to-[#1E1638] text-white px-2.5 py-2 space-y-1.5 relative overflow-hidden">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FACC15]/20 border border-[#FACC15]/60 text-[#FEF08A] text-[9.5px] font-extrabold">
-              <Sparkles className="w-3 h-3" />
-              별빛 도전의 탑 · 100층 무한 도전
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#FACC15]/20 border border-[#FACC15]/60 text-[#FEF08A] text-[9px] font-extrabold">
+                <Sparkles className="w-2.5 h-2.5" />
+                100층 무한 도전
+              </span>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[#FFFDF7] text-[9px] font-extrabold">
+                {adventurePet.nickname} · {adventurePetTag}
+              </span>
             </div>
-            <h3 className="font-display text-base font-extrabold mt-0.5 leading-tight">
-              최고 도달 {towerHighestFloor} / {TOWER_MAX_FLOOR}층
+            <h3 className="font-display text-sm sm:text-base font-extrabold mt-0.5 leading-tight">
+              최고 도달 {towerHighestFloor} / {TOWER_MAX_FLOOR}층{' '}
+              <span className="text-[9.5px] font-bold text-[#DDD6FE]">
+                · 하루 3회 무료 · 0★
+              </span>
             </h3>
-            <p className="text-[10px] font-bold text-[#DDD6FE]">
-              하루 3회 무료 · 입장료 0★ · 시간제한 없음
-            </p>
           </div>
 
           <div className="text-right shrink-0">
-            <div className="cartoon-badge bg-[#FEF08A] text-[#3D2314] px-2 py-0.5 text-[10.5px] font-extrabold font-num">
+            <div className="cartoon-badge bg-[#FEF08A] text-[#2B180E] px-2 py-0.5 text-[10px] font-extrabold font-num">
               오늘 {remainingAttempts} / {TOWER_DAILY_FREE_ATTEMPTS}회
-            </div>
-            <div className="text-[9px] font-bold text-[#C4B5FD] mt-0.5">
-              매일 00:00(KST) 초기화
             </div>
           </div>
         </div>
 
-        {/* 100층 진행률 바 */}
-        <div className="space-y-0.5">
-          <div className="flex items-center justify-between text-[9.5px] font-extrabold text-[#EDE9FE]">
-            <span>도전 진행률 ({progressPct}%)</span>
+        {/* 100층 진행률 바 + 4막 컴팩트 스트립 */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[9px] font-extrabold text-[#EDE9FE]">
+            <span>진행률 {progressPct}%</span>
             <span>
               보스 도감 {towerDefeatedBossIds.length}/20 · 누적 {towerTotalRuns}회
             </span>
           </div>
           <div className="h-2 w-full rounded-full bg-[#150E2A] border border-white/25 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#38BDF8] via-[#A78BFA] to-[#FACC15] rounded-full transition-all duration-300"
+              className="game-progress-fill bg-gradient-to-r from-[#38BDF8] via-[#A78BFA] to-[#FACC15]"
               style={{ width: `${progressPct}%` }}
             />
           </div>
-        </div>
-
-        {/* 4막 안내 배지 */}
-        <div className="grid grid-cols-4 gap-1">
-          {([1, 2, 3, 4] as const).map((act) => {
-            const actStart = (act - 1) * 25 + 1;
-            const actEnd = act * 25;
-            const reached = towerHighestFloor >= actStart - 1 || act === 1;
-            return (
-              <div
-                key={act}
-                className={`rounded-xl px-1 py-0.5 text-center border ${
-                  reached
-                    ? 'bg-white/12 border-white/30 text-white'
-                    : 'bg-black/25 border-white/10 text-white/45'
-                }`}
-              >
-                <div className="text-[9px] font-extrabold">{act}막</div>
-                <div className="text-[8.5px] font-bold truncate">
-                  {actStart}~{actEnd}층
+          <div className="grid grid-cols-4 gap-1">
+            {([1, 2, 3, 4] as const).map((act) => {
+              const actStart = (act - 1) * 25 + 1;
+              const actEnd = act * 25;
+              const reached = towerHighestFloor >= actStart - 1 || act === 1;
+              return (
+                <div
+                  key={act}
+                  className={`rounded-lg px-1 py-0.5 text-center border leading-tight ${
+                    reached
+                      ? 'bg-white/12 border-white/30 text-white'
+                      : 'bg-black/25 border-white/10 text-white/45'
+                  }`}
+                >
+                  <span className="text-[8.5px] font-extrabold">
+                    {act}막 ({actStart}~{actEnd})
+                  </span>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* 체크포인트 시작 층 선택 */}
-      <div className="cartoon-card bg-[#FFFDF7] p-2.5 space-y-2">
+      <div className="cartoon-card px-2.5 py-2 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-[11.5px] font-extrabold text-[#3D2314] flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-[#7C3AED] stroke-[2.5]" />
+          <h4 className="game-section-ribbon game-ribbon-lavender">
+            <Compass className="w-3 h-3 text-[#6D28D9] stroke-[2.6]" />
             시작 체크포인트 선택
           </h4>
-          <span className="text-[9.5px] font-bold text-[#7D5A44]">
+          <span className="text-[9px] font-bold text-[#7D5A44]">
             보스 돌파 시 다음 층 해금
           </span>
         </div>
@@ -175,8 +180,8 @@ export function TowerLobby({
                   playClickSound();
                   onSelectCheckpoint(cp);
                 }}
-                className={`game-btn min-h-[34px] px-2.5 py-1 text-xs font-num ${
-                  active ? 'game-btn-violet' : 'game-btn-secondary'
+                className={`game-btn min-h-[32px] px-2.5 py-0.5 text-xs font-num ${
+                  active ? 'game-btn-violet slot-selected-glow' : 'game-btn-secondary'
                 }`}
               >
                 {cp}층
@@ -186,18 +191,14 @@ export function TowerLobby({
         </div>
 
         {/* 강화 카드 5회 고정 규칙 & 보상 안내 */}
-        <div className="rounded-xl bg-[#F5F3FF] border-2 border-[#C4B5FD] px-2.5 py-1.5 space-y-0.5 text-[10px] font-bold text-[#4C1D95]">
-          <div className="flex items-center gap-1 font-extrabold text-[#5B21B6]">
-            <Flame className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-            <span>
-              {prepCards > 0
-                ? `${safeCheckpoint}층 시작: 입장 시 강화 카드 3회 + 보스 돌파 2회 (총 5회)`
-                : '1층 시작: 1·3·5·10·15층 클리어 시 강화 카드 1회씩 (총 5회)'}
-            </span>
-          </div>
-          <p className="text-[9.5px] text-[#6D28D9] leading-snug">
-            · 도전 종료 시 최고 돌파 보스 층 기준 최종 장비 1개 정산 (직접 별 보상 0★)
-          </p>
+        <div className="rounded-xl bg-[#F5F3FF] border-[1.5px] border-[#C4B5FD] px-2 py-1 text-[9.5px] font-bold text-[#4C1D95] leading-snug">
+          <span className="font-extrabold text-[#5B21B6]">
+            <Flame className="w-3 h-3 inline -mt-0.5 mr-0.5 text-[#7C3AED]" />
+            {prepCards > 0
+              ? `${safeCheckpoint}층 시작: 입장 카드 3회 + 보스 2회(총 5회)`
+              : '1층 시작: 1·3·5·10·15층 카드 1회씩(총 5회)'}
+          </span>{' '}
+          · 최고 돌파 보스 기준 최종 장비 1개 정산(0★)
         </div>
       </div>
 

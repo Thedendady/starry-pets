@@ -128,7 +128,7 @@ export function App() {
   return (
     <div
       inert={isParentModalOpen || showStarterPicker}
-      className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#C7EBFF] via-[#E8F6FF] to-[#FFF2D2] sm:py-4 sm:px-4 relative overflow-hidden"
+      className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#BCE7FF] via-[#DCFBF0] to-[#FFF2D2] sm:py-4 sm:px-4 relative overflow-hidden"
     >
       {/* 태블릿/PC 바깥 배경의 은은한 동화 구름·별빛 장식 (모바일 미노출, 클릭 방해 없음) */}
       <div

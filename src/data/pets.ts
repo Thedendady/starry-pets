@@ -14,6 +14,27 @@ export const MAX_PET_LEVEL = 9999;
 /** 성체 달성 시 기본 모험 전투 능력치 보너스 (+35%) */
 export const ADULT_COMBAT_STAT_BONUS = 0.35;
 
+/** 성체 달성 시 고유 액티브 스킬 위력 배율 (×1.4, AdventureEngine.ts 동기화) */
+export const ADULT_SKILL_POWER_MULT = 1.4;
+
+/** 성체 달성 시 이동속도 보너스 (+12%, AdventureEngine.ts 동기화) */
+export const ADULT_MOVE_SPEED_BONUS_PCT = 12;
+
+/** 펫 종별 기본 공격 명칭 (AdventureEngine.ts 전투 투사체 연출 기준) */
+export const PET_BASIC_ATTACK_LABELS: Record<PetSpeciesId, string> = {
+  corgi: '황금 뼈다귀 부메랑',
+  cat: '빠른 발톱 연사',
+  tyranno: '꼬마 화염구',
+  triceratops: '단단한 뿔 충격탄',
+  mochi: '폭신한 찹쌀떡탄',
+  cloudy: '별빛 구름탄',
+  spino: '아쿠아 제트',
+};
+
+export function getPetBasicAttackLabel(speciesId: PetSpeciesId): string {
+  return PET_BASIC_ATTACK_LABELS[speciesId] ?? '별빛 기본 탄환';
+}
+
 /** 구(V5 초기) 성체 레벨업 필요 경험치 공식 (구 세이브 진행률 비례 마이그레이션 전용) */
 export function getLegacyPetLevelExp(level: number): number {
   const safeLv = Math.max(1, Math.min(MAX_PET_LEVEL, level));
@@ -35,6 +56,37 @@ export function getPetLevelCombatBonus(level: number): number {
   const d = level - 1;
   const extra = 240 * (d / (d + 85)) + 60 * (d / (d + 600));
   return Math.round(extra) / 100;
+}
+
+/** 성체 레벨업(+1 Lv) 시 증가하는 전투 능력치 % 미리보기 (실제 공식 기반) */
+export function getPetNextLevelDeltaPct(level: number): number {
+  const safeLv = Math.max(1, Math.min(MAX_PET_LEVEL - 1, level));
+  const curApplied = Math.round(getPetLevelCombatBonus(safeLv) * 100);
+  const nextApplied = Math.round(getPetLevelCombatBonus(safeLv + 1) * 100);
+  if (nextApplied > curApplied) {
+    return nextApplied - curApplied;
+  }
+  const d1 = safeLv - 1;
+  const d2 = safeLv;
+  const exact1 = 240 * (d1 / (d1 + 85)) + 60 * (d1 / (d1 + 600));
+  const exact2 = 240 * (d2 / (d2 + 85)) + 60 * (d2 / (d2 + 600));
+  return Math.max(0.1, Math.round((exact2 - exact1) * 10) / 10);
+}
+
+/** 성체 총 전투 능력치 보너스 % (각성 +35% + 성체 Lv 추가 보너스) */
+export function getPetTotalAdultBonusPct(level: number): number {
+  return Math.round((ADULT_COMBAT_STAT_BONUS + getPetLevelCombatBonus(level)) * 100);
+}
+
+/** 모험 슬롯·진열장용 펫 성장 단계 및 적용 능력치 간결 요약 */
+export function getPetCombatAbilityTag(
+  stage: PetGrowthStage,
+  level = 1,
+): string {
+  if (stage === 'egg') return '알 · 부화 필요';
+  if (stage === 'baby') return '아기 · 기본 스킬';
+  if (stage === 'child') return '어린이 · 기본 스킬';
+  return `어른 Lv.${level} · +${getPetTotalAdultBonusPct(level)}%`;
 }
 
 /**

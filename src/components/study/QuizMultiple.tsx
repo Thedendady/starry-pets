@@ -32,12 +32,13 @@ export function QuizMultiple({
           const isSelected = selectedChoice === choice;
           const isAnswer = choice === question.answer;
 
-          let bgClass = 'bg-[#FFFDF7] text-[#3D2314] hover:bg-[#FFF3B0]';
+          let bgClass =
+            'bg-gradient-to-b from-[#FFFDF9] to-[#FFF3D6] text-[#2B180E] hover:from-[#FFF8D6] hover:to-[#FFE899]';
           if (isLocked) {
             if (isAnswer) {
-              bgClass = 'bg-[#52E082] text-[#3D2314]';
+              bgClass = 'bg-gradient-to-b from-[#7AF0A4] to-[#48DB7D] text-[#14532D]';
             } else if (isSelected && !isAnswer) {
-              bgClass = 'bg-[#FDA4AF] text-[#881337]';
+              bgClass = 'bg-gradient-to-b from-[#FECDD3] to-[#FDA4AF] text-[#881337]';
             } else {
               bgClass = 'bg-[#F3EFE6] text-[#9A7E6A] opacity-75';
             }
@@ -49,7 +50,7 @@ export function QuizMultiple({
               type="button"
               disabled={isLocked}
               onClick={() => onSelect(choice)}
-              className={`cartoon-btn min-h-[68px] p-3 flex items-center justify-center gap-1.5 text-center text-sm sm:text-base font-extrabold leading-snug break-keep ${bgClass}`}
+              className={`quiz-tile-btn min-h-[68px] p-3 flex items-center justify-center gap-1.5 text-center text-sm sm:text-base font-extrabold leading-snug break-keep ${bgClass}`}
             >
               {isLocked && isAnswer && (
                 <CheckCircle2 className="w-5 h-5 shrink-0 text-[#14532D] stroke-[2.8]" />
