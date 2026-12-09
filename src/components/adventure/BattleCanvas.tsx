@@ -19,6 +19,15 @@ import {
 } from '../../data/gears';
 import { getPetSpeciesById } from '../../data/pets';
 import { getStageConfig } from '../../data/stages';
+import type { StageThemeId } from '../../types/game';
+
+const THEME_WRAPPER_BG: Record<StageThemeId, string> = {
+  meadow: '#2D5A2D',
+  toy_castle: '#4B89C8',
+  candy_forest: '#9358B0',
+  volcano_canyon: '#69342C',
+  space_station: '#1F1B4A',
+};
 import { AdventureEngine } from '../../engine/AdventureEngine';
 import type {
   BattleEndResult,
@@ -174,7 +183,10 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
   const dashReady = hud.dashCooldownRatio <= 0.01;
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#2D4728] select-none overflow-hidden">
+    <div
+      className="relative w-full h-full flex flex-col select-none overflow-hidden"
+      style={{ backgroundColor: THEME_WRAPPER_BG[stageCfg.theme] }}
+    >
       {/* 상단 전투 HUD */}
       <div className="shrink-0 bg-gradient-to-b from-[#FFFDF7] to-[#FFF6E0] border-b-[3px] border-[#3D2314] px-2.5 py-2 space-y-1.5 z-20">
         <div className="flex items-center justify-between gap-2">
@@ -282,7 +294,8 @@ export function BattleCanvas({ stageLevel, onExit }: BattleCanvasProps) {
             dragOriginRef.current = null;
             engineRef.current?.setJoystick(0, 0);
           }}
-          className="h-full max-w-full aspect-[400/520] rounded-2xl border-[3px] border-[#3D2314] shadow-[0_6px_20px_rgba(30,20,10,0.4)] touch-none bg-[#3B7A3B]"
+          className="h-full max-w-full aspect-[400/520] rounded-2xl border-[3px] border-[#3D2314] shadow-[0_6px_20px_rgba(30,20,10,0.4)] touch-none"
+          style={{ backgroundColor: THEME_WRAPPER_BG[stageCfg.theme] }}
         />
 
         {/* 상단 알림 배너 (보스 등장 시 경고 리본 스타일 강조) */}

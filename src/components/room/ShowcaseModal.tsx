@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, Check, Crown, Medal, Trophy, X } from 'lucide-react';
+import { Award, Check, Crown, Medal, Sparkles, Trophy, X } from 'lucide-react';
 import {
   ALL_BADGES,
   BADGE_CATEGORY_LABELS,
@@ -49,6 +49,8 @@ const TROPHY_STYLE: Record<
   },
 };
 
+const EMPTY_IDS: string[] = [];
+
 const BADGE_FILTER_TABS: { id: 'all' | BadgeCategory; label: string }[] = [
   { id: 'all', label: '전체' },
   { id: 'attendance', label: BADGE_CATEGORY_LABELS.attendance },
@@ -60,6 +62,15 @@ const BADGE_FILTER_TABS: { id: 'all' | BadgeCategory; label: string }[] = [
   { id: 'decor', label: BADGE_CATEGORY_LABELS.decor },
   { id: 'adventure', label: BADGE_CATEGORY_LABELS.adventure },
 ];
+
+/** 배열을 선반 한 줄 단위로 분할 */
+function chunkRows<T>(items: readonly T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
+  return rows;
+}
 
 /** 명예 진열장 모달: [피규어 & 펫] 탭 + [뱃지 도감] 탭 */
 export function ShowcaseModal({
@@ -75,6 +86,7 @@ export function ShowcaseModal({
   const adultPetFigures = useGameStore((s) => s.adultPetFigures);
   const stageProgress = useGameStore((s) => s.stageProgress);
   const unlockedBadgeIds = useGameStore((s) => s.unlockedBadgeIds);
+  const seenUnlockedBadgeIds = useGameStore((s) => s.seenUnlockedBadgeIds) ?? EMPTY_IDS;
   const totalProblemsSolved = useGameStore((s) => s.totalProblemsSolved);
   const perfectSetCount = useGameStore((s) => s.perfectSetCount);
   const solvedQuestionIds = useGameStore((s) => s.solvedQuestionIds);
@@ -87,10 +99,16 @@ export function ShowcaseModal({
   const earnedTrophies = Object.values(stageProgress).filter(
     (st) => st.trophyTier !== 'none',
   );
+  const unseenBadgeCount = unlockedBadgeIds.filter(
+    (id) => !seenUnlockedBadgeIds.includes(id),
+  ).length;
   const maxAdultPetLevel = pets.reduce(
     (max, p) => (p.stage === 'adult' ? Math.max(max, p.level ?? 1) : max),
     0,
   );
+
+  const petFigureRows = chunkRows(PET_SPECIES_LIST, 3);
+  const bossShelfRows = chunkRows(STAGE_CONFIGS, 2);
 
   const getBadgeProgress = (badge: BadgeMeta): number => {
     if (unlockedBadgeIds.includes(badge.id)) return badge.target;
@@ -182,14 +200,21 @@ export function ShowcaseModal({
                 setModalTab('badges');
               }
             }}
-            className={`cartoon-btn py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
+            className={`cartoon-btn py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 relative ${
               modalTab === 'badges'
                 ? 'bg-[#FF6B9D] text-[#FFFDF7]'
                 : 'bg-[#FFFDF7] text-[#6B4630]'
             }`}
           >
             <Medal className="w-3.5 h-3.5 stroke-[2.5]" />
-            뱃지 도감 ({unlockedBadgeIds.length}/{ALL_BADGES.length})
+            <span>
+              뱃지 도감 ({unlockedBadgeIds.length}/{ALL_BADGES.length})
+            </span>
+            {unseenBadgeCount > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#FF6B9D] text-[#FFFDF7] border border-[#3D2314] text-[9px] font-extrabold leading-tight">
+                NEW
+              </span>
+            )}
           </button>
         </div>
 
@@ -243,107 +268,181 @@ export function ShowcaseModal({
               </div>
             </div>
 
-            {/* 2. 성체 펫 피규어 진열대 */}
+            {/* 2. 성체 펫 피규어 나무 선반 진열대 */}
             <div className="space-y-2">
-              <h3 className="text-xs font-extrabold text-[#6B4630] flex items-center gap-1.5">
-                <Crown className="w-4 h-4 text-[#FF944D] stroke-[2.5]" />
-                <span>
-                  성체 펫 영구 피규어 ({adultPetFigures.length}/{PET_SPECIES_LIST.length})
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#6B4630] flex items-center gap-1.5">
+                  <Crown className="w-4 h-4 text-[#FF944D] stroke-[2.5]" />
+                  <span>
+                    성체 펫 영구 피규어 ({adultPetFigures.length}/{PET_SPECIES_LIST.length})
+                  </span>
+                </h3>
+                <span className="text-[10px] font-extrabold text-[#8B5A2B]">
+                  따뜻한 원목 선반
                 </span>
-              </h3>
-              <div className="grid grid-cols-3 gap-2">
-                {PET_SPECIES_LIST.map((species) => {
-                  const unlocked = adultPetFigures.includes(species.id);
-                  return (
-                    <div
-                      key={species.id}
-                      className={`cartoon-card-sm p-1.5 flex flex-col items-center justify-center text-center ${
-                        unlocked ? 'bg-[#FFF8E7]' : 'bg-[#EFECE4] opacity-75'
-                      }`}
-                    >
-                      <div
-                        className={`w-12 h-12 ${
-                          unlocked ? '' : 'grayscale brightness-50 opacity-40'
-                        }`}
-                      >
-                        <PetIllustration speciesId={species.id} stage="adult" />
-                      </div>
-                      <span className="text-[10px] font-extrabold text-[#3D2314] truncate w-full mt-0.5">
-                        {unlocked ? species.defaultNickname : '???'}
-                      </span>
+              </div>
+
+              <div className="rounded-2xl border-[3px] border-[#3D2314] bg-gradient-to-b from-[#F9E8C9] to-[#EBD2A7] overflow-hidden shadow-[0_3px_0_#3D2314]">
+                {petFigureRows.map((row, rowIdx) => (
+                  <div key={rowIdx} className="relative">
+                    <div className="grid grid-cols-3 gap-2 px-2.5 pt-3 pb-2">
+                      {row.map((species) => {
+                        const unlocked = adultPetFigures.includes(species.id);
+                        return (
+                          <div
+                            key={species.id}
+                            className={`rounded-xl px-1.5 pt-2 pb-1.5 flex flex-col items-center justify-end text-center relative transition-colors ${
+                              unlocked
+                                ? 'bg-[#FFFDF7]/90 border-2 border-[#3D2314] shadow-[0_2px_0_rgba(61,35,20,0.2)]'
+                                : 'bg-[#E5D3B3]/70 border-2 border-dashed border-[#A68152]'
+                            }`}
+                          >
+                            {unlocked ? (
+                              <span className="absolute top-1 right-1 px-1 py-0.2 rounded-full bg-[#52E082] border border-[#3D2314] text-[8px] font-extrabold text-[#3D2314] leading-none">
+                                보유
+                              </span>
+                            ) : (
+                              <span className="absolute top-1 right-1 px-1 py-0.2 rounded-full bg-[#EFECE4] border border-[#8B7355] text-[8px] font-extrabold text-[#7A644B] leading-none">
+                                목표
+                              </span>
+                            )}
+                            <div
+                              className={`w-12 h-12 mt-1 ${
+                                unlocked ? '' : 'grayscale brightness-50 opacity-40'
+                              }`}
+                            >
+                              <PetIllustration speciesId={species.id} stage="adult" />
+                            </div>
+                            {/* 피규어 받침대 그림자 */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none w-10 h-1.5 rounded-full bg-[#3D2314]/15 -mt-0.5 mb-1"
+                            />
+                            <span className="text-[10px] font-extrabold text-[#3D2314] truncate w-full">
+                              {unlocked ? species.defaultNickname : '???'}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                    {/* 나무 선반 판자 */}
+                    <div
+                      aria-hidden="true"
+                      className="h-3 bg-gradient-to-b from-[#C78349] via-[#A96834] to-[#874D21] border-t-2 border-b-[2.5px] border-[#3D2314] shadow-inner"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* 3. 모험 보스 피규어 및 동/은/금 트로피 */}
+            {/* 3. 모험 보스 피규어 & 동/은/금 트로피 나무 선반 진열대 */}
             <div className="space-y-2">
-              <h3 className="text-xs font-extrabold text-[#6B4630] flex items-center gap-1.5">
-                <Trophy className="w-4 h-4 text-[#D97706] stroke-[2.5]" />
-                <span>모험 보스 피규어 & 트로피 ({earnedTrophies.length}/10)</span>
-              </h3>
-              <div className="grid grid-cols-2 gap-2">
-                {STAGE_CONFIGS.map((cfg) => {
-                  const prog = stageProgress[cfg.level];
-                  const unlocked = Boolean(prog?.bossFigureUnlocked);
-                  const ts = TROPHY_STYLE[prog?.trophyTier ?? 'none'];
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#6B4630] flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-[#D97706] stroke-[2.5]" />
+                  <span>모험 보스 피규어 & 트로피 ({earnedTrophies.length}/10)</span>
+                </h3>
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#92400E]">
+                  <Sparkles className="w-3 h-3" />
+                  10개 스테이지
+                </span>
+              </div>
 
-                  return (
-                    <div
-                      key={cfg.level}
-                      className="cartoon-card-sm p-2 flex items-center gap-2"
-                      style={{ backgroundColor: unlocked ? ts.bg : '#EFECE4' }}
-                    >
-                      <div
-                        className="w-11 h-11 rounded-xl border-2 border-[#3D2314] flex items-center justify-center shrink-0 overflow-hidden p-1 relative"
-                        style={{
-                          backgroundColor: unlocked ? '#FFFDF7' : '#CBD5E1',
-                        }}
-                      >
-                        {cfg.boss.imageUrl ? (
-                          <img
-                            src={cfg.boss.imageUrl}
-                            alt={cfg.boss.name}
-                            className={`w-full h-full object-contain ${
-                              unlocked ? '' : 'grayscale brightness-50 opacity-40'
+              <div className="rounded-2xl border-[3px] border-[#3D2314] bg-gradient-to-b from-[#F7E3BE] to-[#E6C796] overflow-hidden shadow-[0_3px_0_#3D2314]">
+                {bossShelfRows.map((row, rowIdx) => (
+                  <div key={rowIdx} className="relative">
+                    <div className="grid grid-cols-2 gap-2 px-2.5 pt-2.5 pb-2">
+                      {row.map((cfg) => {
+                        const prog = stageProgress[cfg.level];
+                        const unlocked = Boolean(prog?.bossFigureUnlocked);
+                        const ts = TROPHY_STYLE[prog?.trophyTier ?? 'none'];
+
+                        return (
+                          <div
+                            key={cfg.level}
+                            className={`rounded-xl p-2 flex items-center gap-2 relative ${
+                              unlocked
+                                ? 'border-2 border-[#3D2314] shadow-[0_2px_0_#3D2314]'
+                                : 'border-2 border-dashed border-[#A68152] bg-[#E8D7B9]/75'
                             }`}
-                          />
-                        ) : (
-                          <Trophy
-                            className="w-5 h-5 stroke-[2.5]"
-                            style={{ color: unlocked ? cfg.boss.color : '#94A3B8' }}
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center gap-1 flex-wrap">
-                          <span className="font-num text-[10px] font-extrabold bg-[#FFFDF7] border border-[#3D2314] rounded-full px-1.5 py-0.2 text-[#3D2314] leading-tight whitespace-nowrap">
-                            Lv.{cfg.level}
-                          </span>
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#5C3A21] whitespace-nowrap">
-                            {ts.imgUrl && (
-                              <img
-                                src={ts.imgUrl}
-                                alt={ts.label}
-                                className="w-3.5 h-3.5 object-contain shrink-0"
+                            style={unlocked ? { backgroundColor: ts.bg } : undefined}
+                          >
+                            <div className="flex flex-col items-center shrink-0">
+                              <div
+                                className={`w-11 h-11 rounded-xl border-2 flex items-center justify-center overflow-hidden p-1 relative ${
+                                  unlocked ? 'border-[#3D2314]' : 'border-[#8B7355]'
+                                }`}
+                                style={{
+                                  backgroundColor: unlocked ? '#FFFDF7' : '#D9CCB5',
+                                }}
+                              >
+                                {cfg.boss.imageUrl ? (
+                                  <img
+                                    src={cfg.boss.imageUrl}
+                                    alt={cfg.boss.name}
+                                    className={`w-full h-full object-contain ${
+                                      unlocked ? '' : 'grayscale brightness-50 opacity-40'
+                                    }`}
+                                  />
+                                ) : (
+                                  <Trophy
+                                    className="w-5 h-5 stroke-[2.5]"
+                                    style={{ color: unlocked ? cfg.boss.color : '#94A3B8' }}
+                                  />
+                                )}
+                              </div>
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none w-9 h-1 rounded-full bg-[#3D2314]/15 mt-0.5"
                               />
-                            )}
-                            {ts.shortLabel}·{prog?.clearCount ?? 0}회
-                          </span>
-                        </div>
-                        <div className="text-[11px] font-extrabold text-[#3D2314] leading-tight break-keep">
-                          {unlocked ? cfg.boss.name : '??? 보스'}
-                        </div>
-                      </div>
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-1 flex-wrap">
+                                <span className="font-num text-[10px] font-extrabold bg-[#FFFDF7] border border-[#3D2314] rounded-full px-1.5 py-0.2 text-[#3D2314] leading-tight whitespace-nowrap">
+                                  Lv.{cfg.level}
+                                </span>
+                                {unlocked ? (
+                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#5C3A21] whitespace-nowrap">
+                                    {ts.imgUrl && (
+                                      <img
+                                        src={ts.imgUrl}
+                                        alt={ts.label}
+                                        className="w-3.5 h-3.5 object-contain shrink-0"
+                                      />
+                                    )}
+                                    {ts.shortLabel}·{prog?.clearCount ?? 0}회
+                                  </span>
+                                ) : (
+                                  <span className="text-[9px] font-extrabold text-[#7A644B] whitespace-nowrap">
+                                    모을 목표
+                                  </span>
+                                )}
+                              </div>
+                              <div
+                                className={`text-[11px] font-extrabold leading-tight break-keep ${
+                                  unlocked ? 'text-[#3D2314]' : 'text-[#7A644B]'
+                                }`}
+                              >
+                                {unlocked ? cfg.boss.name : '??? 보스'}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                    {/* 나무 선반 판자 */}
+                    <div
+                      aria-hidden="true"
+                      className="h-3 bg-gradient-to-b from-[#C78349] via-[#A96834] to-[#874D21] border-t-2 border-b-[2.5px] border-[#3D2314] shadow-inner"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         ) : (
-          /* 뱃지 도감 탭 */
+          /* 뱃지 도감 탭 (폴백) */
           <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
             {/* 카테고리 필터 */}
             <div className="flex gap-1.5 overflow-x-auto pb-1">

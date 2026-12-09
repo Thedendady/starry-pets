@@ -668,6 +668,19 @@ function sanitizePersistedState(state: Partial<GameState>) {
       ? rawSession
       : null;
 
+  const celebratedThemeRoomSets: string[] = Array.isArray(state.celebratedThemeRoomSets)
+    ? state.celebratedThemeRoomSets.filter((n): n is string => typeof n === 'string')
+    : [];
+
+  // 구세이브(seenUnlockedBadgeIds 없음) 불러올 때는 이미 보유 중이던 뱃지를 자동 확인 처리해
+  // 옛날 뱃지가 처음부터 "신규" 스티커 연출로 뜨지 않게 한다.
+  const currentUnlockedBadges = Array.isArray(state.unlockedBadgeIds)
+    ? state.unlockedBadgeIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const seenUnlockedBadgeIds: string[] = Array.isArray(state.seenUnlockedBadgeIds)
+    ? state.seenUnlockedBadgeIds.filter((id): id is string => typeof id === 'string')
+    : [...currentUnlockedBadges];
+
   return {
     ownedDecorIds: [...validOwned],
     roomPlacement,
@@ -681,6 +694,8 @@ function sanitizePersistedState(state: Partial<GameState>) {
     activeQuizSession,
     completedSessionIds,
     wrongHistory,
+    celebratedThemeRoomSets,
+    seenUnlockedBadgeIds,
   };
 }
 
@@ -759,6 +774,8 @@ function createInitialGameState(): GameState {
     starterSelected: false,
     tutorialCompleted: false,
     tutorialRewardClaimed: false,
+    celebratedThemeRoomSets: [],
+    seenUnlockedBadgeIds: [],
   };
 }
 
@@ -855,6 +872,8 @@ function extractProfileState(s: GameState) {
     starterSelected: s.starterSelected,
     tutorialCompleted: s.tutorialCompleted,
     tutorialRewardClaimed: s.tutorialRewardClaimed,
+    celebratedThemeRoomSets: s.celebratedThemeRoomSets ?? [],
+    seenUnlockedBadgeIds: s.seenUnlockedBadgeIds ?? [],
   };
 }
 
@@ -966,6 +985,8 @@ export interface GameStore extends GameState {
   buyFood: (foodType: FoodType) => boolean;
   feedCurrentPet: (foodType: FoodType) => FeedResult;
   buyDecorItem: (itemId: string) => boolean;
+  markThemeRoomCelebrated: (setName: string) => void;
+  markBadgesSeen: (badgeIds: string[]) => void;
   toggleEquipDecorItem: (itemId: string, targetPetId?: string) => void;
   /** 특정 펫에게만 개별 액세서리 착용/해제 (성체 망토 중복 차단 포함) */
   togglePetAccessory: (petId: string, itemId: string) => boolean;
@@ -1942,6 +1963,25 @@ export const useGameStore = create<GameStore>()(
           });
         }
         return result;
+      },
+
+      markThemeRoomCelebrated: (setName) => {
+        if (!setName) return;
+        set((state) => {
+          const prev = state.celebratedThemeRoomSets ?? [];
+          if (prev.includes(setName)) return state;
+          return { celebratedThemeRoomSets: [...prev, setName] };
+        });
+      },
+
+      markBadgesSeen: (badgeIds) => {
+        if (!badgeIds || badgeIds.length === 0) return;
+        set((state) => {
+          const prev = state.seenUnlockedBadgeIds ?? [];
+          const merged = Array.from(new Set([...prev, ...badgeIds]));
+          if (merged.length === prev.length) return state;
+          return { seenUnlockedBadgeIds: merged };
+        });
       },
 
       buyDecorItem: (itemId) => {

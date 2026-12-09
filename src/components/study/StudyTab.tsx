@@ -49,6 +49,19 @@ import { speakEnglish, speakText, stopSpeech } from '../../utils/tts';
 import { QuizInput } from './QuizInput';
 import { QuizMultiple } from './QuizMultiple';
 import { QuizOrder } from './QuizOrder';
+import { PetIllustration } from '../room/PetIllustration';
+
+const COMBO_CHEER_LINES = [
+  '와! 별빛이 반짝반짝! 정말 잘한다!',
+  '대단해! 연속 정답 최고야!',
+  '우와~ 척척 박사님 같아!',
+];
+
+const WRONG_ENCOURAGE_LINES = [
+  '괜찮아! 다시 풀면 꼭 맞힐 수 있어!',
+  '조금 아쉽지만 금방 기억할 수 있어! 힘내!',
+  '틀려도 괜찮아! 복습에서 꼭 별을 따자!',
+];
 
 type StudyPhase = 'setup' | 'playing' | 'review_intro' | 'review' | 'complete';
 
@@ -125,6 +138,7 @@ export function StudyTab() {
   const wrongHistory = useGameStore((s) => s.wrongHistory);
   const dailyRecords = useGameStore((s) => s.dailyRecords);
   const activeProfileKey = useGameStore((s) => s.activeProfileKey);
+  const currentPet = useGameStore((s) => s.getCurrentPet());
   const recordQuizAnswer = useGameStore((s) => s.recordQuizAnswer);
   const recordStudySession = useGameStore((s) => s.recordStudySession);
   const saveActiveQuizSession = useGameStore((s) => s.saveActiveQuizSession);
@@ -170,12 +184,14 @@ export function StudyTab() {
     setPhase('setup');
     setFeedback(null);
     setSelectedChoice(null);
+    setSessionCombo(0);
   }, [activeProfileKey]);
 
   // 현재 문제 인터랙션 상태
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [starBurstKey, setStarBurstKey] = useState(0);
+  const [sessionCombo, setSessionCombo] = useState(0);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   /** 모바일 자동 재생 차단 시 '눌러서 듣기' 펄스 힌트 표시 */
   const [audioBlockedHint, setAudioBlockedHint] = useState(false);
@@ -267,6 +283,7 @@ export function StudyTab() {
     setReviewCappedNotice(false);
     setSelectedChoice(null);
     setFeedback(null);
+    setSessionCombo(0);
     setShowPromoteModal(false);
     setPhase('playing');
 
@@ -315,6 +332,7 @@ export function StudyTab() {
     setReviewCappedNotice(false);
     setSelectedChoice(null);
     setFeedback(null);
+    setSessionCombo(0);
     setShowPromoteModal(false);
     setPhase('playing');
 
@@ -360,6 +378,7 @@ export function StudyTab() {
     setReviewCappedNotice(false);
     setSelectedChoice(null);
     setFeedback(null);
+    setSessionCombo(0);
     setShowPromoteModal(false);
 
     if (activeQuizSession.phase === 'review_intro') {
@@ -515,6 +534,8 @@ export function StudyTab() {
       });
     }
 
+    setSessionCombo((prev) => (isCorrect ? prev + 1 : 0));
+
     setFeedback({
       isCorrect,
       answerText: currentQuestion.answer,
@@ -656,6 +677,7 @@ export function StudyTab() {
     setPhase('setup');
     setFeedback(null);
     setSelectedChoice(null);
+    setSessionCombo(0);
     applyPendingAppUpdateIfSafe();
   };
 
@@ -1238,11 +1260,24 @@ export function StudyTab() {
               ))}
             </div>
           )}
+          {/* 연속 정답 별빛 콤보 배너 (2연속 이상 시 짧게 표시, 문제/보기 미가림) */}
+          {feedback.isCorrect && sessionCombo >= 2 && (
+            <div className="rounded-xl bg-gradient-to-r from-[#FFF3B0] via-[#FFE066] to-[#FFF3B0] border-2 border-[#3D2314] px-3 py-1.5 flex items-center justify-between gap-2 animate-pop-in">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#3D2314]">
+                <Sparkles className="w-4 h-4 text-[#D97706] stroke-[2.6] shrink-0" />
+                <span>{sessionCombo}연속 정답! 별빛 콤보 반짝!</span>
+              </div>
+              <span className="font-num text-[10px] font-extrabold bg-[#FFFDF7] border border-[#3D2314] rounded-full px-2 py-0.5 text-[#D97706] shrink-0">
+                x{sessionCombo}
+              </span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-extrabold text-sm">
               {feedback.isCorrect ? (
                 <>
-                  <CheckCircle2 className="w-5 h-5 text-[#15803D] stroke-[2.8]" />
+                  <CheckCircle2 className="w-5 h-5 text-[#15803D] stroke-[2.8] shrink-0" />
                   <span className="text-[#14532D]">
                     {sessionMode === 'next_day_review'
                       ? feedback.cappedOut
@@ -1253,7 +1288,7 @@ export function StudyTab() {
                 </>
               ) : (
                 <>
-                  <XCircle className="w-5 h-5 text-[#BE123C] stroke-[2.8]" />
+                  <XCircle className="w-5 h-5 text-[#BE123C] stroke-[2.8] shrink-0" />
                   <span className="text-[#881337]">
                     아쉬워요! 정답: {feedback.answerText}
                   </span>
@@ -1266,7 +1301,41 @@ export function StudyTab() {
             {feedback.explanation}
           </p>
 
-          {!feedback.isCorrect && (
+          {/* 펫 응원 / 따뜻한 재도전 격려 카드 (키보드 닫힘 시 컴팩트 노출, 다음 버튼 위치 고정) */}
+          {!isKeyboardOpen && (
+            <div
+              className={`rounded-xl border-2 px-2.5 py-1.5 flex items-center gap-2 ${
+                feedback.isCorrect
+                  ? 'bg-[#FFFDF7]/90 border-[#86EFAC]'
+                  : 'bg-[#FFFDF7]/90 border-[#FDA4AF]'
+              }`}
+            >
+              <div className="w-9 h-9 shrink-0 pointer-events-none select-none">
+                <PetIllustration
+                  speciesId={currentPet.speciesId}
+                  stage={currentPet.stage}
+                  showShadow={false}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-extrabold text-[#3D2314] leading-snug break-keep">
+                  {currentPet.nickname}:{' '}
+                  {feedback.isCorrect
+                    ? sessionCombo >= 2
+                      ? COMBO_CHEER_LINES[sessionCombo % COMBO_CHEER_LINES.length]
+                      : '잘했어! 별빛이 하나 더 모였어!'
+                    : WRONG_ENCOURAGE_LINES[currentIdx % WRONG_ENCOURAGE_LINES.length]}
+                </p>
+                {!feedback.isCorrect && (
+                  <p className="text-[10px] font-extrabold text-[#BE123C] mt-0.5">
+                    세트 마지막 오답 복습에서 다시 맞히면 {STARS_PER_CORRECT}별을 받을 수 있어요!
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!feedback.isCorrect && isKeyboardOpen && (
             <p className="text-[11px] font-extrabold text-[#BE123C]">
               세트 마지막 오답 복습에서 다시 맞히면 {STARS_PER_CORRECT}별을 받을 수 있어요!
             </p>

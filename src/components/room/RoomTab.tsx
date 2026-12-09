@@ -1,5 +1,5 @@
 import { useFloatingToast } from '../layout/FloatingToast';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Crown,
@@ -9,7 +9,10 @@ import {
   Sparkles,
   Utensils,
 } from 'lucide-react';
-import { DECOR_ITEMS, DECOR_THEME_SETS } from '../../data/decorations';
+import {
+  DECOR_THEME_SETS,
+  getThemeSetProgress,
+} from '../../data/decorations';
 import { getPetLevelCombatBonus, getPetSpeciesById } from '../../data/pets';
 import {
   PET_LEVELUP_BONUS_STARS,
@@ -26,6 +29,7 @@ import {
 import { DecoDrawer } from './DecoDrawer';
 import { PetIllustration } from './PetIllustration';
 import { RoomStage } from './RoomStage';
+import { ThemeRoomPreviewModal } from './ThemeRoomPreviewModal';
 
 // 진열장·뱃지 도감 모달은 열릴 때만 지연 로딩
 const ShowcaseModal = lazy(() =>
@@ -41,13 +45,19 @@ export function RoomTab() {
   const foodInventory = useGameStore((s) => s.foodInventory);
   const ownedDecorIds = useGameStore((s) => s.ownedDecorIds);
   const roomPlacement = useGameStore((s) => s.roomPlacement);
+  const celebratedThemeRoomSets = useGameStore((s) => s.celebratedThemeRoomSets ?? []);
+  const activeProfileKey = useGameStore((s) => s.activeProfileKey);
   const feedCurrentPet = useGameStore((s) => s.feedCurrentPet);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
+  const equipDecorItem = useGameStore((s) => s.equipDecorItem);
+  const markThemeRoomCelebrated = useGameStore((s) => s.markThemeRoomCelebrated);
 
   const [isDecoOpen, setIsDecoOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isViewMode, setIsViewMode] = useState(false);
   const [previewItem, setPreviewItem] = useState<DecorItem | null>(null);
+  const [collectionPreviewSet, setCollectionPreviewSet] = useState<string | null>(null);
+  const [celebratingSetName, setCelebratingSetName] = useState<string | null>(null);
   const [lastFedEvent, setLastFedEvent] = useState<{
     id: number;
     foodType: FoodType;
@@ -57,6 +67,25 @@ export function RoomTab() {
   const [isBadgeModalOpen, setIsBadgeModalOpen] = useState(false);
   const [evolutionInfo, setEvolutionInfo] = useState<FeedResult | null>(null);
   const { toast: feedToast, show: setFeedToast } = useFloatingToast();
+
+  // 최초 4/4 테마 방 완성 감지 (프로필별 1회만 축하 카드 표시, 별·능력치 보너스 없음)
+  useEffect(() => {
+    const newlyCompleted = DECOR_THEME_SETS.find((s) => {
+      if (celebratedThemeRoomSets.includes(s.name)) return false;
+      const prog = getThemeSetProgress(s.name, ownedDecorIds);
+      return Boolean(prog?.fullRoomComplete);
+    });
+    if (newlyCompleted && !celebratingSetName) {
+      setCelebratingSetName(newlyCompleted.name);
+      markThemeRoomCelebrated(newlyCompleted.name);
+    }
+  }, [
+    ownedDecorIds,
+    celebratedThemeRoomSets,
+    activeProfileKey,
+    celebratingSetName,
+    markThemeRoomCelebrated,
+  ]);
 
   const speciesMeta = getPetSpeciesById(currentPet.speciesId);
   const growth = getPetGrowthProgress(
@@ -131,6 +160,13 @@ export function RoomTab() {
       <RoomStage
         isEditMode={isEditMode}
         isViewMode={isViewMode}
+        isModalOpen={
+          isShowcaseOpen ||
+          isBadgeModalOpen ||
+          Boolean(evolutionInfo) ||
+          Boolean(collectionPreviewSet) ||
+          Boolean(celebratingSetName)
+        }
         onToggleEditMode={() => {
           setIsViewMode(false);
           setIsEditMode((v) => !v);
@@ -153,7 +189,7 @@ export function RoomTab() {
             <span>우리 펫의 포근한 방 구경 중이에요!</span>
           </div>
           <p className="text-[11px] font-bold text-[#7D5A44]">
-            펫을 톡톡 눌러 인사하거나, 좌측 상단 ‘구경 끝’으로 돌아올 수 있어요.
+            펫을 톡톡 눌러 인사하거나, 우측 상단 ‘구경 끝’으로 돌아올 수 있어요.
           </p>
         </div>
       ) : (
@@ -310,43 +346,51 @@ export function RoomTab() {
 
                 <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
                   {DECOR_THEME_SETS.map((setMeta) => {
-                    const setItems = DECOR_ITEMS.filter((i) => i.setName === setMeta.name);
-                    const ownedCnt = setItems.filter((i) =>
-                      ownedDecorIds.includes(i.id),
-                    ).length;
-                    const completed = ownedCnt >= setItems.length && setItems.length > 0;
-                    const coverItem = setItems[0];
+                    const prog = getThemeSetProgress(setMeta.name, ownedDecorIds);
+                    const totalOwned = prog?.totalOwned ?? 0;
+                    const totalCount = prog?.totalCount ?? 4;
+                    const fullComplete = Boolean(prog?.fullRoomComplete);
+                    const furnComplete = Boolean(prog?.furnitureComplete);
+                    const coverUrl = prog?.themeItem?.imageUrl ?? prog?.furnitureItems[0]?.imageUrl;
                     return (
                       <button
                         key={setMeta.name}
                         type="button"
                         onClick={() => {
                           playClickSound();
-                          setIsDecoOpen(true);
-                          setIsEditMode(true);
+                          setCollectionPreviewSet(setMeta.name);
                         }}
-                        className="shrink-0 w-[92px] rounded-2xl border-2 border-[#3D2314] border-b-[3.5px] p-1.5 flex flex-col items-center text-center cursor-pointer active:translate-y-[1px] transition-transform"
+                        className="shrink-0 w-[98px] rounded-2xl border-2 border-[#3D2314] border-b-[3.5px] p-1.5 flex flex-col items-center text-center cursor-pointer active:translate-y-[1px] transition-transform"
                         style={{
-                          backgroundColor: completed ? setMeta.accentBg : '#FFF9EB',
+                          backgroundColor: fullComplete
+                            ? setMeta.accentBg
+                            : furnComplete
+                              ? '#FFF4D6'
+                              : '#FFF9EB',
                         }}
                       >
-                        <div className="w-10 h-9 flex items-center justify-center">
-                          {coverItem?.imageUrl && (
+                        <div className="w-full h-10 rounded-lg border border-[#3D2314]/35 overflow-hidden bg-[#FFFDF7] flex items-center justify-center">
+                          {coverUrl && (
                             <img
-                              src={coverItem.imageUrl}
+                              src={coverUrl}
                               alt={setMeta.name}
-                              className="w-full h-full object-contain"
+                              loading="lazy"
+                              className="w-full h-full object-cover"
                             />
                           )}
                         </div>
-                        <span className="text-[10px] font-extrabold text-[#3D2314] truncate w-full mt-0.5">
+                        <span className="text-[10px] font-extrabold text-[#3D2314] truncate w-full mt-1">
                           {setMeta.shortLabel}
                         </span>
                         <span
                           className="text-[9px] font-extrabold font-num"
                           style={{ color: setMeta.accentText }}
                         >
-                          {completed ? '완성! ✨' : `${ownedCnt}/${setItems.length} 수집`}
+                          {fullComplete
+                            ? '테마 방 4/4 ✨'
+                            : furnComplete
+                              ? `가구 3/3 · ${totalOwned}/${totalCount}`
+                              : `${totalOwned}/${totalCount} 수집`}
                         </span>
                       </button>
                     );
@@ -385,6 +429,98 @@ export function RoomTab() {
           )}
         </>
       )}
+
+      {/* 테마 방 컬렉션 4종 완성 미리보기 모달 */}
+      <ThemeRoomPreviewModal
+        isOpen={Boolean(collectionPreviewSet)}
+        mode="collection-full"
+        setName={collectionPreviewSet}
+        onClose={() => setCollectionPreviewSet(null)}
+        onGoToShopSet={() => setActiveTab('shop')}
+      />
+
+      {/* 최초 4/4 테마 방 완성 축하 카드 (프로필별 1회, 별·능력치 추가 없음) */}
+      {celebratingSetName && (() => {
+        const prog = getThemeSetProgress(celebratingSetName, ownedDecorIds);
+        if (!prog) return null;
+        return createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#3D2314]/65 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="theme-room-complete-title"
+            onClick={() => {
+              playClickSound();
+              setCelebratingSetName(null);
+            }}
+          >
+            <div
+              className="cartoon-card w-full max-w-sm bg-[#FFFDF7] overflow-hidden text-center animate-pop-in"
+              style={{ borderColor: prog.meta.frameBorder }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="border-b-[3px] border-[#3D2314] px-4 py-3"
+                style={{ backgroundColor: prog.meta.accentBg }}
+              >
+                <div
+                  className="text-xs font-extrabold inline-flex items-center gap-1"
+                  style={{ color: prog.meta.accentText }}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  테마 방 4/4 최초 완성!
+                </div>
+                <h3
+                  id="theme-room-complete-title"
+                  className="text-lg font-extrabold text-[#3D2314] font-display mt-0.5"
+                >
+                  {prog.meta.name} 방을 완성했어요!
+                </h3>
+              </div>
+              <div className="p-4 space-y-3">
+                {prog.themeItem?.imageUrl && (
+                  <div className="w-full aspect-[4/3] rounded-2xl border-[2.5px] border-[#3D2314] overflow-hidden">
+                    <img
+                      src={prog.themeItem.imageUrl}
+                      alt={prog.meta.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <p className="text-xs font-bold text-[#6B4630] leading-relaxed">
+                  전용 배경과 가구 3종을 모두 모아 멋진 테마 방이 완성되었어요!
+                  <br />
+                  다른 테마 가구와도 언제든 자유롭게 섞어 꾸밀 수 있어요.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClickSound();
+                      setCelebratingSetName(null);
+                    }}
+                    className="cartoon-btn bg-[#FFF8E7] text-[#3D2314] py-2.5 text-xs font-extrabold"
+                  >
+                    확인
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClickSound();
+                      prog.allItems.forEach((it) => equipDecorItem(it.id));
+                      setCelebratingSetName(null);
+                    }}
+                    className="cartoon-btn bg-[#52E082] text-[#3D2314] py-2.5 text-xs font-extrabold"
+                  >
+                    지금 바로 꾸미기
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        );
+      })()}
 
       {/* 명예 진열장 모달 */}
       {isShowcaseOpen && (

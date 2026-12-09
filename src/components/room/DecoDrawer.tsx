@@ -4,6 +4,7 @@ import {
   DECOR_CATEGORY_META,
   DECOR_ITEMS,
   DECOR_THEME_SETS,
+  getThemeSetProgress,
 } from '../../data/decorations';
 import {
   TUTORIAL_WELCOME_DECOR,
@@ -169,12 +170,13 @@ export function DecoDrawer({
         </button>
       </div>
 
-      {/* 테마 세트 선택 하위 칩 */}
+      {/* 테마 세트 선택 하위 칩 (가구 3/3 vs 테마 방 4/4 구분 표기) */}
       {selectedTab === 'sets' && (
         <div className="flex gap-1.5 px-2.5 py-1.5 overflow-x-auto hide-scrollbar bg-[#FFFDF7] border-b border-[#EFE3CC]">
           {DECOR_THEME_SETS.map((setMeta) => {
-            const setItems = DECOR_ITEMS.filter((i) => i.setName === setMeta.name);
-            const ownedCnt = setItems.filter((i) => ownedDecorIds.includes(i.id)).length;
+            const prog = getThemeSetProgress(setMeta.name, ownedDecorIds);
+            const ownedCnt = prog?.totalOwned ?? 0;
+            const totalCnt = prog?.totalCount ?? 4;
             const active = selectedSetName === setMeta.name;
             return (
               <button
@@ -192,7 +194,7 @@ export function DecoDrawer({
                   color: active ? setMeta.accentText : '#6B4630',
                 }}
               >
-                {setMeta.shortLabel} ({ownedCnt}/{setItems.length})
+                {setMeta.shortLabel} ({ownedCnt}/{totalCnt})
               </button>
             );
           })}
@@ -243,7 +245,7 @@ export function DecoDrawer({
             </div>
           )
         ) : selectedTab === 'sets' ? (
-          <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-0.5">
             {itemsInSelectedSet.map((item) => {
               const owned = ownedDecorIds.includes(item.id);
               const equipped = owned && isItemEquipped(item);
@@ -283,14 +285,14 @@ export function DecoDrawer({
                     </span>
                   ) : null}
 
-                  <div className={`w-12 h-10 flex items-center justify-center ${!owned ? 'opacity-85' : ''}`}>
+                  <div className={`w-12 h-10 flex items-center justify-center overflow-hidden rounded-lg ${!owned ? 'opacity-85' : ''}`}>
                     <DecorIllustration item={item} className="w-full h-full" />
                   </div>
                   <span className="mt-1 text-[10px] font-extrabold text-[#3D2314] truncate w-full">
-                    {item.name}
+                    {item.category === 'theme' ? '전용 배경' : item.name}
                   </span>
                   <span className="text-[9px] font-bold text-[#7D5A44]">
-                    {owned ? (equipped ? '배치 중' : '보유 중') : '눌러서 미리보기'}
+                    {owned ? (equipped ? '사용 중' : '보유 중') : '눌러서 미리보기'}
                   </span>
                 </button>
               );

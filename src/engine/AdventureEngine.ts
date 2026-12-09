@@ -34,16 +34,44 @@ import {
   type SynergyId,
 } from './types';
 import {
-  buildMeadowRoomDecor,
-  createMeadowGrassPattern,
-  drawMeadowArenaWorld,
-  drawMeadowObstacle,
-  updateAndDrawMeadowAmbience,
-  type MeadowRoomDecor,
-} from './meadowThemeRenderer';
+  createAdventureThemeRenderer,
+  type AdventureThemeRenderer,
+} from './themes';
 
 /** 전투 파티클 상한 (다수 몬스터 동시 처치 시 모바일 프레임 드랍 방지) */
 const MAX_COMBAT_PARTICLES = 140;
+
+/** 장비 등급별 보물상자 빛기둥 색상 (RARITY_META와 시각 통일) */
+const LOOT_RARITY_BEAM: Record<
+  CombatEquipment['rarity'],
+  { beam: string; glow: string; ring: string }
+> = {
+  common: {
+    beam: 'rgba(226, 232, 240, 0.42)',
+    glow: 'rgba(255, 255, 255, 0.25)',
+    ring: 'rgba(203, 213, 225, 0.8)',
+  },
+  uncommon: {
+    beam: 'rgba(74, 222, 128, 0.5)',
+    glow: 'rgba(134, 239, 172, 0.28)',
+    ring: 'rgba(34, 197, 94, 0.85)',
+  },
+  rare: {
+    beam: 'rgba(56, 189, 248, 0.54)',
+    glow: 'rgba(125, 211, 252, 0.3)',
+    ring: 'rgba(14, 165, 233, 0.88)',
+  },
+  epic: {
+    beam: 'rgba(192, 132, 252, 0.58)',
+    glow: 'rgba(216, 180, 254, 0.34)',
+    ring: 'rgba(168, 85, 247, 0.92)',
+  },
+  legendary: {
+    beam: 'rgba(250, 204, 21, 0.66)',
+    glow: 'rgba(254, 240, 138, 0.38)',
+    ring: 'rgba(245, 158, 11, 0.95)',
+  },
+};
 
 // 뷰포트(캔버스 논리 해상도) — 모바일 세로 비율 유지
 const VIEW_W = 400;
@@ -202,6 +230,8 @@ interface RoomPickup {
   kind: 'gear' | 'heart';
   isRoomReward: boolean;
   bobTime: number;
+  /** 바닥 보물상자의 등급별 빛기둥 표시용 사전 롤링 장비 (확률 로직 불변) */
+  previewGear?: CombatEquipment;
 }
 
 interface Particle {
@@ -213,7 +243,7 @@ interface Particle {
   color: string;
   life: number;
   maxLife: number;
-  shape?: 'circle' | 'shard' | 'star';
+  shape?: 'circle' | 'shard' | 'star' | 'heart';
 }
 
 interface FloatingText {
@@ -237,7 +267,9 @@ interface SkillRingVfx {
   accent: string;
   life: number;
   maxLife: number;
-  kind: 'ring' | 'pillars' | 'flame' | 'lightning' | 'wind';
+  kind: 'ring' | 'pillars' | 'flame' | 'lightning' | 'wind' | 'starDash' | 'heartWave' | 'tsunami';
+  /** 방향성 스킬(스피노 해일 쓰나미 등)의 실제 발사 각도 */
+  angle?: number;
 }
 
 interface LightningArc {
@@ -371,12 +403,16 @@ export class AdventureEngine {
   private lightningArcs: LightningArc[] = [];
   private droppedGears: CombatEquipment[] = [];
 
-  // V6 Phase B 시범 테마(푸른 초원) 캐시 및 환경 애니메이션 상태
-  private meadowGrassPattern: CanvasPattern | null = null;
-  private meadowDecor: MeadowRoomDecor | null = null;
+  // V6 Phase B 5대 모험 테마 공통 렌더러 & 실제 프레임 계측 상태
+  private canvasEl: HTMLCanvasElement;
+  private themeRenderer: AdventureThemeRenderer;
   private worldTime = 0;
   private smoothDt = 1 / 60;
   private lastStepDt = 1 / 60;
+  private perfFrameDts: number[] = [];
+  private perfRenderMs: number[] = [];
+  private perfMaxParticles = 0;
+  private perfPublishTimer = 0;
 
   // 입력 (키보드 + 가상 조이스틱)
   private keys = new Set<string>();
@@ -391,15 +427,15 @@ export class AdventureEngine {
       throw new Error('Canvas 2D 컨텍스트를 생성할 수 없습니다.');
     }
     this.ctx = ctx;
+    this.canvasEl = canvas;
     this.config = config;
     this.stageConfig = getStageConfig(config.stageLevel);
     this.theme = STAGE_THEMES[this.stageConfig.theme];
+    this.themeRenderer = createAdventureThemeRenderer(this.theme.id);
 
     this.initPlayerStats();
     this.preloadAssets();
-    if (this.theme.id === 'meadow') {
-      this.meadowGrassPattern = createMeadowGrassPattern(this.ctx);
-    }
+    this.themeRenderer.init(this.ctx);
 
     this.boundKeyDown = (e) => {
       const k = e.key.toLowerCase();
@@ -644,21 +680,22 @@ export class AdventureEngine {
     this.addShake(0.32, 9);
 
     if (species === 'corgi') {
-      // 코기: 슈퍼 스타 대시 충격파 (광역 링 + 이속 버프)
+      // 코기: 슈퍼 스타 대시 충격파 (실제 공격 반경과 시각 반경 정확히 일치)
+      const corgiRange = 340 + skillRadiusBonus;
       this.speedBoostTimer = 3.5 + skillLv * 0.4;
       this.invulnTimer = Math.max(this.invulnTimer, 1.0);
       this.skillRings.push({
         x: this.px,
         y: this.py,
         r: 20,
-        maxR: 340,
+        maxR: corgiRange,
         color: '#FFCE31',
         accent: '#FFF8D6',
         life: 0.55,
         maxLife: 0.55,
-        kind: 'ring',
+        kind: 'starDash',
       });
-      this.damageEnemiesInRadius(this.px, this.py, 340 + skillRadiusBonus, dmg, '#FFCE31');
+      this.damageEnemiesInRadius(this.px, this.py, corgiRange, dmg, '#FFCE31');
       this.showBanner(this.config.isAdult ? '✨ 골든 별빛 충격파!' : '⭐ 스타 대시 충격파!');
     } else if (species === 'cat') {
       // 고양이: 천둥 번개 연쇄
@@ -667,7 +704,7 @@ export class AdventureEngine {
         y: this.py,
         r: 20,
         maxR: 380,
-        color: '#A78BFA',
+        color: '#FF6B9D',
         accent: '#E9D5FF',
         life: 0.5,
         maxLife: 0.5,
@@ -721,10 +758,11 @@ export class AdventureEngine {
       this.damageEnemiesInRadius(this.px, this.py, 320, dmg, '#38BDF8');
       this.showBanner(this.config.isAdult ? '🛡️ 다이아 수호 빛기둥!' : '🛡️ 철벽 수호 방패!');
     } else if (species === 'mochi') {
-      // 모찌: 쫀득 별빛 회복 파동 (회복량 25% -> 14% 밸런스 조정)
+      // 모찌: 쫀득 별빛 회복 파동 (회복량 25% -> 14% 밸런스 유지 + 하트 회복 파티클)
       const healAmt = Math.round(this.maxHp * 0.14);
       this.hp = Math.min(this.maxHp, this.hp + healAmt);
       this.spawnFloatingText(this.px, this.py - 26, `+${healAmt}`, '#4ADE80', '#14532D', 16);
+      this.spawnParticles(this.px, this.py, '#FF6B9D', 14, 'heart');
       this.skillRings.push({
         x: this.px,
         y: this.py,
@@ -734,13 +772,13 @@ export class AdventureEngine {
         accent: '#FFE0EC',
         life: 0.55,
         maxLife: 0.55,
-        kind: 'ring',
+        kind: 'heartWave',
       });
       this.damageEnemiesInRadius(this.px, this.py, 350, dmg, '#FF6B9D');
       this.showBanner('🌸 모찌 별빛 힐링파!');
     } else if (species === 'spino') {
       // 스피노사우루스 고유 액티브 스킬: '해일 쓰나미'
-      // 전방 넓은 부채꼴 거대 청록 해일 파도 + 강한 넉백 + 3초(+스킬레벨 비례) 회전 소용돌이 물장판
+      // 전방 넓은 부채꼴(±75도) 실제 공격 범위와 시각 해일 아크를 100% 일치시킨다.
       const tsunamiRange = 370 + skillRadiusBonus;
       const whirlDur = 3.0 + Math.min(3.0, (skillLv - 1) * 0.04) + (this.config.isAdult ? 0.8 : 0);
       const waveCenterX = this.px + Math.cos(this.facingAngle) * 145;
@@ -755,7 +793,8 @@ export class AdventureEngine {
         accent: '#A5F3FC',
         life: 0.62,
         maxLife: 0.62,
-        kind: 'wind',
+        kind: 'tsunami',
+        angle: this.facingAngle,
       });
 
       // 전방 넓은 부채꼴(±75도) 및 근접 주변 적에게 해일 광역 피해 + 강한 넉백 + 젖음 디버프
@@ -916,8 +955,9 @@ export class AdventureEngine {
   }
 
   private addShake(duration: number, intensity: number) {
-    this.shakeTime = Math.max(this.shakeTime, duration);
-    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    // 어린이 눈 피로 방지를 위해 최대 흔들림 강도와 시간을 부드럽게 제한
+    this.shakeTime = Math.max(this.shakeTime, Math.min(0.42, duration));
+    this.shakeIntensity = Math.max(this.shakeIntensity, Math.min(8.5, intensity));
   }
 
   private damageEnemiesInRadius(
@@ -969,18 +1009,14 @@ export class AdventureEngine {
     }
 
     this.generateObstacles(room === 4);
-    if (this.theme.id === 'meadow') {
-      this.meadowDecor = buildMeadowRoomDecor(
-        ARENA,
-        DOOR,
-        this.obstacles,
-        room,
-        WORLD_W,
-        WORLD_H,
-      );
-    } else {
-      this.meadowDecor = null;
-    }
+    this.themeRenderer.buildRoom(
+      ARENA,
+      DOOR,
+      this.obstacles,
+      room,
+      WORLD_W,
+      WORLD_H,
+    );
 
     if (room < 4) {
       const totalForRoom = this.stageConfig.baseEnemyCount + (room - 1) * 3;
@@ -1265,13 +1301,52 @@ export class AdventureEngine {
 
   private loop = (now: number) => {
     if (!this.running) return;
-    const dt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
+    const rawFrameMs = Math.max(0.1, now - this.lastTime);
+    const dt = Math.min(0.05, Math.max(0, rawFrameMs / 1000));
     this.lastTime = now;
 
     if (!this.paused && !this.ended) {
       this.update(dt);
     }
+    const rStart = performance.now();
     this.render();
+    const rMs = performance.now() - rStart;
+
+    // 실제 브라우저 Canvas 프레임 시간 계측 (React 상태 무변경, 0.8초마다 1회 data-perf 갱신)
+    if (!this.paused && !this.ended) {
+      this.perfFrameDts.push(rawFrameMs);
+      this.perfRenderMs.push(rMs);
+      if (this.perfFrameDts.length > 120) this.perfFrameDts.shift();
+      if (this.perfRenderMs.length > 120) this.perfRenderMs.shift();
+      const totalPts = this.particles.length + 24;
+      if (totalPts > this.perfMaxParticles) this.perfMaxParticles = totalPts;
+      this.perfPublishTimer += dt;
+      if (this.perfPublishTimer >= 0.8 && this.perfFrameDts.length >= 10) {
+        this.perfPublishTimer = 0;
+        const sortedDt = [...this.perfFrameDts].sort((a, b) => a - b);
+        const sortedRender = [...this.perfRenderMs].sort((a, b) => a - b);
+        const avgDt =
+          this.perfFrameDts.reduce((acc, v) => acc + v, 0) / this.perfFrameDts.length;
+        const medianDt = sortedDt[Math.floor(sortedDt.length * 0.5)];
+        const p95Dt = sortedDt[Math.min(sortedDt.length - 1, Math.floor(sortedDt.length * 0.95))];
+        const avgRender =
+          this.perfRenderMs.reduce((acc, v) => acc + v, 0) / this.perfRenderMs.length;
+        const p95Render =
+          sortedRender[Math.min(sortedRender.length - 1, Math.floor(sortedRender.length * 0.95))];
+        this.canvasEl.dataset.perf = JSON.stringify({
+          theme: this.theme.id,
+          stage: this.stageConfig.level,
+          samples: this.perfFrameDts.length,
+          avgFps: Number((1000 / Math.max(1, avgDt)).toFixed(1)),
+          medianFrameMs: Number(medianDt.toFixed(2)),
+          p95FrameMs: Number(p95Dt.toFixed(2)),
+          avgRenderMs: Number(avgRender.toFixed(2)),
+          p95RenderMs: Number(p95Render.toFixed(2)),
+          maxParticles: this.perfMaxParticles,
+          ...this.themeRenderer.getStats(),
+        });
+      }
+    }
 
     this.hudThrottle += dt;
     if (this.hudThrottle >= 0.08) {
@@ -1737,16 +1812,38 @@ export class AdventureEngine {
         if (e.bossPhase < 2 && e.hp <= e.maxHp * 0.6) {
           e.bossPhase = 2;
           e.phase2 = true;
-          this.addShake(0.4, 9);
+          this.addShake(0.35, 7);
           this.showBanner(`🔥 ${this.stageConfig.boss.name} 2페이즈 분노!`, 2.2);
-          this.spawnParticles(e.x, e.y, '#EF4444', 32, 'star');
+          this.skillRings.push({
+            x: e.x,
+            y: e.y,
+            r: e.r,
+            maxR: 220,
+            color: '#EF4444',
+            accent: '#FCA5A5',
+            life: 0.48,
+            maxLife: 0.48,
+            kind: 'flame',
+          });
+          this.spawnParticles(e.x, e.y, '#EF4444', 28, 'star');
         } else if (e.bossPhase < 3 && e.hp <= e.maxHp * 0.25) {
           e.bossPhase = 3;
           e.phase2 = true;
-          this.addShake(0.55, 12);
+          this.addShake(0.4, 8.5);
           this.showBanner(`⚡ ${this.stageConfig.boss.name} 3페이즈 광폭화!!`, 2.5);
-          this.spawnParticles(e.x, e.y, '#FACC15', 42, 'star');
-          this.spawnParticles(e.x, e.y, '#7C3AED', 28, 'shard');
+          this.skillRings.push({
+            x: e.x,
+            y: e.y,
+            r: e.r,
+            maxR: 260,
+            color: '#A855F7',
+            accent: '#FACC15',
+            life: 0.52,
+            maxLife: 0.52,
+            kind: 'lightning',
+          });
+          this.spawnParticles(e.x, e.y, '#FACC15', 32, 'star');
+          this.spawnParticles(e.x, e.y, '#7C3AED', 22, 'shard');
         }
 
         // 보스 회전 탄막 스파이럴 연속 발사 처리
@@ -2582,9 +2679,10 @@ export class AdventureEngine {
           this.spawnFloatingText(this.px, this.py - 24, `+${heal}`, '#4ADE80', '#14532D', 15);
           this.spawnParticles(pk.x, pk.y, '#FB7185', 10, 'star');
         } else {
-          const gear = rollRandomGear(this.stageConfig.level, false);
+          const gear = pk.previewGear ?? rollRandomGear(this.stageConfig.level, false);
           this.droppedGears.push(gear);
-          this.spawnParticles(pk.x, pk.y, '#FFCE31', 16, 'star');
+          const beamCol = LOOT_RARITY_BEAM[gear.rarity]?.ring ?? '#FFCE31';
+          this.spawnParticles(pk.x, pk.y, beamCol, 18, 'star');
           this.showBanner(`🎁 장비 획득: ${gear.name}!`, 1.8);
         }
         this.emitHud();
@@ -2631,7 +2729,7 @@ export class AdventureEngine {
     y: number,
     color: string,
     count: number,
-    shape: 'circle' | 'shard' | 'star' = 'circle',
+    shape: 'circle' | 'shard' | 'star' | 'heart' = 'circle',
   ) {
     const remaining = Math.max(0, MAX_COMBAT_PARTICLES - this.particles.length);
     const actualCount = Math.min(count, remaining);
@@ -2696,12 +2794,15 @@ export class AdventureEngine {
     );
 
     // 보상 상자(왼쪽)와 빛나는 차원문 포털(오른쪽)을 바로 옆에 배치해 1~2초 만에 이동 가능
+    // (장비 획득 확률은 rollRandomGear 동일 유지, 상자 드롭 시점 등급별 빛기둥 표시)
+    const previewGear = rollRandomGear(this.stageConfig.level, false);
     this.pickups.push({
       x: centerX - 48,
       y: baseY,
       kind: 'gear',
       isRoomReward: true,
       bobTime: 0,
+      previewGear,
     });
     this.portal = {
       x: centerX + 48,
@@ -2791,35 +2892,11 @@ export class AdventureEngine {
     this.drawProjectiles(ctx);
     this.drawLightningArcs(ctx);
     this.drawParticles(ctx);
-    // 푸른 초원 시범 맵 부유 햇살 꽃가루·민들레 홀씨 (상한 24개, 저성능 시 자동 축소)
-    if (this.theme.id === 'meadow' && this.meadowDecor) {
-      const perfScale = this.smoothDt > 0.036 ? 0.5 : 1.0;
-      updateAndDrawMeadowAmbience(ctx, this.meadowDecor.motes, {
-        arena: ARENA,
-        dt: this.paused || this.ended ? 0 : this.lastStepDt,
-        time: this.worldTime,
-        perfScale,
-        isVisible: (x, y, m) => this.isVisible(x, y, m),
-      });
-    }
-    this.drawFloatingTexts(ctx);
-
-    ctx.restore();
-
-    // 스킬 화면 플래시
-    if (this.skillFlashTimer > 0) {
-      ctx.fillStyle = `rgba(255, 224, 102, ${Math.min(0.32, this.skillFlashTimer * 0.5)})`;
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    }
-
-    // 스크린 공간 HUD: 화면 외곽 방향 화살표 + 우상단 반투명 레이더 미니맵
-    this.drawOffscreenIndicators(ctx);
-    this.drawMinimap(ctx);
-  }
-
-  private drawArenaWorld(ctx: CanvasRenderingContext2D) {
-    if (this.theme.id === 'meadow' && this.meadowDecor) {
-      drawMeadowArenaWorld(ctx, {
+    // 현재 테마 부유 환경 파티클 (상한 24개, 저성능 시 자동 절반 축소)
+    const perfScale = this.smoothDt > 0.036 ? 0.5 : 1.0;
+    this.themeRenderer.drawAmbience(
+      ctx,
+      {
         arena: ARENA,
         door: DOOR,
         camX: this.camX,
@@ -2829,81 +2906,39 @@ export class AdventureEngine {
         doorOpen: this.doorOpen,
         ink: INK,
         time: this.worldTime,
-        grassPattern: this.meadowGrassPattern,
-        decor: this.meadowDecor,
         isVisible: (x, y, m) => this.isVisible(x, y, m),
-      });
-      return;
+      },
+      this.paused || this.ended ? 0 : this.lastStepDt,
+      perfScale,
+    );
+    this.drawFloatingTexts(ctx);
+
+    ctx.restore();
+
+    // 스킬 화면 플래시 (과도한 눈부심 방지: 최대 알파 0.22)
+    if (this.skillFlashTimer > 0) {
+      ctx.fillStyle = `rgba(255, 232, 130, ${Math.min(0.22, this.skillFlashTimer * 0.4)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
 
-    // 외곽 벽 배경 (줌 아웃 가시 영역 전체를 여백 없이 채우기)
-    ctx.fillStyle = this.theme.wallColor;
-    ctx.fillRect(this.camX - 32, this.camY - 32, VISIBLE_W + 64, VISIBLE_H + 64);
+    // 스크린 공간 HUD: 화면 외곽 방향 화살표 + 우상단 반투명 레이더 미니맵
+    this.drawOffscreenIndicators(ctx);
+    this.drawMinimap(ctx);
+  }
 
-    // 아레나 바닥
-    ctx.fillStyle = this.theme.floorColor;
-    ctx.fillRect(
-      ARENA.left,
-      ARENA.top,
-      ARENA.right - ARENA.left,
-      ARENA.bottom - ARENA.top,
-    );
-
-    // 뷰포트 컬링된 체커 타일 (64×64)
-    const tile = 64;
-    const startCol = Math.max(0, Math.floor((this.camX - ARENA.left) / tile));
-    const endCol = Math.min(
-      Math.ceil((ARENA.right - ARENA.left) / tile),
-      Math.ceil((this.camX + VISIBLE_W - ARENA.left) / tile),
-    );
-    const startRow = Math.max(0, Math.floor((this.camY - ARENA.top) / tile));
-    const endRow = Math.min(
-      Math.ceil((ARENA.bottom - ARENA.top) / tile),
-      Math.ceil((this.camY + VISIBLE_H - ARENA.top) / tile),
-    );
-
-    ctx.fillStyle = this.theme.floorTileColor;
-    for (let r = startRow; r <= endRow; r++) {
-      for (let c = startCol; c <= endCol; c++) {
-        if ((r + c) % 2 === 0) {
-          const tx = ARENA.left + c * tile;
-          const ty = ARENA.top + r * tile;
-          const tw = Math.min(tile, ARENA.right - tx);
-          const th = Math.min(tile, ARENA.bottom - ty);
-          if (tw > 0 && th > 0) ctx.fillRect(tx, ty, tw, th);
-        }
-      }
-    }
-
-    // 아레나 굵은 카툰 테두리
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(
-      ARENA.left,
-      ARENA.top,
-      ARENA.right - ARENA.left,
-      ARENA.bottom - ARENA.top,
-    );
-
-    // 상단 출구 문
-    if (this.isVisible(DOOR.x + DOOR.w / 2, DOOR.y + DOOR.h / 2, 160)) {
-      ctx.fillStyle = this.doorOpen ? '#4ADE80' : '#64748B';
-      ctx.beginPath();
-      ctx.roundRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h, [18, 18, 4, 4]);
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        this.doorOpen ? '⬆️ 다음 방' : '🔒 잠김',
-        DOOR.x + DOOR.w / 2,
-        DOOR.y + DOOR.h / 2 + 5,
-      );
-    }
+  private drawArenaWorld(ctx: CanvasRenderingContext2D) {
+    this.themeRenderer.drawWorld(ctx, {
+      arena: ARENA,
+      door: DOOR,
+      camX: this.camX,
+      camY: this.camY,
+      visibleW: VISIBLE_W,
+      visibleH: VISIBLE_H,
+      doorOpen: this.doorOpen,
+      ink: INK,
+      time: this.worldTime,
+      isVisible: (x, y, m) => this.isVisible(x, y, m),
+    });
   }
 
   private drawToxicClouds(ctx: CanvasRenderingContext2D) {
@@ -2989,6 +3024,35 @@ export class AdventureEngine {
       const alpha = Math.max(0, sr.life / sr.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha;
+
+      if (sr.kind === 'tsunami') {
+        // 스피노 해일 쓰나미: 실제 부채꼴 공격 범위(±75도)와 100% 일치하는 거대 청록 파도
+        const dir = sr.angle ?? -Math.PI / 2;
+        const spread = (75 * Math.PI) / 180;
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(sr.x, sr.y);
+        ctx.arc(sr.x, sr.y, sr.r, dir - spread, dir + spread);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#06B6D4';
+        ctx.lineWidth = 14 * alpha + 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(sr.x, sr.y, sr.r, dir - spread, dir + spread);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#E0F2FE';
+        ctx.lineWidth = 5 * alpha + 2;
+        ctx.beginPath();
+        ctx.arc(sr.x, sr.y, sr.r * 0.92, dir - spread * 0.9, dir + spread * 0.9);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
+      // 기본 외곽 파동 링 + 부드러운 내부 채움
       ctx.strokeStyle = sr.color;
       ctx.lineWidth = 10 * alpha + 3;
       ctx.beginPath();
@@ -2996,13 +3060,27 @@ export class AdventureEngine {
       ctx.stroke();
 
       ctx.fillStyle = sr.accent;
-      ctx.globalAlpha = alpha * 0.2;
+      ctx.globalAlpha = alpha * 0.18;
       ctx.beginPath();
       ctx.arc(sr.x, sr.y, sr.r, 0, Math.PI * 2);
       ctx.fill();
 
       if (sr.kind === 'pillars') {
-        ctx.globalAlpha = alpha * 0.7;
+        // 트리케라톱스: 6각 방패 보호막 링 + 수호 빛기둥
+        ctx.globalAlpha = alpha * 0.78;
+        ctx.strokeStyle = '#7DD3FC';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3 + this.worldTime * 2;
+          const hx = sr.x + Math.cos(a) * sr.r * 0.75;
+          const hy = sr.y + Math.sin(a) * sr.r * 0.75;
+          if (i === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
         for (let i = 0; i < 6; i++) {
           const a = (i * Math.PI * 2) / 6;
           const px = sr.x + Math.cos(a) * sr.r * 0.75;
@@ -3010,102 +3088,63 @@ export class AdventureEngine {
           ctx.fillStyle = '#BAE6FD';
           ctx.fillRect(px - 8, py - 90, 16, 95);
         }
+      } else if (sr.kind === 'starDash') {
+        // 웰시코기: 회전 황금 별빛 바람 궤적
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = '#FFE066';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 12]);
+        ctx.beginPath();
+        ctx.arc(sr.x, sr.y, sr.r * 0.76, this.worldTime * 4, this.worldTime * 4 + Math.PI * 1.6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (sr.kind === 'flame') {
+        // 티라노: 내부 이중 불꽃 파동
+        ctx.globalAlpha = alpha * 0.72;
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 6 * alpha + 2;
+        ctx.beginPath();
+        ctx.arc(sr.x, sr.y, sr.r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (sr.kind === 'heartWave') {
+        // 모찌: 핑크 하트 힐링 이중 링
+        ctx.globalAlpha = alpha * 0.8;
+        ctx.strokeStyle = '#FBCFE8';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.arc(sr.x, sr.y, sr.r * 0.68, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (sr.kind === 'wind') {
+        // 구름이: 뭉게구름·별빛 회전 폭풍
+        ctx.globalAlpha = alpha * 0.78;
+        ctx.fillStyle = '#FFFFFF';
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI * 2) / 6 + this.worldTime * 3.5;
+          const cx = sr.x + Math.cos(a) * sr.r * 0.82;
+          const cy = sr.y + Math.sin(a) * sr.r * 0.82;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 12 * alpha + 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
   }
 
   private drawObstacles(ctx: CanvasRenderingContext2D) {
-    const isMeadow = this.theme.id === 'meadow';
     for (const o of this.obstacles) {
       if (!this.isVisible(o.x + o.w / 2, o.y + o.h / 2, 90)) continue;
-      if (isMeadow) {
-        drawMeadowObstacle(ctx, o, INK);
-        continue;
-      }
-      ctx.save();
-      // 그림자
-      ctx.fillStyle = 'rgba(43, 35, 56, 0.22)';
-      ctx.beginPath();
-      ctx.roundRect(o.x + 4, o.y + 6, o.w, o.h, 12);
-      ctx.fill();
-
-      ctx.fillStyle = o.destructible ? '#D97706' : this.theme.obstacleColor;
-      ctx.beginPath();
-      ctx.roundRect(o.x, o.y, o.w, o.h, o.kind === 'rock' ? 20 : 10);
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-
-      if (o.destructible) {
-        // 나무 상자 X자 디테일
-        ctx.strokeStyle = '#92400E';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(o.x + 8, o.y + 8);
-        ctx.lineTo(o.x + o.w - 8, o.y + o.h - 8);
-        ctx.moveTo(o.x + o.w - 8, o.y + 8);
-        ctx.lineTo(o.x + 8, o.y + o.h - 8);
-        ctx.stroke();
-      } else {
-        // 하이라이트
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        ctx.beginPath();
-        ctx.roundRect(o.x + 6, o.y + 6, o.w - 12, 10, 5);
-        ctx.fill();
-      }
-      ctx.restore();
+      this.themeRenderer.drawObstacle(ctx, o, INK, this.worldTime);
     }
   }
 
-  /** 방 클리어 시 플레이어 근처에 소환되는 빛나는 다음 방 이동 포털 */
+  /** 방 클리어 시 플레이어 근처에 소환되는 테마별 고유 다음 방 이동 포털 */
   private drawPortal(ctx: CanvasRenderingContext2D) {
     if (!this.portal) return;
-    const { x, y, r, active, pulse } = this.portal;
-    if (!this.isVisible(x, y, r + 40)) return;
-
-    const glowR = r + 8 + Math.sin(pulse) * 5;
-    ctx.save();
-    ctx.translate(x, y);
-
-    // 외곽 발광 오라
-    const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, glowR);
-    grad.addColorStop(0, active ? '#A7F3D0' : '#CBD5E1');
-    grad.addColorStop(0.55, active ? '#38BDF8' : '#64748B');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, glowR, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 차원문 회전 링
-    ctx.strokeStyle = active ? '#4ADE80' : '#94A3B8';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([8, 6]);
-    ctx.save();
-    ctx.rotate(pulse * 0.4);
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // 안내 라벨
-    ctx.fillStyle = INK;
-    ctx.font = 'bold 13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 3.5;
-    const label = active ? '🌀 다음 방 포털' : '🔒 포털 대기';
-    ctx.strokeText(label, 0, -r - 10);
-    ctx.fillText(label, 0, -r - 10);
-    ctx.restore();
+    if (!this.isVisible(this.portal.x, this.portal.y, this.portal.r + 48)) return;
+    this.themeRenderer.drawPortal(ctx, this.portal, INK, this.worldTime);
   }
 
   private drawPickups(ctx: CanvasRenderingContext2D) {
@@ -3128,20 +3167,21 @@ export class AdventureEngine {
         ctx.textAlign = 'center';
         ctx.fillText('♥', 0, 4);
       } else if (this.lootChestImg && this.lootChestLoaded) {
-        // 보물상자 황금 빛기둥 & 바닥 반짝이 오라 (보상 순간의 시각적 쾌감)
-        const pulse = 0.72 + Math.sin(pk.bobTime * 1.3) * 0.25;
+        // 장비 등급별 보물상자 빛기둥 & 바닥 반짝이 링 (반복 gradient 생성 대신 경량 다중 레이어)
+        const rarity = pk.previewGear?.rarity ?? 'rare';
+        const palette = LOOT_RARITY_BEAM[rarity] ?? LOOT_RARITY_BEAM.rare;
+        const pulse = 0.74 + Math.sin(pk.bobTime * 1.4) * 0.24;
         ctx.save();
-        const beamGrad = ctx.createLinearGradient(0, 14, 0, -76);
-        beamGrad.addColorStop(0, `rgba(255, 224, 102, ${0.52 * pulse})`);
-        beamGrad.addColorStop(0.6, `rgba(255, 245, 180, ${0.24 * pulse})`);
-        beamGrad.addColorStop(1, 'rgba(255, 245, 180, 0)');
-        ctx.fillStyle = beamGrad;
-        ctx.fillRect(-16, -76, 32, 90);
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = palette.glow;
+        ctx.fillRect(-20, -82, 40, 96);
+        ctx.fillStyle = palette.beam;
+        ctx.fillRect(-10, -76, 20, 90);
 
-        ctx.strokeStyle = `rgba(255, 214, 70, ${0.75 * pulse})`;
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = palette.ring;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.ellipse(0, 14 - bob, 22, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 14 - bob, 23, 8.5, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
@@ -3464,12 +3504,17 @@ export class AdventureEngine {
       const ang = Math.atan2(p.vy, p.vx);
 
       if (p.attackStyle === 'boomerang') {
-        // 코기 황금 뼈다귀 부메랑 + 회전 잔상 링
+        // 코기 황금 뼈다귀 부메랑 + 바람 회오리 궤적 링
         ctx.translate(p.x, p.y);
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.52)';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.56)';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.arc(0, 0, p.r * 1.25, 0, Math.PI * 2);
+        ctx.arc(0, 0, p.r * 1.32, (p.spinAngle ?? 0), (p.spinAngle ?? 0) + Math.PI * 1.3);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r * 1.08, (p.spinAngle ?? 0) + Math.PI, (p.spinAngle ?? 0) + Math.PI * 1.9);
         ctx.stroke();
 
         ctx.rotate(p.spinAngle ?? 0);
@@ -3634,6 +3679,16 @@ export class AdventureEngine {
         ctx.quadraticCurveTo(s * 0.25, s * 0.25, 0, s * 1.35);
         ctx.quadraticCurveTo(-s * 0.25, s * 0.25, -s * 1.35, 0);
         ctx.quadraticCurveTo(-s * 0.25, -s * 0.25, 0, -s * 1.35);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pt.shape === 'heart') {
+        // 모찌 회복 하트 파티클
+        const s = pt.r * (0.7 + alpha * 0.6);
+        ctx.translate(pt.x, pt.y);
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.85);
+        ctx.bezierCurveTo(-s * 1.4, 0, -s * 1.1, -s * 1.1, 0, -s * 0.35);
+        ctx.bezierCurveTo(s * 1.1, -s * 1.1, s * 1.4, 0, 0, s * 0.85);
         ctx.closePath();
         ctx.fill();
       } else {

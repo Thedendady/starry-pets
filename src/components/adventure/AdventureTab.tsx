@@ -29,7 +29,6 @@ import {
   resolveActiveSetBonus,
 } from '../../data/gears';
 import { getPetLevelCombatBonus, getPetSpeciesById } from '../../data/pets';
-import { STAGE_THEMES, getStageConfig } from '../../data/stages';
 import {
   ADVENTURE_TICKET_PRICE,
   MAX_SKILL_LEVEL,
@@ -48,6 +47,7 @@ import type {
 } from '../../types/game';
 import { playClickSound, playPurchaseSound } from '../../utils/sound';
 import { PetIllustration } from '../room/PetIllustration';
+import { AdventureThemePreview } from './AdventureThemePreview';
 import { BattleCanvas } from './BattleCanvas';
 
 type AdventureSubTab = 'lobby' | 'upgrade' | 'gear';
@@ -132,8 +132,6 @@ export function AdventureTab() {
   const isAdult = adventurePet.stage === 'adult';
   const isEggLocked = adventurePet.stage === 'egg';
   const speciesMeta = getPetSpeciesById(adventurePet.speciesId);
-  const stageCfg = getStageConfig(currentStage);
-  const stageTheme = STAGE_THEMES[stageCfg.theme];
 
 
   if (inBattle) {
@@ -394,46 +392,12 @@ export function AdventureTab() {
             )}
           </div>
 
-          {/* 현재 도전 스테이지 카드 */}
-          <div className="cartoon-card bg-[#FFFDF5] p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span
-                  className="cartoon-badge px-2.5 py-1 text-xs font-extrabold text-[#2B2338]"
-                  style={{ backgroundColor: stageTheme.badgeBg }}
-                >
-                  STAGE {currentStage}
-                </span>
-                <span className="text-xs font-extrabold text-[#3D2314]">
-                  {stageCfg.areaName}
-                </span>
-              </div>
-              <span className="text-[11px] font-bold text-[#6B5E80]">
-                {stageTheme.name}
-              </span>
-            </div>
-
-            <div className="cartoon-card-sm bg-[#FFF8E7] p-3 flex items-center gap-3">
-              <div className="w-16 h-16 rounded-2xl bg-[#FFFDF7] border-[2.5px] border-[#3D2314] p-1.5 shrink-0 shadow-[0_3px_0_#3D2314]">
-                <img
-                  src={stageCfg.boss.imageUrl}
-                  alt={stageCfg.boss.name}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="text-xs font-extrabold text-[#BE123C]">
-                  BOSS · {stageCfg.boss.name}
-                </div>
-                <p className="text-[11px] font-bold text-[#5C4F73] leading-snug">
-                  1페이즈: {stageCfg.boss.phase1Desc}
-                </p>
-                <p className="text-[10px] font-bold text-[#7D5A44]">
-                  대형 필드 · 적 {stageCfg.baseEnemyCount}마리+ · 특수 몬스터 출현
-                </p>
-              </div>
-            </div>
-          </div>
+          {/* 현재 도전 스테이지 테마 일러스트 미리보기 카드 */}
+          <AdventureThemePreview
+            currentStage={currentStage}
+            highestStageCleared={highestStageCleared}
+            adventurePet={adventurePet}
+          />
 
           {/* 모험 출발 버튼 (하루 첫 모험 무료 · 두 번째부터 50★) */}
           <div className="space-y-1.5">

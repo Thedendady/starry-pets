@@ -6,18 +6,24 @@ const INK = '#3D2314';
 interface DecorIllustrationProps {
   item: DecorItem;
   className?: string;
+  /** 메인 활성 방 배경 등 즉시 로드해야 하는 경우 true (기본은 지연 로딩) */
+  eager?: boolean;
 }
 
+const DEFAULT_FALLBACK_ROOM_URL = '/assets/rooms/bg_pastel.png';
+
 /**
- * 꾸미기 아이템 렌더러 (V5 Phase 2)
- * - 실제 PNG가 존재하는 19종(및 추후 추가 PNG)은 최우선으로 PNG 렌더링
- * - 미제작 PNG 항목은 진갈색 외곽선(#3D2314)과 셀 채색이 통일된 고퀄리티 2D 카툰 SVG 폴백 렌더링
+ * 꾸미기 아이템 렌더러 (V6)
+ * - 실제 PNG가 존재하는 에셋은 최우선으로 PNG 렌더링 (필요 시 지연 로딩)
+ * - 방 배경 이미지 로딩 실패 시 기본 방(bg_pastel.png)으로 1차 복구하고, 재실패 시 SVG 폴백
  */
 export function DecorIllustration({
   item,
   className = 'w-full h-full',
+  eager = false,
 }: DecorIllustrationProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [fallbackRoomFailed, setFallbackRoomFailed] = useState(false);
   const isTheme = item.category === 'theme';
   const imgFailed = !item.imageUrl || failedUrl === item.imageUrl;
 
@@ -27,10 +33,27 @@ export function DecorIllustration({
         key={item.imageUrl}
         src={item.imageUrl}
         alt={item.name}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
         onError={() => setFailedUrl(item.imageUrl)}
         className={`${className} ${
           isTheme ? 'object-cover' : 'object-contain'
         } pointer-events-none select-none`}
+      />
+    );
+  }
+
+  // 테마 방 배경 로딩 실패 시 기본 방 이미지로 안전 복구
+  if (isTheme && item.imageUrl !== DEFAULT_FALLBACK_ROOM_URL && !fallbackRoomFailed) {
+    return (
+      <img
+        key={DEFAULT_FALLBACK_ROOM_URL}
+        src={DEFAULT_FALLBACK_ROOM_URL}
+        alt={item.name}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        onError={() => setFallbackRoomFailed(true)}
+        className={`${className} object-cover pointer-events-none select-none`}
       />
     );
   }

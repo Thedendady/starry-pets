@@ -1,9 +1,10 @@
 import { useFloatingToast } from '../layout/FloatingToast';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import {
   Check,
   Cookie,
   Egg,
+  Eye,
   Gift,
   Home,
   Lock,
@@ -15,6 +16,7 @@ import {
   DECOR_ITEMS,
   DECOR_THEME_SETS,
   GIFT_BOX_POOL,
+  getThemeSetProgress,
 } from '../../data/decorations';
 import { PET_SPECIES_LIST } from '../../data/pets';
 import {
@@ -33,6 +35,7 @@ import type {
 import { playClickSound, playPurchaseSound } from '../../utils/sound';
 import { DecorIllustration } from '../room/DecorIllustration';
 import { PetIllustration } from '../room/PetIllustration';
+import { ThemeRoomPreviewModal } from '../room/ThemeRoomPreviewModal';
 
 // 선물 상자 개봉 모달 지연 로딩
 const GiftBoxModal = lazy(() =>
@@ -63,7 +66,10 @@ export function ShopTab() {
   const [setFilter, setSetFilter] = useState<string | null>(null);
   const { toast: toast, show: showToast } = useFloatingToast();
   const [giftResult, setGiftResult] = useState<GiftBoxResult | null>(null);
+  const [giftOpenSeq, setGiftOpenSeq] = useState(0);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
+  const giftOpenLockRef = useRef(false);
+  const [previewBgItem, setPreviewBgItem] = useState<DecorItem | null>(null);
 
   const stars = useGameStore((s) => s.stars);
   const foodInventory = useGameStore((s) => s.foodInventory);
@@ -81,13 +87,18 @@ export function ShopTab() {
   const setActiveTab = useGameStore((s) => s.setActiveTab);
 
   const handleOpenGiftBox = () => {
+    // 연속 탭/중복 클릭 시 단 1회만 차감·추첨·지급되도록 동기 락 적용
+    if (giftOpenLockRef.current) return;
+    giftOpenLockRef.current = true;
     const res = openGiftBox();
     if (!res.success) {
+      giftOpenLockRef.current = false;
       playClickSound();
       showToast(`별이 부족해요! (${GIFT_BOX_PRICE}별 필요)`);
       return;
     }
     setGiftResult(res);
+    setGiftOpenSeq((n) => n + 1);
     setIsGiftModalOpen(true);
   };
 
@@ -169,39 +180,54 @@ export function ShopTab() {
           </div>
         </div>
 
-        {owned ? (
-          <button
-            type="button"
-            onClick={() => handleEquipDecor(item)}
-            className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
-              equipped
-                ? 'bg-[#DCFCE7] text-[#15803D]'
-                : 'bg-[#4CC9F0] text-[#2B2338]'
-            }`}
-          >
-            <Check className="w-3.5 h-3.5 stroke-[3]" />
-            {equipped ? '장착 중' : '즉시 장착'}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => handleBuyDecor(item)}
-            className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
-              canAfford
-                ? item.giftBoxExclusive
-                  ? 'bg-[#EDE9FE] text-[#5B21B6]'
-                  : 'bg-[#FFCF33] text-[#3D2314]'
-                : 'bg-[#E5DFD0] text-[#8E83A3]'
-            }`}
-          >
-            <img
-              src="/assets/items/star_coin.png"
-              alt="별"
-              className="w-4 h-4 object-contain"
-            />
-            {item.price}별 구매
-          </button>
-        )}
+        <div className="space-y-1.5">
+          {item.category === 'theme' && (
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                setPreviewBgItem(item);
+              }}
+              className="cartoon-btn w-full py-1 text-[11px] font-extrabold bg-[#FFF8E7] text-[#3D2314] flex items-center justify-center gap-1"
+            >
+              <Eye className="w-3.5 h-3.5 stroke-[2.5] text-[#7C3AED]" />
+              내 방 미리보기
+            </button>
+          )}
+          {owned ? (
+            <button
+              type="button"
+              onClick={() => handleEquipDecor(item)}
+              className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
+                equipped
+                  ? 'bg-[#DCFCE7] text-[#15803D]'
+                  : 'bg-[#4CC9F0] text-[#3D2314]'
+              }`}
+            >
+              <Check className="w-3.5 h-3.5 stroke-[3]" />
+              {equipped ? (item.category === 'theme' ? '사용 중' : '장착 중') : item.category === 'theme' ? '배경 적용' : '즉시 장착'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleBuyDecor(item)}
+              className={`cartoon-btn w-full py-1.5 text-xs font-extrabold flex items-center justify-center gap-1 ${
+                canAfford
+                  ? item.giftBoxExclusive
+                    ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                    : 'bg-[#FFCF33] text-[#3D2314]'
+                  : 'bg-[#E5DFD0] text-[#8E83A3]'
+              }`}
+            >
+              <img
+                src="/assets/items/star_coin.png"
+                alt="별"
+                className="w-4 h-4 object-contain"
+              />
+              {item.price}별 구매
+            </button>
+          )}
+        </div>
       </div>
     );
   };
@@ -397,11 +423,12 @@ export function ShopTab() {
             })}
           </div>
 
-          {/* 5대 테마 세트 모아보기 칩 */}
+          {/* 5대 테마 세트 모아보기 칩 (가구 3/3 & 테마 방 4/4 진행률) */}
           <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
             {DECOR_THEME_SETS.map((setMeta) => {
-              const setItems = DECOR_ITEMS.filter((i) => i.setName === setMeta.name);
-              const ownedCnt = setItems.filter((i) => ownedDecorIds.includes(i.id)).length;
+              const prog = getThemeSetProgress(setMeta.name, ownedDecorIds);
+              const ownedCnt = prog?.totalOwned ?? 0;
+              const totalCnt = prog?.totalCount ?? 4;
               const active = setFilter === setMeta.name;
               return (
                 <button
@@ -422,12 +449,28 @@ export function ShopTab() {
                   <Sparkles className="w-3 h-3" />
                   <span>{setMeta.shortLabel}</span>
                   <span className="font-num opacity-85">
-                    {ownedCnt}/{setItems.length}
+                    {ownedCnt}/{totalCnt}
                   </span>
                 </button>
               );
             })}
           </div>
+
+          {setFilter && (() => {
+            const prog = getThemeSetProgress(setFilter, ownedDecorIds);
+            if (!prog) return null;
+            return (
+              <div
+                className="cartoon-card-sm px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-extrabold"
+                style={{ backgroundColor: prog.meta.accentBg, color: prog.meta.accentText }}
+              >
+                <span>{prog.meta.name} 수집 현황</span>
+                <span className="font-num">
+                  가구 세트 {prog.furnitureOwned}/{prog.furnitureTotal} · 테마 방 {prog.totalOwned}/{prog.totalCount}
+                </span>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-2 gap-2.5">
             {(setFilter
@@ -545,13 +588,34 @@ export function ShopTab() {
         </div>
       )}
 
+      {/* 상점 방 배경 실시간 미리보기 모달 (닫으면 별·소유권·배치·저장 원상태 유지) */}
+      <ThemeRoomPreviewModal
+        isOpen={Boolean(previewBgItem)}
+        mode="shop-bg"
+        themeItem={previewBgItem}
+        onClose={() => setPreviewBgItem(null)}
+        onBuyTheme={(it) => {
+          handleBuyDecor(it);
+        }}
+        onEquipTheme={(it) => {
+          handleEquipDecor(it);
+        }}
+      />
+
       {/* 랜덤 선물 상자 개봉 연출 모달 */}
       {isGiftModalOpen && (
         <Suspense fallback={null}>
           <GiftBoxModal
             isOpen
+            openSeq={giftOpenSeq}
             result={giftResult}
-            onClose={() => setIsGiftModalOpen(false)}
+            onRevealReady={() => {
+              giftOpenLockRef.current = false;
+            }}
+            onClose={() => {
+              giftOpenLockRef.current = false;
+              setIsGiftModalOpen(false);
+            }}
             onOpenAnother={handleOpenGiftBox}
           />
         </Suspense>

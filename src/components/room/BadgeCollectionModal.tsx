@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Medal, X } from 'lucide-react';
+import { Medal, Sparkles, X } from 'lucide-react';
 import {
   ALL_BADGES,
   BADGE_CATEGORY_LABELS,
@@ -17,6 +17,8 @@ interface BadgeCollectionModalProps {
   onClose: () => void;
 }
 
+const EMPTY_IDS: string[] = [];
+
 const FILTER_TABS: { id: 'all' | BadgeCategory; label: string }[] = [
   { id: 'all', label: '전체' },
   { id: 'attendance', label: BADGE_CATEGORY_LABELS.attendance },
@@ -31,15 +33,20 @@ const FILTER_TABS: { id: 'all' | BadgeCategory; label: string }[] = [
 
 /**
  * 전용 확장 뱃지 도감 모달 (Portal 최상위 z-[9999] + 모바일 85dvh 맞춤)
+ * 신규 달성 뱃지는 처음 도감을 열 때 1회만 스티커 팝 연출을 보여주고 확인 완료 처리한다.
  */
 export function BadgeCollectionModal({
   isOpen,
   onClose,
 }: BadgeCollectionModalProps) {
   const [filter, setFilter] = useState<'all' | BadgeCategory>('all');
+  const [freshBadgeIds, setFreshBadgeIds] = useState<string[]>([]);
+  const wasOpenRef = useRef(false);
 
   const unlockedBadgeIds = useGameStore((s) => s.unlockedBadgeIds);
   const unlockedBadgeDates = useGameStore((s) => s.unlockedBadgeDates);
+  const seenUnlockedBadgeIds = useGameStore((s) => s.seenUnlockedBadgeIds) ?? EMPTY_IDS;
+  const markBadgesSeen = useGameStore((s) => s.markBadgesSeen);
 
   const maxAttendanceStreak = useGameStore((s) => s.maxAttendanceStreak);
   const totalAttendanceDays = useGameStore((s) => s.totalAttendanceDays);
@@ -61,6 +68,22 @@ export function BadgeCollectionModal({
   const totalBossClears = useGameStore((s) => s.totalBossClears);
   const equippedGear = useGameStore((s) => s.equippedGear);
   const equipmentInventory = useGameStore((s) => s.equipmentInventory);
+
+  // 모달이 새로 열릴 때만 미확인 신규 뱃지를 캡처하고 즉시 확인 처리 (재오픈 시 반복 방지)
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      const newlyUnlocked = unlockedBadgeIds.filter(
+        (id) => !seenUnlockedBadgeIds.includes(id),
+      );
+      setFreshBadgeIds(newlyUnlocked);
+      if (newlyUnlocked.length > 0) {
+        markBadgesSeen(newlyUnlocked);
+      }
+    } else if (!isOpen && wasOpenRef.current) {
+      setFreshBadgeIds([]);
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, unlockedBadgeIds, seenUnlockedBadgeIds, markBadgesSeen]);
 
   if (!isOpen) return null;
 
@@ -182,10 +205,21 @@ export function BadgeCollectionModal({
           })}
         </div>
 
+        {/* 신규 달성 뱃지 스티커 알림 배너 (1회만 표시) */}
+        {freshBadgeIds.length > 0 && (
+          <div className="px-3 pt-2.5 shrink-0">
+            <div className="rounded-xl bg-[#FFF3B0] border-2 border-[#3D2314] px-3 py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-[#92400E] animate-pop-in">
+              <Sparkles className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+              <span>새로 달성한 뱃지 {freshBadgeIds.length}개가 스티커로 붙었어요!</span>
+            </div>
+          </div>
+        )}
+
         {/* 뱃지 리스트 (내부 스크롤 전용) */}
         <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
           {filtered.map((badge) => {
             const unlocked = unlockedBadgeIds.includes(badge.id);
+            const isFresh = unlocked && freshBadgeIds.includes(badge.id);
             const ts = BADGE_TIER_STYLE[badge.tier];
             const cur = getProgress(badge);
             const pct = Math.min(100, Math.round((cur / badge.target) * 100));
@@ -194,16 +228,34 @@ export function BadgeCollectionModal({
             return (
               <div
                 key={badge.id}
-                className="rounded-2xl p-2.5 flex items-center gap-2.5 border-[2.5px] border-b-[4px]"
+                className={`relative rounded-2xl p-2.5 flex items-center gap-2.5 border-[2.5px] border-b-[4px] ${
+                  unlocked
+                    ? isFresh
+                      ? 'ring-2 ring-[#FF6B9D] shadow-[0_3px_0_#3D2314]'
+                      : 'shadow-[0_2px_0_rgba(61,35,20,0.18)]'
+                    : 'border-dashed opacity-85'
+                }`}
                 style={{
-                  borderColor: unlocked ? ts.border : '#D6CBB8',
-                  backgroundColor: unlocked ? ts.bg : '#FFFFFF',
+                  borderColor: unlocked ? ts.border : '#CFC2AB',
+                  backgroundColor: unlocked ? ts.bg : '#FAF7F0',
                 }}
               >
+                {/* 신규 뱃지 1회 스티커 팝 */}
+                {isFresh && (
+                  <span
+                    aria-label="새로 획득한 뱃지"
+                    className="pointer-events-none absolute -top-2 -right-1.5 z-10 px-2 py-0.5 rounded-full bg-[#FF6B9D] text-[#FFFDF7] border-2 border-[#3D2314] text-[9px] font-extrabold shadow-sm animate-sticker-pop"
+                  >
+                    NEW! ✨
+                  </span>
+                )}
+
                 <div
-                  className={`w-11 h-11 rounded-2xl border-2 border-[#3D2314] flex items-center justify-center text-2xl shrink-0 ${
-                    unlocked ? 'bg-[#FFFDF7]' : 'bg-[#EFECE4] grayscale opacity-55'
-                  }`}
+                  className={`w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-2xl shrink-0 ${
+                    unlocked
+                      ? 'bg-[#FFFDF7] border-[#3D2314] shadow-sm'
+                      : 'bg-[#ECE6D8] border-[#B8AA93] grayscale opacity-55'
+                  } ${isFresh ? 'animate-sticker-pop' : ''}`}
                 >
                   {badge.icon}
                 </div>
@@ -213,18 +265,25 @@ export function BadgeCollectionModal({
                     <div className="flex items-center gap-1 min-w-0">
                       <span
                         className="text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border border-[#3D2314] shrink-0"
-                        style={{ backgroundColor: ts.badgeBg, color: ts.text }}
+                        style={{
+                          backgroundColor: unlocked ? ts.badgeBg : '#EFECE4',
+                          color: unlocked ? ts.text : '#7A6F62',
+                        }}
                       >
                         {ts.label}
                       </span>
-                      <span className="text-xs font-extrabold text-[#3D2314] truncate">
+                      <span
+                        className={`text-xs font-extrabold truncate ${
+                          unlocked ? 'text-[#3D2314]' : 'text-[#6B5E52]'
+                        }`}
+                      >
                         {badge.title}
                       </span>
                     </div>
 
                     {unlocked ? (
-                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#DCFCE7] border border-[#3D2314] text-[#15803D] shrink-0">
-                        달성
+                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#52E082] border border-[#3D2314] text-[#3D2314] shrink-0">
+                        달성!
                       </span>
                     ) : (
                       <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#FFF8E7] border border-[#3D2314] text-[#B45309] shrink-0">

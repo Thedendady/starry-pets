@@ -4,6 +4,7 @@ import { ALL_BADGES } from '../../data/badges';
 import {
   DECOR_THEME_SETS,
   getDecorItemById,
+  getThemeSetMetaByThemeId,
   type DecorThemeSetMeta,
 } from '../../data/decorations';
 import { getPetSpeciesById } from '../../data/pets';
@@ -16,6 +17,8 @@ import { PetIllustration } from './PetIllustration';
 interface RoomStageProps {
   isEditMode: boolean;
   isViewMode?: boolean;
+  /** 상위 모달이 열려 있을 때 배경 가구 드래그 차단 */
+  isModalOpen?: boolean;
   onToggleEditMode: () => void;
   onExitViewMode?: () => void;
   onOpenShowcase: () => void;
@@ -195,6 +198,7 @@ function computeEggPositions(
 export function RoomStage({
   isEditMode,
   isViewMode = false,
+  isModalOpen = false,
   onToggleEditMode,
   onExitViewMode,
   onOpenShowcase,
@@ -238,11 +242,35 @@ export function RoomStage({
     previewItem?.category === 'theme' ? previewItem.id : roomPlacement.theme;
   const themeItem =
     getDecorItemById(effectiveThemeId) ?? getDecorItemById('theme-sunny-room')!;
+  const activeBgThemeSetMeta = getThemeSetMetaByThemeId(effectiveThemeId);
   const isNightTheme =
     effectiveThemeId === 'theme-starry-night' ||
-    effectiveThemeId === 'theme-forest-night';
+    effectiveThemeId === 'theme-forest-night' ||
+    effectiveThemeId === 'theme-moonlight-observatory' ||
+    effectiveThemeId === 'theme-firefly-library';
+  const hideWindowOverlay = Boolean(themeItem.hasBuiltInWindow);
+  const floorMinY = themeItem.floorMinY ?? 58;
+  const floorMinX = themeItem.floorMinX ?? 12;
+  const floorMaxX = themeItem.floorMaxX ?? 88;
+  const floorBoundsRef = useRef({ minY: floorMinY, minX: floorMinX, maxX: floorMaxX });
+  floorBoundsRef.current = { minY: floorMinY, minX: floorMinX, maxX: floorMaxX };
 
-  // 현재 방에 배치된 가구 기준으로 활성 테마 세트 분위기 감지 (순수 시각 연출 전용)
+  // 해당 테마 방 표시 시 바닥선 아래로 자연스럽게 보정 (원본 저장 좌표는 변경하지 않음)
+  const getDisplayCoords = (
+    placed: PlacedDecor,
+    category: DraggableCategory,
+  ): { x: number; y: number } => {
+    if (category === 'window' || category === 'wall') {
+      return { x: placed.x, y: placed.y };
+    }
+    const minY = category === 'rug' ? Math.max(66, floorMinY + 7) : Math.max(62, floorMinY + 5);
+    return {
+      x: clamp(placed.x, floorMinX + 4, floorMaxX - 4),
+      y: clamp(placed.y, minY, 88),
+    };
+  };
+
+  // 현재 방에 배치된 가구 + 전용 배경 기준으로 '가구 세트 3/3'과 '테마 방 4/4' 구분
   const placedItemsForSetCheck: DecorItem[] = [
     roomPlacement.bed ? getDecorItemById(roomPlacement.bed.id) : undefined,
     roomPlacement.rug ? getDecorItemById(roomPlacement.rug.id) : undefined,
@@ -255,10 +283,16 @@ export function RoomStage({
       setCountMap[it.setName] = (setCountMap[it.setName] ?? 0) + 1;
     }
   }
-  const completedSetMeta: DecorThemeSetMeta | null =
+  const completedFurnitureSetMeta: DecorThemeSetMeta | null =
     DECOR_THEME_SETS.find((s) => (setCountMap[s.name] ?? 0) >= 3) ?? null;
+  const fullThemeRoomMeta: DecorThemeSetMeta | null =
+    activeBgThemeSetMeta && (setCountMap[activeBgThemeSetMeta.name] ?? 0) >= 3
+      ? activeBgThemeSetMeta
+      : null;
   const dominantSetMeta: DecorThemeSetMeta | null =
-    completedSetMeta ??
+    fullThemeRoomMeta ??
+    activeBgThemeSetMeta ??
+    completedFurnitureSetMeta ??
     DECOR_THEME_SETS.find((s) => (setCountMap[s.name] ?? 0) >= 1) ??
     null;
 
@@ -293,17 +327,23 @@ export function RoomStage({
     displayPets.push(currentPet);
   }
 
-  // 러그 정보 기반 알 실시간 배치 좌표 계산
+  // 러그 정보 기반 알 실시간 배치 좌표 계산 (배경별 바닥 보정 좌표와 동기화)
   const placedRugItem = roomPlacement.rug
     ? getDecorItemById(roomPlacement.rug.id)
     : undefined;
+  const effectiveRugPlaced: PlacedDecor | null = roomPlacement.rug
+    ? {
+        id: roomPlacement.rug.id,
+        ...getDisplayCoords(roomPlacement.rug, 'rug'),
+      }
+    : null;
   const eggPositions = computeEggPositions(
     eggPets,
-    roomPlacement.rug,
+    effectiveRugPlaced,
     placedRugItem,
   );
-  const rugSyncKey = roomPlacement.rug
-    ? `${roomPlacement.rug.id}:${roomPlacement.rug.x.toFixed(2)}:${roomPlacement.rug.y.toFixed(2)}`
+  const rugSyncKey = effectiveRugPlaced
+    ? `${effectiveRugPlaced.id}:${effectiveRugPlaced.x.toFixed(2)}:${effectiveRugPlaced.y.toFixed(2)}`
     : 'none';
 
   // 멀티 펫 자율 행동 상태 (FSM)
@@ -452,7 +492,15 @@ export function RoomStage({
             if (Math.abs(dx) > 0.2) facingLeft = dx < 0;
           }
 
-          // 3~7초마다 독립적으로 다음 행동 결정
+          // 3~7초마다 독립적으로 다음 행동 결정 (배경별 바닥 범위 안에서만 이동해 벽/창문 침범 차단)
+          const fb = floorBoundsRef.current;
+          const petMinY = Math.max(58, fb.minY + 3);
+          const petMaxY = 86;
+          const petMinX = Math.max(14, fb.minX + 3);
+          const petMaxX = Math.min(86, fb.maxX - 3);
+          if (y < petMinY) y = petMinY;
+          if (ty < petMinY) ty = petMinY;
+
           if (now >= nextDecisionAt) {
             const roll = Math.random();
             const dur = 3200 + Math.random() * 3800;
@@ -460,35 +508,35 @@ export function RoomStage({
 
             if (roll < 0.38) {
               behavior = 'walk';
-              tx = 14 + Math.random() * 72;
-              ty = 58 + Math.random() * 28;
+              tx = petMinX + Math.random() * (petMaxX - petMinX);
+              ty = petMinY + Math.random() * (petMaxY - petMinY);
             } else if (roll < 0.56) {
               behavior = 'idle';
-              tx = x;
-              ty = y;
+              tx = clamp(x, petMinX, petMaxX);
+              ty = clamp(y, petMinY, petMaxY);
             } else if (roll < 0.7) {
               behavior = 'lie';
               // 러그가 있으면 러그 위에서 포근히 쉬기
               if (rp.rug) {
-                tx = Math.max(16, Math.min(84, rp.rug.x + (Math.random() - 0.5) * 10));
-                ty = Math.max(60, Math.min(84, rp.rug.y + (Math.random() - 0.5) * 4));
+                tx = clamp(rp.rug.x + (Math.random() - 0.5) * 10, petMinX, petMaxX);
+                ty = clamp(rp.rug.y + (Math.random() - 0.5) * 4, petMinY, petMaxY);
               } else {
-                tx = x;
-                ty = y;
+                tx = clamp(x, petMinX, petMaxX);
+                ty = clamp(y, petMinY, petMaxY);
               }
             } else if (roll < 0.85) {
               behavior = 'sleep';
               const sleepTarget = rp.bed ?? rp.rug;
               if (sleepTarget) {
-                tx = Math.max(14, Math.min(86, sleepTarget.x + (Math.random() - 0.5) * 6));
-                ty = Math.max(58, Math.min(86, sleepTarget.y + 2));
+                tx = clamp(sleepTarget.x + (Math.random() - 0.5) * 6, petMinX, petMaxX);
+                ty = clamp(sleepTarget.y + 2, petMinY, petMaxY);
               }
             } else {
               behavior = 'play';
               if (rp.toys.length > 0) {
                 const toy = rp.toys[Math.floor(Math.random() * rp.toys.length)];
-                tx = Math.max(14, Math.min(86, toy.x + (Math.random() - 0.5) * 8));
-                ty = Math.max(58, Math.min(86, toy.y + 3));
+                tx = clamp(toy.x + (Math.random() - 0.5) * 8, petMinX, petMaxX);
+                ty = clamp(toy.y + 3, petMinY, petMaxY);
               }
             }
 
@@ -607,7 +655,7 @@ export function RoomStage({
     category: DraggableCategory,
     id: string,
   ) => {
-    if (!isEditMode || isViewMode) return;
+    if (!isEditMode || isViewMode || isModalOpen) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setSelectedDecor({ category, id });
@@ -648,13 +696,14 @@ export function RoomStage({
     const isDragging = draggingKey === itemKey;
     const lampGlow = GLOWING_LAMPS[item.id];
     const needsFloorShadow = category === 'bed' || category === 'toy';
+    const displayPos = getDisplayCoords(placed, category);
 
     return (
       <div
         key={itemKey}
         onPointerDown={(e) => startDecorDrag(e, category, placed.id)}
         className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
-          isEditMode && !isViewMode
+          isEditMode && !isViewMode && !isModalOpen
             ? 'cursor-grab active:cursor-grabbing touch-none'
             : 'pointer-events-none'
         } ${
@@ -663,8 +712,8 @@ export function RoomStage({
             : ''
         } ${isDragging ? 'scale-105' : ''}`}
         style={{
-          left: `${placed.x}%`,
-          top: `${placed.y}%`,
+          left: `${displayPos.x}%`,
+          top: `${displayPos.y}%`,
           width: `${item.width}%`,
           height: `${item.height}%`,
           zIndex: isSelected ? 140 : zIndex,
@@ -747,7 +796,16 @@ export function RoomStage({
   const nowTs = performance.now();
 
   return (
-    <div className="cartoon-card overflow-hidden bg-[#FFFDF7] shrink-0">
+    <div
+      className="cartoon-card overflow-hidden bg-[#FFFDF7] shrink-0 transition-shadow"
+      style={
+        fullThemeRoomMeta
+          ? {
+              boxShadow: `0 0 0 3px ${fullThemeRoomMeta.frameBorder}55, 0 5px 0 #3D2314`,
+            }
+          : undefined
+      }
+    >
       <div
         ref={containerRef}
         onPointerMove={handleContainerPointerMove}
@@ -758,13 +816,31 @@ export function RoomStage({
         }}
         className="relative w-full aspect-[4/3] overflow-hidden select-none"
       >
-        {/* Layer 1: 방 테마 배경 */}
+        {/* Layer 1: 방 테마 배경 (현재 활성 배경 우선 로드 + 실패 시 기본 방 자동 복구) */}
         <div className="absolute inset-0 z-0">
-          <DecorIllustration item={themeItem} className="w-full h-full" />
+          <DecorIllustration item={themeItem} className="w-full h-full" eager />
         </div>
 
-        {/* Layer 1.5: 은은한 창문 햇살 빔(낮 테마) 또는 밤빛 별 반짝임(밤 테마) + 테마 세트 환경 파티클 */}
-        {!isNightTheme ? (
+        {/* Layer 1.5: 테마별 절제된 조명·물결·햇살 효과 */}
+        {effectiveThemeId === 'theme-coral-cove' ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[40%] z-[5] pointer-events-none overflow-hidden animate-water-ripple"
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.34) 0%, rgba(125,211,252,0.16) 55%, rgba(125,211,252,0) 85%)',
+            }}
+          />
+        ) : effectiveThemeId === 'theme-firefly-library' ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[5] pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 34%, rgba(255,218,128,0.18) 0%, rgba(45,28,16,0.14) 100%)',
+            }}
+          />
+        ) : !isNightTheme ? (
           <div
             aria-hidden="true"
             className="absolute inset-0 z-[5] pointer-events-none overflow-hidden"
@@ -773,7 +849,7 @@ export function RoomStage({
               className="absolute -top-6 left-[12%] w-[40%] h-[82%] animate-sunbeam"
               style={{
                 background:
-                  'linear-gradient(155deg, rgba(255,250,224,0.44) 0%, rgba(255,244,200,0.16) 52%, rgba(255,244,200,0) 85%)',
+                  'linear-gradient(155deg, rgba(255,250,224,0.36) 0%, rgba(255,244,200,0.12) 52%, rgba(255,244,200,0) 85%)',
               }}
             />
           </div>
@@ -783,7 +859,7 @@ export function RoomStage({
             className="absolute inset-0 z-[5] pointer-events-none"
             style={{
               background:
-                'radial-gradient(circle at 50% 28%, rgba(255,234,150,0.12) 0%, rgba(30,27,75,0.18) 100%)',
+                'radial-gradient(circle at 50% 28%, rgba(255,234,150,0.14) 0%, rgba(30,27,75,0.18) 100%)',
             }}
           />
         )}
@@ -793,7 +869,7 @@ export function RoomStage({
             aria-hidden="true"
             className="absolute inset-0 z-[135] pointer-events-none overflow-hidden"
           >
-            {(completedSetMeta
+            {(fullThemeRoomMeta || completedFurnitureSetMeta
               ? AMBIENT_PARTICLE_SLOTS
               : AMBIENT_PARTICLE_SLOTS.slice(0, 3)
             ).map((pt, idx) => {
@@ -801,8 +877,7 @@ export function RoomStage({
                 idx % 2 === 0
                   ? dominantSetMeta.particleColor
                   : dominantSetMeta.particleSecondary;
-              const isBubble = dominantSetMeta.particleSymbol === 'bubble';
-              const isStar = dominantSetMeta.particleSymbol === 'star';
+              const sym = dominantSetMeta.particleSymbol;
               return (
                 <span
                   key={idx}
@@ -818,7 +893,7 @@ export function RoomStage({
                     } as React.CSSProperties
                   }
                 >
-                  {isStar ? (
+                  {sym === 'star' ? (
                     <span
                       style={{
                         color,
@@ -828,9 +903,29 @@ export function RoomStage({
                     >
                       ✦
                     </span>
-                  ) : isBubble ? (
+                  ) : sym === 'heart' ? (
                     <span
-                      className="block rounded-full border border-white/80"
+                      style={{
+                        color: idx % 2 === 0 ? '#FB7185' : '#FEF08A',
+                        fontSize: `${pt.size + 3}px`,
+                        textShadow: '0 0 5px rgba(255,240,180,0.8)',
+                      }}
+                    >
+                      {idx % 2 === 0 ? '♥' : '✦'}
+                    </span>
+                  ) : sym === 'leaf' ? (
+                    <span
+                      className="block rounded-tl-full rounded-br-full border border-[#3D2314]/35"
+                      style={{
+                        width: `${pt.size + 3}px`,
+                        height: `${pt.size}px`,
+                        backgroundColor: color,
+                        transform: 'rotate(-24deg)',
+                      }}
+                    />
+                  ) : sym === 'bubble' ? (
+                    <span
+                      className="block rounded-full border border-white/85"
                       style={{
                         width: `${pt.size + 2}px`,
                         height: `${pt.size + 2}px`,
@@ -857,17 +952,19 @@ export function RoomStage({
         {/* 방 구경 모드 전용: 방 HUD를 모두 숨기고 우상단 돌아가기 칩만 표시 */}
         {isViewMode ? (
           <>
-            {completedSetMeta && (
+            {(fullThemeRoomMeta || completedFurnitureSetMeta) && (
               <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[150] pointer-events-none">
                 <span
                   className="cartoon-badge px-3 py-0.5 text-[10px] font-extrabold flex items-center gap-1 whitespace-nowrap"
                   style={{
-                    backgroundColor: completedSetMeta.accentBg,
-                    color: completedSetMeta.accentText,
+                    backgroundColor: (fullThemeRoomMeta ?? completedFurnitureSetMeta)!.accentBg,
+                    color: (fullThemeRoomMeta ?? completedFurnitureSetMeta)!.accentText,
                   }}
                 >
                   <Sparkles className="w-3 h-3" />
-                  {completedSetMeta.name} 테마 완성
+                  {fullThemeRoomMeta
+                    ? `${fullThemeRoomMeta.name} 테마 방 완성 (4/4)`
+                    : `${completedFurnitureSetMeta!.name} 가구 세트 (3/3)`}
                 </span>
               </div>
             )}
@@ -895,18 +992,20 @@ export function RoomStage({
               </div>
             )}
 
-            {/* 테마 3종 완성 시 하단 좌측 은은한 테마 이름표 (편집 모드 제외) */}
-            {!isEditMode && completedSetMeta && (
+            {/* 테마 방 4/4 또는 가구 세트 3/3 완성 시 하단 좌측 은은한 이름표 (편집 모드 제외) */}
+            {!isEditMode && (fullThemeRoomMeta || completedFurnitureSetMeta) && (
               <div className="absolute bottom-2 left-2.5 z-[145] pointer-events-none">
                 <span
                   className="cartoon-badge px-2.5 py-0.5 text-[10px] font-extrabold flex items-center gap-1 whitespace-nowrap opacity-95"
                   style={{
-                    backgroundColor: completedSetMeta.accentBg,
-                    color: completedSetMeta.accentText,
+                    backgroundColor: (fullThemeRoomMeta ?? completedFurnitureSetMeta)!.accentBg,
+                    color: (fullThemeRoomMeta ?? completedFurnitureSetMeta)!.accentText,
                   }}
                 >
                   <Sparkles className="w-2.5 h-2.5" />
-                  {completedSetMeta.name}
+                  {fullThemeRoomMeta
+                    ? `${fullThemeRoomMeta.name} 4/4`
+                    : `${completedFurnitureSetMeta!.name} 3/3`}
                 </span>
               </div>
             )}
@@ -973,8 +1072,10 @@ export function RoomStage({
         {/* Layer 2: 러그 (항상 바닥 가장 아래 고정 z=8) */}
         {roomPlacement.rug && renderPlacedItem(roomPlacement.rug, 'rug', 8)}
 
-        {/* Layer 3: 벽면 가구 (창문 + 벽장식 다중 배치 z=12) */}
-        {roomPlacement.window && renderPlacedItem(roomPlacement.window, 'window', 12)}
+        {/* Layer 3: 벽면 가구 (전용 창문 내장 배경에서는 기존 window 슬롯만 화면에서 숨기고 저장은 보존) */}
+        {!hideWindowOverlay &&
+          roomPlacement.window &&
+          renderPlacedItem(roomPlacement.window, 'window', 12)}
         {roomPlacement.wallDecos.map((w) => renderPlacedItem(w, 'wall', 13))}
 
         {/* Layer 4: 바닥 가구 (침대 + 장난감 다중 배치, Y좌표 기반 동적 원근 z-index) */}

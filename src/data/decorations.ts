@@ -37,6 +37,12 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'theme-forest-night', name: '숲속 별밤 캠핑 방', category: 'theme', price: 360, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, imageUrl: '/assets/rooms/bg_forest_night.png', primaryColor: '#1E3A5F', secondaryColor: '#6B4E3D', description: '반딧불이와 별빛이 반짝이는 포근한 숲속 밤 방이에요.' },
   { id: 'theme-spring-garden', name: '봄꽃 햇살 정원 방', category: 'theme', price: 340, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, imageUrl: '/assets/rooms/bg_spring_garden.png', primaryColor: '#FEF9C3', secondaryColor: '#A7F3D0', description: '벚꽃과 민들레가 흩날리는 화사한 봄 정원 방이에요.' },
   { id: 'theme-winter-snow', name: '겨울 눈송이 오두막', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: true, imageUrl: '/assets/rooms/bg_winter_snow.png', primaryColor: '#E0F2FE', secondaryColor: '#CBD5E1', description: '[희귀] 포근한 눈송이가 내리는 겨울 방이에요. (상자 또는 400별 직구)' },
+  // 신규 5대 테마 전용 방 배경 (상시 400별 직구, 합계 2,000별 · 기존 랜덤 선물 상자 풀 47종 보존)
+  { id: 'theme-moonlight-observatory', name: '달빛 천문대 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', hasBuiltInWindow: true, floorMinY: 66, floorMinX: 13, floorMaxX: 87, imageUrl: '/assets/rooms/bg_theme_moonlight.png', primaryColor: '#4A4388', secondaryColor: '#BFA9DC', description: '[달빛 천문대] 둥근 아치 창 너머 보름달과 은하수가 빛나는 전용 천문대 방이에요.' },
+  { id: 'theme-acorn-post', name: '도토리 우체국 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', hasBuiltInWindow: true, floorMinY: 69, floorMinX: 11, floorMaxX: 89, imageUrl: '/assets/rooms/bg_theme_acorn.png', primaryColor: '#F6E4C2', secondaryColor: '#C57D44', description: '[도토리 우체국] 따뜻한 숲속 햇살과 도토리 우체통이 반겨 주는 원목 방이에요.' },
+  { id: 'theme-coral-cove', name: '산호 조개마을 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', hasBuiltInWindow: true, floorMinY: 63, floorMinX: 14, floorMaxX: 86, imageUrl: '/assets/rooms/bg_theme_coral.png', primaryColor: '#98E5DD', secondaryColor: '#96DFE6', description: '[산호 조개마을] 진주 조개 창문과 영롱한 물결 바닥이 반짝이는 바닷속 방이에요.' },
+  { id: 'theme-strawberry-bakery', name: '딸기 빵집 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', hasBuiltInWindow: true, floorMinY: 67, floorMinX: 10, floorMaxX: 90, imageUrl: '/assets/rooms/bg_theme_strawberry.png', primaryColor: '#FFD6DF', secondaryColor: '#F3B89E', description: '[딸기 빵집] 딸기 생크림 몰딩과 체크 타일 바닥이 사랑스러운 달콤 빵집 방이에요.' },
+  { id: 'theme-firefly-library', name: '반딧불 서재 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', hasBuiltInWindow: true, floorMinY: 64, floorMinX: 14, floorMaxX: 86, imageUrl: '/assets/rooms/bg_theme_firefly_library.png', primaryColor: '#3A5848', secondaryColor: '#C97C44', description: '[반딧불 서재] 노을빛 창문과 책장, 유리병 반딧불 불빛이 포근한 동화 서재 방이에요.' },
 
   // ===================== 2. 침대 (7종: 기존 2 PNG + 신규 5종) =====================
   { id: 'bed-cloud-sofa', name: '구름 솜사탕 침대', category: 'bed', price: 0, x: 20, y: 74, width: 22, height: 19, giftBoxExclusive: false, imageUrl: '/assets/furniture/bed_cloud.png', primaryColor: '#FFFFFF', secondaryColor: '#90E0EF', description: '하늘 구름 위에 누운 듯한 폭신한 기본 침대예요.' },
@@ -114,60 +120,125 @@ export const DECOR_ITEMS: DecorItem[] = [
 export interface DecorThemeSetMeta {
   name: string;
   shortLabel: string;
+  themeId: string;
   accentBg: string;
   accentText: string;
+  frameBorder: string;
   particleColor: string;
   particleSecondary: string;
-  particleSymbol: 'star' | 'leaf' | 'bubble' | 'petal' | 'firefly';
+  particleSymbol: 'star' | 'leaf' | 'bubble' | 'heart' | 'firefly';
 }
 
 export const DECOR_THEME_SETS: DecorThemeSetMeta[] = [
   {
     name: '달빛 천문대',
     shortLabel: '달빛 천문대',
+    themeId: 'theme-moonlight-observatory',
     accentBg: '#E0E7FF',
     accentText: '#3730A3',
+    frameBorder: '#6366F1',
     particleColor: '#FFE066',
-    particleSecondary: '#A5B4FC',
+    particleSecondary: '#C7D2FE',
     particleSymbol: 'star',
   },
   {
     name: '도토리 우체국',
     shortLabel: '도토리 우체국',
+    themeId: 'theme-acorn-post',
     accentBg: '#FEF3C7',
     accentText: '#92400E',
-    particleColor: '#F59E0B',
-    particleSecondary: '#A3E635',
+    frameBorder: '#D97706',
+    particleColor: '#A3E635',
+    particleSecondary: '#F59E0B',
     particleSymbol: 'leaf',
   },
   {
     name: '산호 조개마을',
     shortLabel: '산호 조개마을',
+    themeId: 'theme-coral-cove',
     accentBg: '#CCFBF1',
     accentText: '#0F766E',
+    frameBorder: '#14B8A6',
     particleColor: '#7DD3FC',
-    particleSecondary: '#FDA4AF',
+    particleSecondary: '#FECDD3',
     particleSymbol: 'bubble',
   },
   {
     name: '딸기 빵집',
     shortLabel: '딸기 빵집',
+    themeId: 'theme-strawberry-bakery',
     accentBg: '#FFE4E6',
     accentText: '#BE123C',
+    frameBorder: '#F43F5E',
     particleColor: '#FB7185',
-    particleSecondary: '#FDE68A',
-    particleSymbol: 'petal',
+    particleSecondary: '#FEF08A',
+    particleSymbol: 'heart',
   },
   {
     name: '반딧불 서재',
     shortLabel: '반딧불 서재',
+    themeId: 'theme-firefly-library',
     accentBg: '#F3E8FF',
     accentText: '#6B21A8',
+    frameBorder: '#A855F7',
     particleColor: '#FDE047',
     particleSecondary: '#86EFAC',
     particleSymbol: 'firefly',
   },
 ];
+
+/** 테마별 가구 세트(3/3)와 전용 배경 포함 테마 방(4/4) 수집 진행도 계산 */
+export interface ThemeSetProgress {
+  meta: DecorThemeSetMeta;
+  themeItem: DecorItem | undefined;
+  furnitureItems: DecorItem[];
+  allItems: DecorItem[];
+  furnitureOwned: number;
+  furnitureTotal: number;
+  furnitureComplete: boolean;
+  themeOwned: boolean;
+  totalOwned: number;
+  totalCount: number;
+  fullRoomComplete: boolean;
+}
+
+export function getThemeSetProgress(
+  setName: string,
+  ownedDecorIds: string[],
+): ThemeSetProgress | null {
+  const meta = DECOR_THEME_SETS.find((s) => s.name === setName);
+  if (!meta) return null;
+  const allItems = DECOR_ITEMS.filter((item) => item.setName === setName);
+  const themeItem = allItems.find((item) => item.category === 'theme');
+  const furnitureItems = allItems.filter((item) => item.category !== 'theme');
+  const furnitureOwned = furnitureItems.filter((i) =>
+    ownedDecorIds.includes(i.id),
+  ).length;
+  const themeOwned = themeItem ? ownedDecorIds.includes(themeItem.id) : false;
+  const totalOwned = furnitureOwned + (themeOwned ? 1 : 0);
+  const totalCount = furnitureItems.length + (themeItem ? 1 : 0);
+  return {
+    meta,
+    themeItem,
+    furnitureItems,
+    allItems,
+    furnitureOwned,
+    furnitureTotal: furnitureItems.length,
+    furnitureComplete: furnitureItems.length > 0 && furnitureOwned >= furnitureItems.length,
+    themeOwned,
+    totalOwned,
+    totalCount,
+    fullRoomComplete: totalCount >= 4 && totalOwned >= totalCount,
+  };
+}
+
+/** 방 테마 ID로 연결된 5대 테마 메타 조회 */
+export function getThemeSetMetaByThemeId(
+  themeId: string | null | undefined,
+): DecorThemeSetMeta | null {
+  if (!themeId) return null;
+  return DECOR_THEME_SETS.find((s) => s.themeId === themeId) ?? null;
+}
 
 /** ID 기준 빠른 조회 맵 */
 export const DECOR_ITEM_MAP: Record<string, DecorItem> = Object.fromEntries(
@@ -180,7 +251,7 @@ export function getDecorItemById(id: string | null | undefined): DecorItem | und
   return DECOR_ITEM_MAP[id];
 }
 
-/** 선물 상자 뽑기 풀 (기존 57종 유지: 기본 보유 4종 및 상시 직구 전용 신규 세트 제외) */
+/** 선물 상자 뽑기 풀 (기존 47종 100% 보존: 기본 보유 4종 및 상시 직구 전용 신규 가구·배경 제외) */
 export const GIFT_BOX_POOL: DecorItem[] = DECOR_ITEMS.filter(
   (item) =>
     !DEFAULT_OWNED_DECOR_IDS.includes(item.id) && !item.excludeFromGiftBox,

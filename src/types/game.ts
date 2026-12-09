@@ -114,6 +114,12 @@ export interface DecorItem {
   /** 신규 비대칭 러그 전용 알 바닥 접지점 보정 (러그 박스 폭/높이 대비 비율 오프셋) */
   eggAnchorOffsetX?: number;
   eggAnchorOffsetY?: number;
+  /** 전용 방 배경 자체에 창문이 그려져 있어 기존 window 슬롯을 화면에서만 숨길지 여부 */
+  hasBuiltInWindow?: boolean;
+  /** 전용 방 배경별 바닥 시작 최소 Y(%) 및 좌우 바닥 범위(%) — 해당 테마 표시·이동에만 적용 */
+  floorMinY?: number;
+  floorMinX?: number;
+  floorMaxX?: number;
 }
 
 /** 선물 상자 개봉 결과 */
@@ -412,6 +418,10 @@ export interface GameState {
   completedSessionIds: string[];
   /** 첫 시도 오답 누적 이력 (다음 날 오답 3문제 복습용, 프로필별 독립 저장) */
   wrongHistory: WrongHistoryItem[];
+  /** 이미 4/4 완성 축하 카드를 확인한 테마 방 세트명 목록 (프로필별 1회 표시 보장) */
+  celebratedThemeRoomSets?: string[];
+  /** 뱃지 도감에서 이미 확인한 획득 뱃지 ID 목록 (신규 뱃지 스티커 연출 1회 보장) */
+  seenUnlockedBadgeIds?: string[];
   /** 등록된 자녀 프로필 목록 (기본 Theo, Eden + 학부모 추가/수정) */
   profiles: ChildProfileMeta[];
   /** 자녀 프로필별 격리 저장 스냅샷 맵 (profileId -> 프로필 전용 상태) */
