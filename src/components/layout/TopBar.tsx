@@ -126,7 +126,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             aria-label={`보유 학습 별 ${stars}개`}
           >
             <img
-              src="/assets/items/star_coin.png"
+              src="/assets/items/star_coin.webp"
               alt="학습 별"
               className="w-4 h-4 object-contain animate-star-twinkle"
             />

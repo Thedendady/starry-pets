@@ -220,7 +220,7 @@ export function ShopTab() {
               }`}
             >
               <img
-                src="/assets/items/star_coin.png"
+                src="/assets/items/star_coin.webp"
                 alt="별"
                 className="w-4 h-4 object-contain"
               />
@@ -273,14 +273,14 @@ export function ShopTab() {
             <div className="relative">
               <div className="w-32 h-32 rounded-3xl bg-gradient-to-b from-[#FFE6F0] to-[#FFFDF7] border-[3.5px] border-[#3D2314] border-b-[6px] shadow-[0_6px_14px_rgba(61,35,20,0.18)] flex items-center justify-center p-3">
                 <img
-                  src="/assets/items/gift_box.png"
+                  src="/assets/items/gift_box.webp"
                   alt="랜덤 선물 상자"
                   className="w-full h-full object-contain animate-star-twinkle"
                 />
               </div>
               <Sparkles className="w-6 h-6 text-[#FFCF33] fill-[#FFCF33] stroke-[#3D2314] absolute -top-2 -right-2 animate-star-twinkle" />
               <img
-                src="/assets/items/star_coin.png"
+                src="/assets/items/star_coin.webp"
                 alt="별"
                 className="w-6 h-6 object-contain absolute -bottom-1 -left-2 animate-star-twinkle"
               />
@@ -311,7 +311,7 @@ export function ShopTab() {
               }`}
             >
               <img
-                src="/assets/items/star_coin.png"
+                src="/assets/items/star_coin.webp"
                 alt="별"
                 className="w-5 h-5 object-contain"
               />
@@ -350,8 +350,8 @@ export function ShopTab() {
                     <img
                       src={
                         foodType === 'normalSnack'
-                          ? '/assets/items/food_snack.png'
-                          : '/assets/items/food_feast.png'
+                          ? '/assets/items/food_snack.webp'
+                          : '/assets/items/food_feast.webp'
                       }
                       alt={info.name}
                       className="w-full h-full object-contain"
@@ -385,7 +385,7 @@ export function ShopTab() {
                   }`}
                 >
                   <img
-                    src="/assets/items/star_coin.png"
+                    src="/assets/items/star_coin.webp"
                     alt="별"
                     className="w-4 h-4 object-contain"
                   />
@@ -552,7 +552,7 @@ export function ShopTab() {
                       ) : (
                         <>
                           <img
-                            src="/assets/items/star_coin.png"
+                            src="/assets/items/star_coin.webp"
                             alt="별"
                             className="w-4 h-4 object-contain"
                           />

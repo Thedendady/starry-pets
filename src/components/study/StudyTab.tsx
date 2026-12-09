@@ -951,7 +951,7 @@ export function StudyTab() {
                 <div className="text-[11px] font-bold text-[#92400E]">총 획득 별</div>
                 <div className="text-xl font-extrabold text-[#3D2314] mt-0.5 flex items-center justify-center gap-1 font-num">
                   <img
-                    src="/assets/items/star_coin.png"
+                    src="/assets/items/star_coin.webp"
                     alt="별"
                     className="w-6 h-6 object-contain animate-star-twinkle"
                   />
@@ -1090,7 +1090,7 @@ export function StudyTab() {
             </span>
             <span className="text-[#D97706] flex items-center gap-1 tabular-nums font-num">
               <img
-                src="/assets/items/star_coin.png"
+                src="/assets/items/star_coin.webp"
                 alt="별"
                 className="w-3.5 h-3.5 object-contain"
               />

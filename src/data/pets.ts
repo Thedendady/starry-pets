@@ -219,7 +219,7 @@ const PET_PNG_BASE: Record<string, string> = {
   spino: 'spino',
 };
 
-/** 모든 7종 펫이 전용 _egg.png / _adult.png 변형 보유 */
+/** 모든 7종 펫이 전용 _egg.webp / _adult.webp 변형 보유 */
 const HAS_STAGE_VARIANTS = new Set<string>([
   'corgi',
   'cat',
@@ -235,17 +235,17 @@ export function hasDedicatedAdultPng(speciesId: PetSpeciesId): boolean {
 }
 
 /**
- * 펫 성장 단계별 실제 PNG 이미지 경로 반환 (6종 모두 100% PNG)
- * - egg -> /assets/pets/{base}_egg.png
- * - baby / child -> /assets/pets/{base}.png
- * - adult -> /assets/pets/{base}_adult.png
+ * 펫 성장 단계별 실제 WebP 이미지 경로 반환 (7종 모두 100% WebP)
+ * - egg -> /assets/pets/{base}_egg.webp
+ * - baby / child -> /assets/pets/{base}.webp
+ * - adult -> /assets/pets/{base}_adult.webp
  */
 export function getPetImageUrl(
   speciesId: PetSpeciesId,
   stage: PetGrowthStage = 'child',
 ): string {
   const base = PET_PNG_BASE[speciesId] ?? speciesId;
-  if (stage === 'egg') return `/assets/pets/${base}_egg.png`;
-  if (stage === 'adult') return `/assets/pets/${base}_adult.png`;
-  return `/assets/pets/${base}.png`;
+  if (stage === 'egg') return `/assets/pets/${base}_egg.webp`;
+  if (stage === 'adult') return `/assets/pets/${base}_adult.webp`;
+  return `/assets/pets/${base}.webp`;
 }

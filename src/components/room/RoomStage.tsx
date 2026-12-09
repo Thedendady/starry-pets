@@ -1057,7 +1057,7 @@ export function RoomStage({
                 className="cartoon-btn bg-[#FFE066] px-2 py-1 flex items-center gap-1 text-[#3D2314]"
               >
                 <img
-                  src="/assets/furniture/shelf_trophy.png"
+                  src="/assets/furniture/shelf_trophy.webp"
                   alt="진열장"
                   className="w-4 h-4 object-contain"
                 />
@@ -1209,8 +1209,8 @@ export function RoomStage({
             <img
               src={
                 feedingAnim.foodType === 'specialMeal'
-                  ? '/assets/items/food_feast.png'
-                  : '/assets/items/food_snack.png'
+                  ? '/assets/items/food_feast.webp'
+                  : '/assets/items/food_snack.webp'
               }
               alt="먹이"
               className="w-10 h-10 object-contain drop-shadow-[0_3px_4px_rgba(61,35,20,0.3)]"

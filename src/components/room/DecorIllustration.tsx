@@ -10,12 +10,12 @@ interface DecorIllustrationProps {
   eager?: boolean;
 }
 
-const DEFAULT_FALLBACK_ROOM_URL = '/assets/rooms/bg_pastel.png';
+const DEFAULT_FALLBACK_ROOM_URL = '/assets/rooms/bg_pastel.webp';
 
 /**
  * 꾸미기 아이템 렌더러 (V6)
- * - 실제 PNG가 존재하는 에셋은 최우선으로 PNG 렌더링 (필요 시 지연 로딩)
- * - 방 배경 이미지 로딩 실패 시 기본 방(bg_pastel.png)으로 1차 복구하고, 재실패 시 SVG 폴백
+ * - 실제 WebP가 존재하는 에셋은 최우선으로 이미지 렌더링 (필요 시 지연 로딩)
+ * - 방 배경 이미지 로딩 실패 시 기본 방(bg_pastel.webp)으로 1차 복구하고, 재실패 시 SVG 폴백
  */
 export function DecorIllustration({
   item,

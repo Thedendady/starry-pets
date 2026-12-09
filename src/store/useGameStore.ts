@@ -491,6 +491,27 @@ function hasExistingPlayProgress(state: Partial<GameState>): boolean {
 }
 
 /** 구버전(string) 및 신규(PlacedDecor + 다중 슬롯) RoomPlacement 안전 마이그레이션 */
+/** 구세이브(v12 이하) 장비 인벤토리의 /assets/.../.png 경로를 .webp로 안전 보정 */
+function normalizeEquipmentAssetPaths(rawList: unknown): CombatEquipment[] {
+  if (!Array.isArray(rawList)) return [];
+  return rawList.map((item) => {
+    if (
+      item &&
+      typeof item === 'object' &&
+      typeof (item as CombatEquipment).assetPath === 'string' &&
+      /^\/assets\/(?:rooms|furniture|items|monsters|pets)\/.+\.png$/i.test(
+        (item as CombatEquipment).assetPath,
+      )
+    ) {
+      return {
+        ...(item as CombatEquipment),
+        assetPath: (item as CombatEquipment).assetPath.replace(/\.png$/i, '.webp'),
+      };
+    }
+    return item as CombatEquipment;
+  });
+}
+
 function sanitizePersistedState(state: Partial<GameState>) {
   const validOwned = new Set<string>(DEFAULT_OWNED_DECOR_IDS);
   if (Array.isArray(state.ownedDecorIds)) {
@@ -681,6 +702,11 @@ function sanitizePersistedState(state: Partial<GameState>) {
     ? state.seenUnlockedBadgeIds.filter((id): id is string => typeof id === 'string')
     : [...currentUnlockedBadges];
 
+  // 1) 보유 장비 목록의 구세이브 이미지 경로(/assets/.../.png -> .webp) 안전 보정
+  const equipmentInventory: CombatEquipment[] = normalizeEquipmentAssetPaths(
+    state.equipmentInventory,
+  );
+
   return {
     ownedDecorIds: [...validOwned],
     roomPlacement,
@@ -690,6 +716,7 @@ function sanitizePersistedState(state: Partial<GameState>) {
     activeRoomPetIds,
     selectedAdventurePetId: rawAdvPetId,
     currentStage: rawCurrentStage,
+    equipmentInventory,
     expFormulaVersion: CURRENT_EXP_FORMULA_VERSION,
     activeQuizSession,
     completedSessionIds,
@@ -3270,6 +3297,24 @@ export const useGameStore = create<GameStore>()(
           activeProfileKey?: string;
         };
         const merged = { ...currentState, ...persisted };
+        const normalizedEquipment = normalizeEquipmentAssetPaths(merged.equipmentInventory);
+        const rawSnapshots =
+          merged.profileSnapshots && typeof merged.profileSnapshots === 'object'
+            ? merged.profileSnapshots
+            : {};
+        const normalizedSnapshots: Record<string, Record<string, unknown>> = {};
+        for (const [k, snap] of Object.entries(rawSnapshots)) {
+          if (snap && typeof snap === 'object' && Array.isArray((snap as Partial<GameState>).equipmentInventory)) {
+            normalizedSnapshots[k] = {
+              ...snap,
+              equipmentInventory: normalizeEquipmentAssetPaths(
+                (snap as Partial<GameState>).equipmentInventory,
+              ),
+            };
+          } else {
+            normalizedSnapshots[k] = snap;
+          }
+        }
         const profiles = sanitizeProfilesList(merged.profiles);
         const activeProfileKey =
           typeof merged.activeProfileKey === 'string' &&
@@ -3280,6 +3325,8 @@ export const useGameStore = create<GameStore>()(
         const tutDone = Boolean(merged.tutorialCompleted);
         return {
           ...merged,
+          equipmentInventory: normalizedEquipment,
+          profileSnapshots: normalizedSnapshots,
           profiles,
           activeProfileKey,
           showStarterPicker: !starterDone,

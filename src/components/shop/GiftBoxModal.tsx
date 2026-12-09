@@ -244,7 +244,7 @@ export function GiftBoxModal({
                   }`}
                 >
                   <img
-                    src="/assets/items/gift_box.png"
+                    src="/assets/items/gift_box.webp"
                     alt="선물 상자"
                     className="w-full h-full object-contain pointer-events-none select-none"
                   />
@@ -346,7 +346,7 @@ export function GiftBoxModal({
               {result.isDuplicate ? (
                 <div className="cartoon-card-sm w-full bg-[#FFF3B0] px-3 py-2.5 text-xs font-extrabold text-[#92400E] flex items-center justify-center gap-2">
                   <img
-                    src="/assets/items/star_coin.png"
+                    src="/assets/items/star_coin.webp"
                     alt="별"
                     className="w-5 h-5 object-contain shrink-0"
                   />
@@ -432,7 +432,7 @@ export function GiftBoxModal({
             }`}
           >
             <img
-              src="/assets/items/star_coin.png"
+              src="/assets/items/star_coin.webp"
               alt="별"
               className="w-4 h-4 object-contain"
             />

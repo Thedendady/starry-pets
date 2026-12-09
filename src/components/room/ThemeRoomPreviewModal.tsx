@@ -386,7 +386,7 @@ export function ThemeRoomPreviewModal({
                     canAffordTheme ? 'bg-[#FFCF33] text-[#3D2314]' : 'bg-[#E5DFD0] text-[#8E83A3]'
                   }`}
                 >
-                  <img src="/assets/items/star_coin.png" alt="별" className="w-4 h-4 object-contain" />
+                  <img src="/assets/items/star_coin.webp" alt="별" className="w-4 h-4 object-contain" />
                   {effectiveThemeItem.price}별 구매하기
                 </button>
               )

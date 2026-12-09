@@ -274,7 +274,7 @@ export function RoomTab() {
                   >
                     <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
                       <img
-                        src="/assets/items/food_snack.png"
+                        src="/assets/items/food_snack.webp"
                         alt="일반 간식"
                         className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
                       />
@@ -304,7 +304,7 @@ export function RoomTab() {
                   >
                     <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
                       <img
-                        src="/assets/items/food_feast.png"
+                        src="/assets/items/food_feast.webp"
                         alt="특제 영양식"
                         className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
                       />

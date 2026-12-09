@@ -61,9 +61,9 @@ const TROPHY_LABEL: Record<TrophyTier, string> = {
 
 const TROPHY_IMG: Record<TrophyTier, string | null> = {
   none: null,
-  bronze: '/assets/items/trophy_bronze.png',
-  silver: '/assets/items/trophy_silver.png',
-  gold: '/assets/items/trophy_gold.png',
+  bronze: '/assets/items/trophy_bronze.webp',
+  silver: '/assets/items/trophy_silver.webp',
+  gold: '/assets/items/trophy_gold.webp',
 };
 
 /** 반응형 2D Canvas 탑뷰 전투 래퍼 + 상단 HUD + 대시/스킬 버튼 + 결과 화면 */

@@ -470,15 +470,15 @@ export class AdventureEngine {
     }
 
     const mobAssetMap: Record<MobSpriteKey, string> = {
-      charger: '/assets/monsters/mob_charger.png',
-      shooter3: '/assets/monsters/mob_shooter.png',
-      aoe: '/assets/monsters/mob_bomber.png',
-      splitter: '/assets/monsters/mob_splitter.png',
-      speedster: '/assets/monsters/mob_speedster.png',
-      missile: '/assets/monsters/mob_missile.png',
-      shielded: '/assets/monsters/mob_shielded.png',
-      toxic: '/assets/monsters/mob_toxic.png',
-      spawner: '/assets/monsters/mob_spawner.png',
+      charger: '/assets/monsters/mob_charger.webp',
+      shooter3: '/assets/monsters/mob_shooter.webp',
+      aoe: '/assets/monsters/mob_bomber.webp',
+      splitter: '/assets/monsters/mob_splitter.webp',
+      speedster: '/assets/monsters/mob_speedster.webp',
+      missile: '/assets/monsters/mob_missile.webp',
+      shielded: '/assets/monsters/mob_shielded.webp',
+      toxic: '/assets/monsters/mob_toxic.webp',
+      spawner: '/assets/monsters/mob_spawner.webp',
     };
     (Object.keys(mobAssetMap) as MobSpriteKey[]).forEach((key) => {
       const entry = { img: new Image(), loaded: false };
@@ -493,7 +493,7 @@ export class AdventureEngine {
     chestImg.onload = () => {
       this.lootChestLoaded = true;
     };
-    chestImg.src = '/assets/items/loot_chest.png';
+    chestImg.src = '/assets/items/loot_chest.webp';
     this.lootChestImg = chestImg;
   }
 

@@ -31,21 +31,21 @@ const TROPHY_STYLE: Record<
     shortLabel: '동',
     color: '#B45309',
     bg: '#FDE68A',
-    imgUrl: '/assets/items/trophy_bronze.png',
+    imgUrl: '/assets/items/trophy_bronze.webp',
   },
   silver: {
     label: '은 트로피',
     shortLabel: '은',
     color: '#475569',
     bg: '#E2E8F0',
-    imgUrl: '/assets/items/trophy_silver.png',
+    imgUrl: '/assets/items/trophy_silver.webp',
   },
   gold: {
     label: '금 트로피',
     shortLabel: '금',
     color: '#D97706',
     bg: '#FEF08A',
-    imgUrl: '/assets/items/trophy_gold.png',
+    imgUrl: '/assets/items/trophy_gold.webp',
   },
 };
 
