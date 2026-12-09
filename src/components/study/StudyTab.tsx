@@ -225,7 +225,17 @@ export function StudyTab() {
     phase === 'playing' || phase === 'review' ? questions[currentIdx] : undefined;
 
   const autoTimer = useRef<number | undefined>(undefined);
+  const feedbackCardRef = useRef<HTMLDivElement | null>(null);
   const graded = Boolean(feedback);
+
+  // 채점 피드백 카드가 뜨면 모바일 화면에서도 [다음 문제] 버튼이 잘리지 않도록 자연스럽게 스크롤 확보
+  useEffect(() => {
+    if (!feedback) return;
+    const raf = window.requestAnimationFrame(() => {
+      feedbackCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [feedback]);
   const clip = quizSpeech(currentQuestion, graded);
   const speechText = clip?.text;
   const speechKey = clip?.key;
@@ -1067,7 +1077,7 @@ export function StudyTab() {
   const isReviewMode = phase === 'review';
 
   return (
-    <section className={isKeyboardOpen ? 'p-2 space-y-1.5' : 'p-2.5 space-y-2.5'}>
+    <section className={isKeyboardOpen ? 'p-2 pb-8 space-y-1.5' : 'p-2.5 pb-6 space-y-2'}>
       {/* 상단 진행 바 & 나가기 (키보드 열림 시 초압축) */}
       <div className="flex items-center gap-2">
         <button
@@ -1230,7 +1240,8 @@ export function StudyTab() {
       {/* 정답 / 오답 즉시 피드백 카드 */}
       {feedback && (
         <div
-          className={`cartoon-card p-3.5 space-y-2.5 animate-pop-in relative overflow-visible ${
+          ref={feedbackCardRef}
+          className={`cartoon-card p-3 space-y-2 animate-pop-in relative overflow-visible ${
             feedback.isCorrect ? 'bg-[#DCFCE7]' : 'bg-[#FFE4E6]'
           }`}
         >
@@ -1344,7 +1355,7 @@ export function StudyTab() {
           <button
             type="button"
             onClick={handleNextQuestion}
-            className="cartoon-btn w-full bg-[#FFCE31] text-[#2B2338] py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5"
+            className="game-btn game-btn-gold w-full py-2.5 text-sm font-extrabold gap-1.5"
           >
             <span>
               {currentIdx + 1 >= questions.length ? '결과 확인하기' : '다음 문제'}

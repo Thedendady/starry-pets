@@ -42,11 +42,25 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   const setCurrentPet = useGameStore((s) => s.setCurrentPet);
   const currentPet = useGameStore((s) => s.getCurrentPet());
   const todayRecord = useGameStore((s) => s.getTodayRecord());
+  const activeQuizSession = useGameStore((s) => s.activeQuizSession);
   const attendanceStreak = useGameStore((s) => s.attendanceStreak);
-  const todaySolvedTotal =
+
+  // 완료된 오늘 학습 + 진행 중인 퀴즈 세션(1차 시도 풀이 문제 수)을 중복 없이 실시간 합산
+  const todayCompletedStandard =
     todayRecord.study.english.solved +
     todayRecord.study.math.solved +
     todayRecord.study.korean.solved;
+  const todayReviewCorrect = todayRecord.nextDayReviewCorrectCount ?? 0;
+  const inProgressStandardSolved =
+    activeQuizSession && activeQuizSession.mode === 'standard'
+      ? new Set(
+          (activeQuizSession.answerLogs ?? [])
+            .filter((log) => !log.isReview)
+            .map((log) => log.questionId),
+        ).size
+      : 0;
+  const todaySolvedTotal =
+    todayCompletedStandard + todayReviewCorrect + inProgressStandardSolved;
   const dailyStudyGoal = 10;
   const dailyStudyPct = Math.min(100, Math.round((todaySolvedTotal / dailyStudyGoal) * 100));
   const activeProfile =
@@ -72,7 +86,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   }, [profileMenuOpen]);
 
   return (
-    <header className="shrink-0 bg-gradient-to-b from-[#FFE985] via-[#FFD54F] to-[#F7BA22] border-b-[3px] border-[#3D2314] px-2 py-1.5 space-y-1.5 shadow-[0_4px_12px_rgba(61,35,20,0.14)] z-20">
+    <header className="shrink-0 bg-gradient-to-b from-[#FFE985] via-[#FFD54F] to-[#F7BA22] border-b-[3px] border-[#3D2314] px-2 py-1 space-y-1 shadow-[0_4px_12px_rgba(61,35,20,0.14)] z-20">
       <div className="flex items-center justify-between gap-1.5">
         {/* 좌측: 자녀 프로필 알약 HUD + 보유 별(★) 알약 HUD */}
         <div className="flex items-center gap-1 shrink-0">
@@ -227,29 +241,29 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
         </div>
       </div>
 
-      {/* 일일 학습 진행률 알약 HUD 스트립 (전투 중 제외) */}
+      {/* 일일 학습 진행률 슬림 알약 HUD 스트립 (진행 중 퀴즈 실시간 반영 · 전투 중 제외) */}
       {!isBattleInProgress && (
-        <div className="game-hud-pill px-2.5 py-1 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="w-4 h-4 rounded-full bg-[#DBEAFE] border border-[#0284C7] flex items-center justify-center">
-              <BookOpen className="w-2.5 h-2.5 text-[#0284C7] stroke-[2.8]" />
+        <div className="bg-[#FFFDF7] border-[1.5px] border-[#3D2314] border-b-[2.5px] rounded-full shadow-[inset_0_1.5px_0_rgba(255,255,255,0.92)] px-2 py-[2px] flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="w-3.5 h-3.5 rounded-full bg-[#DBEAFE] border border-[#0284C7] flex items-center justify-center">
+              <BookOpen className="w-2 h-2 text-[#0284C7] stroke-[3]" />
             </span>
-            <span className="text-[10px] font-extrabold text-[#3D2314] whitespace-nowrap">
+            <span className="text-[9.5px] font-extrabold text-[#3D2314] leading-none whitespace-nowrap">
               오늘 학습
             </span>
           </div>
-          <div className="flex-1 h-2 bg-[#EFE3CC] border-[1.5px] border-[#3D2314] rounded-full overflow-hidden min-w-[60px]">
+          <div className="flex-1 h-1.5 bg-[#EFE3CC] border border-[#3D2314] rounded-full overflow-hidden min-w-[56px]">
             <div
               className="h-full bg-gradient-to-r from-[#4CC9F0] via-[#52E082] to-[#FFCF33] rounded-full transition-all duration-300"
               style={{ width: `${Math.max(dailyStudyPct, todaySolvedTotal > 0 ? 10 : 0)}%` }}
             />
           </div>
-          <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-extrabold font-num">
+          <div className="flex items-center gap-1 shrink-0 text-[9.5px] font-extrabold font-num leading-none">
             <span className="text-[#0369A1] tabular-nums">
               {todaySolvedTotal}/{dailyStudyGoal}문제
             </span>
             {attendanceStreak > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-[#FEF3C7] border border-[#D97706]/60 text-[#B45309] text-[9px]">
+              <span className="px-1 py-[1px] rounded-full bg-[#FEF3C7] border border-[#D97706]/60 text-[#B45309] text-[8.5px]">
                 🔥{attendanceStreak}일
               </span>
             )}

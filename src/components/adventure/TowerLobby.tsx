@@ -84,42 +84,42 @@ export function TowerLobby({
   };
 
   return (
-    <div className="space-y-3">
-      {/* 탑 히어로 요약 카드 */}
-      <div className="cartoon-card bg-gradient-to-br from-[#2B1F4E] via-[#3B2B6E] to-[#1E1638] text-white p-3.5 space-y-3 relative overflow-hidden">
+    <div className="space-y-2">
+      {/* 탑 히어로 요약 카드 (컴팩트 높이로 첫 화면 시인성 확보) */}
+      <div className="cartoon-card bg-gradient-to-br from-[#2B1F4E] via-[#3B2B6E] to-[#1E1638] text-white p-2.5 space-y-2 relative overflow-hidden">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FACC15]/20 border border-[#FACC15]/60 text-[#FEF08A] text-[10px] font-extrabold">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FACC15]/20 border border-[#FACC15]/60 text-[#FEF08A] text-[9.5px] font-extrabold">
               <Sparkles className="w-3 h-3" />
               별빛 도전의 탑 · 100층 무한 도전
             </div>
-            <h3 className="font-display text-lg font-extrabold mt-1 leading-tight">
+            <h3 className="font-display text-base font-extrabold mt-0.5 leading-tight">
               최고 도달 {towerHighestFloor} / {TOWER_MAX_FLOOR}층
             </h3>
-            <p className="text-[10.5px] font-bold text-[#DDD6FE] mt-0.5">
+            <p className="text-[10px] font-bold text-[#DDD6FE]">
               하루 3회 무료 · 입장료 0★ · 시간제한 없음
             </p>
           </div>
 
           <div className="text-right shrink-0">
-            <div className="cartoon-badge bg-[#FEF08A] text-[#3D2314] px-2.5 py-1 text-[11px] font-extrabold font-num">
+            <div className="cartoon-badge bg-[#FEF08A] text-[#3D2314] px-2 py-0.5 text-[10.5px] font-extrabold font-num">
               오늘 {remainingAttempts} / {TOWER_DAILY_FREE_ATTEMPTS}회
             </div>
-            <div className="text-[9.5px] font-bold text-[#C4B5FD] mt-1">
+            <div className="text-[9px] font-bold text-[#C4B5FD] mt-0.5">
               매일 00:00(KST) 초기화
             </div>
           </div>
         </div>
 
         {/* 100층 진행률 바 */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[10px] font-extrabold text-[#EDE9FE]">
+        <div className="space-y-0.5">
+          <div className="flex items-center justify-between text-[9.5px] font-extrabold text-[#EDE9FE]">
             <span>도전 진행률 ({progressPct}%)</span>
             <span>
-              보스 도감 {towerDefeatedBossIds.length}/20 · 누적 {towerTotalRuns}회 도전
+              보스 도감 {towerDefeatedBossIds.length}/20 · 누적 {towerTotalRuns}회
             </span>
           </div>
-          <div className="h-2.5 w-full rounded-full bg-[#150E2A] border border-white/25 overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[#150E2A] border border-white/25 overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-[#38BDF8] via-[#A78BFA] to-[#FACC15] rounded-full transition-all duration-300"
               style={{ width: `${progressPct}%` }}
@@ -136,13 +136,13 @@ export function TowerLobby({
             return (
               <div
                 key={act}
-                className={`rounded-xl px-1.5 py-1 text-center border ${
+                className={`rounded-xl px-1 py-0.5 text-center border ${
                   reached
                     ? 'bg-white/12 border-white/30 text-white'
                     : 'bg-black/25 border-white/10 text-white/45'
                 }`}
               >
-                <div className="text-[9.5px] font-extrabold">{act}막</div>
+                <div className="text-[9px] font-extrabold">{act}막</div>
                 <div className="text-[8.5px] font-bold truncate">
                   {actStart}~{actEnd}층
                 </div>
@@ -153,14 +153,14 @@ export function TowerLobby({
       </div>
 
       {/* 체크포인트 시작 층 선택 */}
-      <div className="cartoon-card bg-[#FFFDF7] p-3 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-extrabold text-[#3D2314] flex items-center gap-1">
+      <div className="cartoon-card bg-[#FFFDF7] p-2.5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-[11.5px] font-extrabold text-[#3D2314] flex items-center gap-1">
             <Compass className="w-3.5 h-3.5 text-[#7C3AED] stroke-[2.5]" />
             시작 체크포인트 선택
           </h4>
-          <span className="text-[10px] font-bold text-[#7D5A44]">
-            보스 층(5의 배수) 돌파 시 다음 층 해금
+          <span className="text-[9.5px] font-bold text-[#7D5A44]">
+            보스 돌파 시 다음 층 해금
           </span>
         </div>
 
@@ -175,7 +175,7 @@ export function TowerLobby({
                   playClickSound();
                   onSelectCheckpoint(cp);
                 }}
-                className={`game-btn px-3 py-1.5 text-xs font-num ${
+                className={`game-btn min-h-[34px] px-2.5 py-1 text-xs font-num ${
                   active ? 'game-btn-violet' : 'game-btn-secondary'
                 }`}
               >
@@ -186,45 +186,19 @@ export function TowerLobby({
         </div>
 
         {/* 강화 카드 5회 고정 규칙 & 보상 안내 */}
-        <div className="rounded-xl bg-[#F5F3FF] border-2 border-[#C4B5FD] p-2.5 space-y-1 text-[10.5px] font-bold text-[#4C1D95]">
+        <div className="rounded-xl bg-[#F5F3FF] border-2 border-[#C4B5FD] px-2.5 py-1.5 space-y-0.5 text-[10px] font-bold text-[#4C1D95]">
           <div className="flex items-center gap-1 font-extrabold text-[#5B21B6]">
-            <Flame className="w-3.5 h-3.5 text-[#7C3AED]" />
-            {prepCards > 0
-              ? `${safeCheckpoint}층 체크포인트 시작: 입장 즉시 강화 카드 3회 + 보스 돌파 2회 (총 5회)`
-              : '1층 시작: 1·3·5·10·15층 클리어 시 강화 카드 1회씩 (총 5회)'}
+            <Flame className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+            <span>
+              {prepCards > 0
+                ? `${safeCheckpoint}층 시작: 입장 시 강화 카드 3회 + 보스 돌파 2회 (총 5회)`
+                : '1층 시작: 1·3·5·10·15층 클리어 시 강화 카드 1회씩 (총 5회)'}
+            </span>
           </div>
-          <p className="text-[10px] text-[#6D28D9] leading-snug">
-            · 도전 종료 시 이번 판에서 돌파한 최고 보스 층 기준으로 최종 장비 1개를 정산해요. (보스 미돌파 시 장비 0개 · 직접 별 보상 0★)
+          <p className="text-[9.5px] text-[#6D28D9] leading-snug">
+            · 도전 종료 시 최고 돌파 보스 층 기준 최종 장비 1개 정산 (직접 별 보상 0★)
           </p>
         </div>
-
-        {/* 도전의 탑 출발 버튼 */}
-        <button
-          type="button"
-          onClick={() => {
-            playClickSound();
-            onStartTower(safeCheckpoint);
-          }}
-          disabled={!canStart}
-          className={`game-btn w-full py-3.5 text-base gap-2 font-display ${
-            canStart ? 'game-btn-violet' : 'bg-[#E5DFD0] text-[#8E83A3]'
-          }`}
-        >
-          {canStart ? (
-            <Swords className="w-5 h-5 stroke-[2.6]" />
-          ) : (
-            <Lock className="w-4 h-4 stroke-[2.6]" />
-          )}
-          <span>
-            {isEggLocked
-              ? '부화한 펫을 선택해 주세요'
-              : parentLimitReached
-                ? '오늘 설정된 모험 횟수 완료'
-                : remainingAttempts <= 0
-                  ? '오늘 무료 3회 모두 사용 완료'
-                  : `${safeCheckpoint}층부터 도전의 탑 출발! (무료)`}
-          </span>
-        </button>
       </div>
 
       {/* 보스 20종 도감 (접기/펼치기) */}
@@ -235,7 +209,7 @@ export function TowerLobby({
             playClickSound();
             setShowBossCodex((prev) => !prev);
           }}
-          className="w-full px-3 py-2.5 flex items-center justify-between text-left cursor-pointer"
+          className="w-full px-3 py-2 flex items-center justify-between text-left cursor-pointer"
         >
           <span className="text-xs font-extrabold text-[#3D2314] flex items-center gap-1.5">
             <Crown className="w-4 h-4 text-[#D97706]" />
@@ -318,7 +292,7 @@ export function TowerLobby({
             playClickSound();
             setShowDropTable((prev) => !prev);
           }}
-          className="w-full px-3 py-2.5 flex items-center justify-between text-left cursor-pointer"
+          className="w-full px-3 py-2 flex items-center justify-between text-left cursor-pointer"
         >
           <span className="text-xs font-extrabold text-[#3D2314] flex items-center gap-1.5">
             <Info className="w-4 h-4 text-[#0284C7]" />
@@ -348,6 +322,36 @@ export function TowerLobby({
             ))}
           </div>
         )}
+      </div>
+
+      {/* 도전의 탑 고정 출발 바 (360×800·390×844 첫 화면에서 스크롤 없이 즉시 노출) */}
+      <div className="sticky bottom-0 z-20 -mx-2.5 px-2.5 pt-2 pb-1 bg-gradient-to-t from-[#FFF6E2] via-[#FFF6E2]/95 to-transparent">
+        <button
+          type="button"
+          onClick={() => {
+            playClickSound();
+            onStartTower(safeCheckpoint);
+          }}
+          disabled={!canStart}
+          className={`game-btn w-full py-3 text-sm sm:text-base gap-2 font-display shadow-[0_6px_14px_rgba(61,35,20,0.22)] ${
+            canStart ? 'game-btn-violet' : 'bg-[#E5DFD0] text-[#8E83A3]'
+          }`}
+        >
+          {canStart ? (
+            <Swords className="w-5 h-5 stroke-[2.6]" />
+          ) : (
+            <Lock className="w-4 h-4 stroke-[2.6]" />
+          )}
+          <span>
+            {isEggLocked
+              ? '부화한 펫을 선택해 주세요'
+              : parentLimitReached
+                ? '오늘 설정된 모험 횟수 완료'
+                : remainingAttempts <= 0
+                  ? '오늘 무료 3회 모두 사용 완료'
+                  : `${safeCheckpoint}층부터 도전 시작! (무료)`}
+          </span>
+        </button>
       </div>
     </div>
   );

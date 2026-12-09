@@ -177,9 +177,25 @@ export function App() {
           <FloatingToast secondary>출석 보너스 도착! {pendingAttendanceBonus.streak}일차 · +{pendingAttendanceBonus.amount}별</FloatingToast>
         )}
 
-        {/* 메인 콘텐츠 영역 */}
-        <main className="flex-1 min-h-0 scroll-area">
-          <Suspense fallback={<TabLoadingFallback />}>{renderActiveTab()}</Suspense>
+        {/* 메인 콘텐츠 영역 (scrollport에 pb를 주지 않아 sticky bottom-0가 독 바로 위에 밀착되고, 내부 래퍼 pb-28로 학습·방·상점 하단 잘림 방지) */}
+        <main
+          className={
+            isBattleInProgress
+              ? 'flex-1 min-h-0 overflow-hidden'
+              : 'flex-1 min-h-0 scroll-area'
+          }
+        >
+          <div
+            className={
+              isBattleInProgress
+                ? 'h-full'
+                : activeTab === 'adventure'
+                  ? 'min-h-full'
+                  : 'pb-28'
+            }
+          >
+            <Suspense fallback={<TabLoadingFallback />}>{renderActiveTab()}</Suspense>
+          </div>
         </main>
 
         <BottomNav />

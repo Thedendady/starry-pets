@@ -259,7 +259,11 @@ export function AdventureTab() {
   };
 
   return (
-    <section className="p-3 space-y-3">
+    <section
+      className={
+        subTab === 'lobby' ? 'p-2.5 pb-2 space-y-2' : 'p-2.5 pb-28 space-y-2'
+      }
+    >
       {/* 3개 서브 탭 */}
       <div className="grid grid-cols-3 gap-1.5">
         <button
@@ -268,7 +272,7 @@ export function AdventureTab() {
             playClickSound();
             setSubTab('lobby');
           }}
-          className={`game-btn py-2 text-xs gap-1 ${
+          className={`game-btn min-h-[38px] py-1.5 text-xs gap-1 ${
             subTab === 'lobby' ? 'game-btn-primary' : 'game-btn-secondary text-[#6B4630]'
           }`}
         >
@@ -282,7 +286,7 @@ export function AdventureTab() {
             playClickSound();
             setSubTab('upgrade');
           }}
-          className={`game-btn py-2 text-xs gap-1 ${
+          className={`game-btn min-h-[38px] py-1.5 text-xs gap-1 ${
             subTab === 'upgrade' ? 'game-btn-gold' : 'game-btn-secondary text-[#6B4630]'
           }`}
         >
@@ -296,7 +300,7 @@ export function AdventureTab() {
             playClickSound();
             setSubTab('gear');
           }}
-          className={`game-btn py-2 text-xs gap-1 ${
+          className={`game-btn min-h-[38px] py-1.5 text-xs gap-1 ${
             subTab === 'gear' ? 'game-btn-sky' : 'game-btn-secondary text-[#6B4630]'
           }`}
         >
@@ -309,16 +313,16 @@ export function AdventureTab() {
 
       {/* ==================== 1. 출전 준비 로비 ==================== */}
       {subTab === 'lobby' && (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* 상단 모드 전환 탭: 일반 모험 vs 별빛 도전의 탑 */}
-          <div className="grid grid-cols-2 gap-1.5 bg-[#FFFDF7] p-1.5 rounded-2xl border-2 border-[#3D2314] border-b-4">
+          <div className="grid grid-cols-2 gap-1.5 bg-[#FFFDF7] p-1 rounded-2xl border-2 border-[#3D2314] border-b-4">
             <button
               type="button"
               onClick={() => {
                 playClickSound();
                 setLobbyMode('adventure');
               }}
-              className={`game-btn py-2 text-xs gap-1.5 ${
+              className={`game-btn min-h-[36px] py-1.5 text-xs gap-1.5 ${
                 lobbyMode === 'adventure'
                   ? 'game-btn-primary'
                   : 'game-btn-secondary text-[#6B4630] border-transparent shadow-none'
@@ -333,7 +337,7 @@ export function AdventureTab() {
                 playClickSound();
                 setLobbyMode('tower');
               }}
-              className={`game-btn py-2 text-xs gap-1.5 ${
+              className={`game-btn min-h-[36px] py-1.5 text-xs gap-1.5 ${
                 lobbyMode === 'tower'
                   ? 'game-btn-violet'
                   : 'game-btn-secondary text-[#5B21B6] border-transparent shadow-none'
@@ -344,19 +348,19 @@ export function AdventureTab() {
             </button>
           </div>
 
-          {/* 출전 펫 선택 (내 방 대표 펫과 독립) */}
-          <div className="cartoon-card bg-[#FFFDF7] p-3 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-extrabold text-[#3D2314] flex items-center gap-1">
+          {/* 출전 펫 선택 (컴팩트 세로 높이로 첫 화면 공간 확보) */}
+          <div className="cartoon-card bg-[#FFFDF7] px-2.5 py-2 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[11.5px] font-extrabold text-[#3D2314] flex items-center gap-1">
                 <Crown className="w-3.5 h-3.5 text-[#FF944D] stroke-[2.6]" />
                 출전 펫 선택
               </h3>
-              <span className="text-[11px] font-bold text-[#7D5A44]">
+              <span className="text-[10px] font-bold text-[#7D5A44]">
                 오늘 모험: {remainingRuns === null ? '무제한' : `${remainingRuns}회 남음`}
               </span>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 hide-scrollbar">
               {pets.map((pet) => {
                 const locked = pet.stage === 'egg';
                 const selected = !locked && adventurePet.id === pet.id;
@@ -370,7 +374,7 @@ export function AdventureTab() {
                       playClickSound();
                       setSelectedAdventurePet(pet.id);
                     }}
-                    className={`cartoon-btn px-2.5 py-2 min-w-[82px] flex flex-col items-center gap-1 shrink-0 relative ${
+                    className={`cartoon-btn px-2 py-1 min-w-[68px] flex flex-col items-center gap-0.5 shrink-0 relative ${
                       locked
                         ? 'bg-[#E5DFD0] text-[#9E95B0] opacity-75 cursor-not-allowed'
                         : selected
@@ -378,26 +382,26 @@ export function AdventureTab() {
                           : 'bg-[#FFF8E7] text-[#5C4F73]'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/80 border-2 border-[#3D2314] p-0.5 relative">
+                    <div className="w-8 h-8 rounded-lg bg-white/85 border-[1.5px] border-[#3D2314] p-0.5 relative">
                       <PetIllustration
                         speciesId={pet.speciesId}
                         stage={pet.stage}
                         showShadow={false}
                       />
                       {locked && (
-                        <span className="absolute inset-0 bg-[#2B2338]/45 rounded-lg flex items-center justify-center">
-                          <Lock className="w-4 h-4 text-white stroke-[2.6]" />
+                        <span className="absolute inset-0 bg-[#2B2338]/45 rounded-md flex items-center justify-center">
+                          <Lock className="w-3.5 h-3.5 text-white stroke-[2.6]" />
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] font-extrabold leading-tight truncate max-w-[74px]">
+                    <span className="text-[10px] font-extrabold leading-tight truncate max-w-[62px]">
                       {pet.nickname}
                     </span>
-                    <span className="text-[9px] font-bold leading-none">
+                    <span className="text-[8.5px] font-bold leading-none opacity-85">
                       {locked
                         ? '부화 필요'
                         : petAdult
-                          ? `성체 Lv.${pet.level ?? 1}`
+                          ? `Lv.${pet.level ?? 1}`
                           : getPetStageLabel(pet.stage)}
                     </span>
                   </button>
@@ -405,62 +409,47 @@ export function AdventureTab() {
               })}
             </div>
 
-            {/* 선택된 출전 펫 요약 */}
-            <div className="cartoon-card-sm bg-[#FFF8E7] px-2.5 py-2 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-display text-xs text-[#3D2314]">
-                    {adventurePet.nickname} ({getPetStageLabel(adventurePet.stage)})
+            {/* 선택된 출전 펫 & 활성 세트 한 줄 컴팩트 요약 */}
+            <div className="rounded-xl bg-[#FFF8E7] border-[1.5px] border-[#3D2314]/35 px-2 py-1 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span className="font-display text-[11px] font-extrabold text-[#3D2314] truncate">
+                  {adventurePet.nickname}
+                </span>
+                {isAdult && (
+                  <span className="rounded-full bg-[#FFCF33] border border-[#3D2314] px-1.5 py-0.2 text-[8.5px] font-extrabold text-[#3D2314] font-num">
+                    Lv.{adventurePet.level ?? 1} (+
+                    {Math.round(
+                      (0.35 + getPetLevelCombatBonus(adventurePet.level ?? 1)) * 100,
+                    )}
+                    %)
                   </span>
-                  {isAdult && (
-                    <span className="cartoon-badge bg-[#FFCF33] px-1.5 py-0.5 text-[9px] font-extrabold text-[#3D2314]">
-                      성체 Lv.{adventurePet.level ?? 1} (+
-                      {Math.round(
-                        (0.35 + getPetLevelCombatBonus(adventurePet.level ?? 1)) * 100,
-                      )}
-                      %)
-                    </span>
-                  )}
-                </div>
-                <p className="text-[10px] font-bold text-[#6B4630] mt-0.5 truncate">
-                  고유 스킬 Lv.{petSkillLevel} [
-                  {isAdult ? speciesMeta.awakenedSkillName : speciesMeta.skillName}]
-                </p>
+                )}
+                <span className="text-[9.5px] font-bold text-[#6B4630] truncate">
+                  · 스킬 Lv.{petSkillLevel} [{isAdult ? speciesMeta.awakenedSkillName : speciesMeta.skillName}]
+                </span>
               </div>
-              {highestStageCleared > 0 && (
-                <div className="shrink-0 text-right">
-                  <div className="text-[9px] font-bold text-[#7D5A44]">최고 기록</div>
-                  <div className="font-num text-xs font-extrabold text-[#D97706] flex items-center justify-end gap-0.5">
-                    <Trophy className="w-3 h-3" />
-                    STAGE {highestStageCleared}
-                  </div>
-                </div>
-              )}
+              {setStatus.tier >= 2 && setStatus.visual && setStatus.setMeta ? (
+                <span
+                  className="shrink-0 rounded-full border-[1.5px] px-1.5 py-0.5 text-[9px] font-extrabold text-[#3D2314] whitespace-nowrap"
+                  style={{
+                    borderColor: setStatus.visual.primary,
+                    backgroundColor: `${setStatus.visual.primary}22`,
+                  }}
+                  title={
+                    setStatus.tier === 3 && activeSet.passiveMeta
+                      ? `3세트 패시브: ${activeSet.passiveMeta.name}`
+                      : setStatus.visual.twoSetBonus.label
+                  }
+                >
+                  {setStatus.visual.icon} {setStatus.tier}세트
+                </span>
+              ) : highestStageCleared > 0 ? (
+                <span className="shrink-0 font-num text-[10px] font-extrabold text-[#D97706] flex items-center gap-0.5">
+                  <Trophy className="w-3 h-3" />
+                  ST.{highestStageCleared}
+                </span>
+              ) : null}
             </div>
-
-            {/* 활성화된 2세트/3세트 효과 요약 */}
-            {setStatus.tier >= 2 && setStatus.visual && setStatus.setMeta && (
-              <div
-                className="rounded-xl border-2 px-2.5 py-1.5 flex items-center gap-2"
-                style={{
-                  borderColor: setStatus.visual.primary,
-                  backgroundColor: `${setStatus.visual.primary}18`,
-                }}
-              >
-                <span className="text-base">{setStatus.visual.icon}</span>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-extrabold text-[#3D2314]">
-                    {setStatus.setMeta.name} ({setStatus.tier}/3 활성) ·{' '}
-                    {setStatus.visual.twoSetBonus.label}
-                  </div>
-                  <div className="text-[9.5px] font-bold text-[#6B4630] truncate">
-                    {setStatus.tier === 3 && activeSet.passiveMeta
-                      ? `3세트 패시브: ${activeSet.passiveMeta.name} · ${setStatus.visual.threeSetVisualDesc}`
-                      : `2세트 발밑 오라 활성! 1부위 더 장착하면 3세트 풀 이펙트 해금`}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {lobbyMode === 'tower' ? (
@@ -479,12 +468,12 @@ export function AdventureTab() {
                 adventurePet={adventurePet}
               />
 
-              {/* 모험 출발 버튼 (하루 첫 모험 무료 · 두 번째부터 50★) */}
-              <div className="space-y-1.5">
+              {/* 모험 출발 고정 액션 바 (360×800·390×844 첫 화면에서 스크롤 없이 즉시 노출) */}
+              <div className="sticky bottom-0 z-20 -mx-2.5 px-2.5 pt-2 pb-1 bg-gradient-to-t from-[#FFF6E2] via-[#FFF6E2]/95 to-transparent space-y-1">
                 <button
                   type="button"
                   onClick={handleStartBattle}
-                  className={`game-btn w-full py-3.5 text-base gap-2 font-display ${
+                  className={`game-btn w-full py-3 text-sm sm:text-base gap-2 font-display shadow-[0_6px_14px_rgba(61,35,20,0.2)] ${
                     canStart
                       ? isFreeFirstRun
                         ? 'game-btn-mint'
@@ -499,11 +488,11 @@ export function AdventureTab() {
                       : limitReached
                         ? '오늘 모험 횟수 완료'
                         : isFreeFirstRun
-                          ? `오늘 첫 모험 무료! STAGE ${currentStage} 출발!`
-                          : `${entryPrice}★ STAGE ${currentStage} 출발하기!`}
+                          ? `오늘 첫 모험 무료! STAGE ${currentStage} 모험 출발!`
+                          : `${entryPrice}★ STAGE ${currentStage} 모험 출발!`}
                   </span>
                 </button>
-                <p className="text-center text-[11px] font-bold text-[#7D5A44]">
+                <p className="text-center text-[10px] font-bold text-[#7D5A44]">
                   {isFreeFirstRun
                     ? `부화 펫 하루 첫 모험 무료 · 두 번째부터 ${ADVENTURE_TICKET_PRICE}별`
                     : `오늘 무료 모험 완료 · 추가 모험 ${ADVENTURE_TICKET_PRICE}별`}
