@@ -2,6 +2,7 @@ import {
   SHARED_BACKUP_KEY,
   fetchBackupRecords,
   fetchSingleBackupRecord,
+  isStoreZeroDataMode,
   isSupabaseConfigured,
   loadLocalBackupMeta,
   saveLocalBackupMeta,
@@ -110,7 +111,7 @@ export function detectBackupConflict(params: {
 export async function flushPendingBackups(options?: {
   forceOverwriteKey?: BackupRecordKey;
 }): Promise<boolean> {
-  if (!isSupabaseConfigured || !isNavigatorOnline()) return false;
+  if (isStoreZeroDataMode || !isSupabaseConfigured || !isNavigatorOnline()) return false;
   if (isFlushing) return false;
 
   const startMeta = loadLocalBackupMeta();
@@ -287,7 +288,7 @@ export async function resolveBackupConflict(
 export async function restorePreviousBackupPoint(
   profileId?: BackupRecordKey,
 ): Promise<{ ok: boolean; reason?: string }> {
-  if (!isSupabaseConfigured || !isNavigatorOnline()) {
+  if (isStoreZeroDataMode || !isSupabaseConfigured || !isNavigatorOnline()) {
     return { ok: false, reason: '오프라인이거나 클라우드 백업이 비활성 상태입니다.' };
   }
   const store = useGameStore.getState();
@@ -344,7 +345,7 @@ function scheduleDebouncedBackup() {
 
 /** 앱 최초 실행 시 온라인 상태 처리: 미백업 우선 업로드(충돌 감지 포함) / 원격 최신 복원 / DB 미존재 키 시드 백업 */
 async function restoreLatestBackupsOnStartup(): Promise<void> {
-  if (!isSupabaseConfigured || !isNavigatorOnline()) return;
+  if (isStoreZeroDataMode || !isSupabaseConfigured || !isNavigatorOnline()) return;
 
   const meta = loadLocalBackupMeta();
   if (meta.pendingBackup && meta.dirtyKeys.length > 0) {
@@ -446,7 +447,7 @@ export async function triggerManualBackupSync(): Promise<{
   conflict: boolean;
   offline: boolean;
 }> {
-  if (!isSupabaseConfigured || !isNavigatorOnline()) {
+  if (isStoreZeroDataMode || !isSupabaseConfigured || !isNavigatorOnline()) {
     return { ok: false, conflict: false, offline: true };
   }
   const meta = loadLocalBackupMeta();
@@ -490,6 +491,17 @@ function handleVisibilityChange() {
  */
 export function initAutoBackup(): () => void {
   if (typeof window === 'undefined') return () => {};
+
+  // 스토어 무수집 모드 또는 클라우드 미설정 시 일체의 외부 네트워크 동기화·리스너를 비활성화
+  if (isStoreZeroDataMode || !isSupabaseConfigured) {
+    useGameStore.getState().setBackupUiMeta({
+      pendingBackup: false,
+      isSyncing: false,
+      lastSyncedAt: null,
+      conflict: null,
+    });
+    return () => {};
+  }
 
   const initialMeta = loadLocalBackupMeta();
   useGameStore.getState().setBackupUiMeta({

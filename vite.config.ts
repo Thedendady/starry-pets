@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import { defineConfig } from 'vite';
+import path from 'node:path';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -7,6 +8,31 @@ import { VitePWA } from 'vite-plugin-pwa';
 const pkg = JSON.parse(
   fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version?: string };
+
+const DEFAULT_SUPPORT_EMAIL = 'kwonis@kcindustrial.com';
+
+/** 빌드 시 VITE_SUPPORT_EMAIL이 지정되어 있으면 정적 /privacy HTML의 문의 이메일을 자동 반영 */
+function privacyEmailPlugin(supportEmail: string): Plugin {
+  return {
+    name: 'starry-pets-privacy-email',
+    closeBundle() {
+      if (!supportEmail || supportEmail === DEFAULT_SUPPORT_EMAIL) return;
+      const targets = [
+        path.resolve('dist/privacy/index.html'),
+        path.resolve('dist/privacy.html'),
+      ];
+      for (const filePath of targets) {
+        if (!fs.existsSync(filePath)) continue;
+        const html = fs.readFileSync(filePath, 'utf8');
+        fs.writeFileSync(
+          filePath,
+          html.split(DEFAULT_SUPPORT_EMAIL).join(supportEmail),
+          'utf8',
+        );
+      }
+    },
+  };
+}
 
 /** 한국 시간(KST, UTC+9) 기준 빌드 타임스탬프 (YYMMDD.HHmm) */
 function getKstBuildTime(): string {
@@ -20,7 +46,11 @@ function getKstBuildTime(): string {
 }
 
 // Vite + React + Tailwind CSS v4 + 코드 스플리팅 + PWA 오프라인 캐싱 설정
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const supportEmail = (env.VITE_SUPPORT_EMAIL || DEFAULT_SUPPORT_EMAIL).trim();
+
+  return {
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version || '1.0.0'),
     __BUILD_TIME__: JSON.stringify(getKstBuildTime()),
@@ -28,6 +58,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    privacyEmailPlugin(supportEmail),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -58,9 +89,16 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // 앱 셸(HTML, JS, CSS)만 프리캐시하고 대용량 음성/이미지는 런타임 캐시로 분리
+        // 앱 셸(HTML, JS, CSS)만 프리캐시하고 대용량 음성/이미지 및 정적 /privacy 페이지는 제외
         globPatterns: ['**/*.{js,css,html}'],
-        globIgnores: ['audio/**', 'assets/**/*.{png,jpg,jpeg,webp,gif,svg,mp3,wav}'],
+        globIgnores: [
+          'audio/**',
+          'assets/**/*.{png,jpg,jpeg,webp,gif,svg,mp3,wav}',
+          'privacy/**',
+          'privacy.html',
+        ],
+        // /privacy, /privacy/, /privacy.html 직접 접속 시 SPA index.html로 가로채지 않도록 제외
+        navigateFallbackDenylist: [/^\/privacy(?:\/.*|\.html)?$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
@@ -145,4 +183,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

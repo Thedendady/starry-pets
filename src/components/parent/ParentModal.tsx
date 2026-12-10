@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Cloud,
   Download,
+  FileText,
   Gift,
   History,
   KeyRound,
@@ -30,6 +31,12 @@ import {
   restorePreviousBackupPoint,
   triggerManualBackupSync,
 } from '../../lib/cloudSync';
+import {
+  PRIVACY_APP_NAME,
+  PRIVACY_EFFECTIVE_DATE,
+  PRIVACY_POLICY_SECTIONS,
+  getSupportEmail,
+} from '../../data/privacyPolicy';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { useGameStore } from '../../store/useGameStore';
 import type { StudyGradeLevel, StudySubject } from '../../types/game';
@@ -112,6 +119,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [newProfileName, setNewProfileName] = useState('');
   const [editingProfileName, setEditingProfileName] = useState('');
   const [showRenameForm, setShowRenameForm] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parentSettings = useGameStore((s) => s.parentSettings);
@@ -163,6 +171,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     setNewProfileName('');
     setEditingProfileName('');
     setShowRenameForm(false);
+    setShowPrivacyModal(false);
 
     let active = true;
     void readServiceWorkerStatus().then((status) => {
@@ -406,13 +415,15 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     }
   };
 
-  const backupBadge = backupConflict
-    ? { label: '충돌 확인 필요', cls: 'bg-[#FFE4E6] text-[#BE123C]' }
-    : isBackupSyncing || isSyncBusy
-      ? { label: '동기화 중...', cls: 'bg-[#E0F2FE] text-[#0369A1]' }
-      : pendingBackup
-        ? { label: '업로드 대기', cls: 'bg-[#FEF3C7] text-[#B45309]' }
-        : { label: '기기에 저장됨', cls: 'bg-[#DCFCE7] text-[#15803D]' };
+  const backupBadge = !isSupabaseConfigured
+    ? { label: '기기 내 안전 저장', cls: 'bg-[#DCFCE7] text-[#15803D]' }
+    : backupConflict
+      ? { label: '충돌 확인 필요', cls: 'bg-[#FFE4E6] text-[#BE123C]' }
+      : isBackupSyncing || isSyncBusy
+        ? { label: '동기화 중...', cls: 'bg-[#E0F2FE] text-[#0369A1]' }
+        : pendingBackup
+          ? { label: '업로드 대기', cls: 'bg-[#FEF3C7] text-[#B45309]' }
+          : { label: '기기에 저장됨', cls: 'bg-[#DCFCE7] text-[#15803D]' };
 
   return createPortal(
     <div
@@ -849,64 +860,75 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               </div>
 
               <div className="cartoon-card-sm bg-white p-2.5 space-y-2">
-                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#6B5E80]">
-                  <span className="truncate">
-                    마지막 클라우드 백업: {formatKoreanTime(lastCloudBackupAt)}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isSyncBusy}
-                    onClick={handleManualSync}
-                    className="cartoon-btn bg-[#E0F2FE] text-[#0369A1] px-2 py-1 text-[10px] font-extrabold flex items-center gap-1 shrink-0"
-                  >
-                    <RefreshCw className={`w-3 h-3 ${isSyncBusy || isBackupSyncing ? 'animate-spin' : ''}`} />
-                    동기화 재시도
-                  </button>
-                </div>
-
-                {/* 충돌 감지 시 3가지 복원 선택지 */}
-                {backupConflict && (
-                  <div className="rounded-xl bg-[#FFE4E6] border-2 border-[#BE123C] p-2.5 space-y-2">
-                    <div className="flex items-start gap-1.5 text-[11px] font-extrabold text-[#881337]">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>
-                        서버에 더 최신 백업({formatKoreanTime(backupConflict.remoteUpdatedAt)})이 있어요. 덮어쓰지 않고 보관 중입니다.
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1">
-                      <button
-                        type="button"
-                        disabled={isSyncBusy}
-                        onClick={() => handleResolveConflict('keep-local')}
-                        className="cartoon-btn bg-[#FFCE31] text-[#2B2338] py-1.5 text-[10px] font-extrabold"
-                      >
-                        로컬 유지
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSyncBusy}
-                        onClick={() => handleResolveConflict('use-server')}
-                        className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] py-1.5 text-[10px] font-extrabold"
-                      >
-                        서버 복원
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSyncBusy || !backupConflict.previousState}
-                        onClick={() => handleResolveConflict('restore-previous')}
-                        className={`cartoon-btn py-1.5 text-[10px] font-extrabold ${
-                          backupConflict.previousState
-                            ? 'bg-white text-[#2B2338]'
-                            : 'bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed'
-                        }`}
-                      >
-                        이전 지점
-                      </button>
-                    </div>
+                {!isSupabaseConfigured ? (
+                  <div className="rounded-xl bg-[#DCFCE7] border border-[#16A34A]/50 px-2.5 py-2 flex items-start gap-2 text-[10.5px] font-extrabold text-[#14532D] leading-snug">
+                    <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#15803D] stroke-[2.5]" />
+                    <span>
+                      기기 내 안전 저장 모드 (외부 서버 전송 없음 · Google Play 가족 정책 준수)
+                    </span>
                   </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#6B5E80]">
+                      <span className="truncate">
+                        마지막 클라우드 백업: {formatKoreanTime(lastCloudBackupAt)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isSyncBusy}
+                        onClick={handleManualSync}
+                        className="cartoon-btn bg-[#E0F2FE] text-[#0369A1] px-2 py-1 text-[10px] font-extrabold flex items-center gap-1 shrink-0"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${isSyncBusy || isBackupSyncing ? 'animate-spin' : ''}`} />
+                        동기화 재시도
+                      </button>
+                    </div>
+
+                    {/* 충돌 감지 시 3가지 복원 선택지 */}
+                    {backupConflict && (
+                      <div className="rounded-xl bg-[#FFE4E6] border-2 border-[#BE123C] p-2.5 space-y-2">
+                        <div className="flex items-start gap-1.5 text-[11px] font-extrabold text-[#881337]">
+                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span>
+                            서버에 더 최신 백업({formatKoreanTime(backupConflict.remoteUpdatedAt)})이 있어요. 덮어쓰지 않고 보관 중입니다.
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1">
+                          <button
+                            type="button"
+                            disabled={isSyncBusy}
+                            onClick={() => handleResolveConflict('keep-local')}
+                            className="cartoon-btn bg-[#FFCE31] text-[#2B2338] py-1.5 text-[10px] font-extrabold"
+                          >
+                            로컬 유지
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSyncBusy}
+                            onClick={() => handleResolveConflict('use-server')}
+                            className="cartoon-btn bg-[#4CC9F0] text-[#2B2338] py-1.5 text-[10px] font-extrabold"
+                          >
+                            서버 복원
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSyncBusy || !backupConflict.previousState}
+                            onClick={() => handleResolveConflict('restore-previous')}
+                            className={`cartoon-btn py-1.5 text-[10px] font-extrabold ${
+                              backupConflict.previousState
+                                ? 'bg-white text-[#2B2338]'
+                                : 'bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed'
+                            }`}
+                          >
+                            이전 지점
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
 
-                {/* 수동 JSON 백업/복원 + 직전 복원 지점 불러오기 */}
+                {/* 수동 JSON 백업/복원 + (클라우드 모드 전용) 직전 복원 지점 불러오기 */}
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
@@ -947,8 +969,21 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
               </div>
             </div>
 
-            {/* 튜토리얼 다시 보기 & 전체 데이터 초기화 */}
+            {/* 개인정보처리방침 · 튜토리얼 다시 보기 · 전체 데이터 초기화 */}
             <div className="space-y-2">
+              <button
+                type="button"
+                data-testid="parent-privacy-btn"
+                onClick={() => {
+                  playClickSound();
+                  setShowPrivacyModal(true);
+                }}
+                className="cartoon-btn w-full bg-[#FFFDF7] text-[#3D2314] py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <FileText className="w-3.5 h-3.5 stroke-[2.5] text-[#7C3AED]" />
+                개인정보처리방침 보기
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1074,6 +1109,86 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
           </div>
         )}
       </div>
+
+      {/* 앱 내 개인정보처리방침 전문 열람 모달 (외부 브라우저 이탈 없음) */}
+      {showPrivacyModal && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-[#2B2338]/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="privacy-policy-modal-title"
+          onClick={() => {
+            playClickSound();
+            setShowPrivacyModal(false);
+          }}
+        >
+          <div
+            className="game-modal-frame w-full max-w-sm max-h-[84dvh] flex flex-col overflow-hidden animate-pop-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#52E082] to-[#34D399] px-4 py-3 text-[#2B180E] shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="w-5 h-5 stroke-[2.5] shrink-0" />
+                <h2 id="privacy-policy-modal-title" className="text-sm font-extrabold font-display truncate">
+                  개인정보처리방침
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setShowPrivacyModal(false);
+                }}
+                aria-label="개인정보처리방침 닫기"
+                className="game-btn game-btn-secondary w-8 h-8 min-h-[32px] rounded-xl p-0 shrink-0"
+              >
+                <X className="w-4 h-4 stroke-[3]" />
+              </button>
+            </div>
+
+            <div className="p-3.5 overflow-y-auto space-y-2.5 text-left">
+              <div className="rounded-xl bg-[#DCFCE7] border border-[#16A34A]/50 p-2.5 space-y-1">
+                <div className="text-xs font-extrabold text-[#14532D]">{PRIVACY_APP_NAME}</div>
+                <div className="text-[10.5px] font-bold text-[#166534]">
+                  시행일: {PRIVACY_EFFECTIVE_DATE} · 개인정보 무수집 원칙
+                </div>
+              </div>
+
+              {PRIVACY_POLICY_SECTIONS.map((sec) => (
+                <div key={sec.title} className="cartoon-card-sm bg-[#FFFDF7] p-2.5 space-y-1">
+                  <h3 className="text-[11.5px] font-extrabold text-[#2B180E]">{sec.title}</h3>
+                  {sec.body.map((paragraph, idx) => (
+                    <p key={idx} className="text-[10.5px] font-bold text-[#5C4636] leading-relaxed">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+              ))}
+
+              <div className="cartoon-card-sm bg-[#FFF8E7] p-2.5 space-y-1">
+                <h3 className="text-[11.5px] font-extrabold text-[#2B180E]">6. 보호자 문의처</h3>
+                <p className="text-[10.5px] font-bold text-[#5C4636] leading-relaxed">
+                  개인정보 보호 및 가족 정책과 관련된 문의는 아래 이메일로 연락해 주세요.
+                </p>
+                <div className="rounded-lg bg-white border border-[#3D2314]/30 px-2.5 py-1.5 text-[11px] font-extrabold text-[#3D2314] select-all">
+                  {getSupportEmail()}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setShowPrivacyModal(false);
+                }}
+                className="game-btn game-btn-mint w-full py-2 text-xs font-extrabold"
+              >
+                확인했어요
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body,
   );

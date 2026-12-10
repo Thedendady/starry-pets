@@ -29,20 +29,29 @@ export interface LocalBackupMeta {
 
 const BACKUP_META_STORAGE_KEY = 'starry-pets-backup-meta-v2';
 
-const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const rawAnonKey = (
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ||
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY as string | undefined) ||
-  ''
-).trim();
+/** Google Play 스토어 출시용 개인정보 무수집 빌드 모드 여부 */
+export const isStoreZeroDataMode =
+  String(import.meta.env.VITE_STORE_ZERO_DATA ?? '').trim().toLowerCase() === 'true';
 
-/** 환경변수(VITE_SUPABASE_URL + 공개 키) 모두 설정된 경우에만 클라우드 백업 활성화 */
-export const isSupabaseConfigured = Boolean(rawUrl && rawAnonKey);
+const rawUrl = isStoreZeroDataMode
+  ? ''
+  : (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
+const rawAnonKey = isStoreZeroDataMode
+  ? ''
+  : (
+      (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ||
+      (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
+      (import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY as string | undefined) ||
+      ''
+    ).trim();
+
+/** 스토어 무수집 모드가 아니고 환경변수(VITE_SUPABASE_URL + 공개 키) 모두 설정된 경우에만 클라우드 백업 활성화 */
+export const isSupabaseConfigured =
+  !isStoreZeroDataMode && Boolean(rawUrl && rawAnonKey);
 
 /**
  * Supabase 클라이언트 인스턴스 (Anonymous Auth 세션 유지로 가족 단위 family_id = auth.uid() 격리)
- * - 환경변수가 없으면 null을 반환해 기존 localStorage 단독 모드로 조용히 동작한다.
+ * - 스토어 무수집 모드(VITE_STORE_ZERO_DATA=true) 또는 환경변수 미설정 시 createClient()를 호출하지 않고 null 반환
  */
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(rawUrl, rawAnonKey, {
@@ -63,7 +72,7 @@ let cachedFamilyIdPromise: Promise<string | null> | null = null;
 
 /** Supabase Anonymous Auth 세션 확보 후 가족 격리 키(family_id = auth.uid()) 반환 */
 export async function ensureAnonymousFamilyId(): Promise<string | null> {
-  if (!supabase || !isSupabaseConfigured) return null;
+  if (isStoreZeroDataMode || !supabase || !isSupabaseConfigured) return null;
 
   try {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -168,7 +177,9 @@ export function saveLocalBackupMeta(meta: LocalBackupMeta): void {
 export async function fetchSingleBackupRecord(
   profileId: BackupRecordKey,
 ): Promise<{ ok: boolean; row: BackupRecordRow | null }> {
-  if (!supabase || !isSupabaseConfigured) return { ok: false, row: null };
+  if (isStoreZeroDataMode || !supabase || !isSupabaseConfigured) {
+    return { ok: false, row: null };
+  }
   const familyId = await ensureAnonymousFamilyId();
   if (!familyId) return { ok: false, row: null };
 
@@ -234,7 +245,7 @@ export async function upsertBackupRecord(
   updatedAtIso: string,
   previousStateJson: Record<string, unknown> | null = null,
 ): Promise<boolean> {
-  if (!supabase || !isSupabaseConfigured) return false;
+  if (isStoreZeroDataMode || !supabase || !isSupabaseConfigured) return false;
   const familyId = await ensureAnonymousFamilyId();
   if (!familyId) return false;
 
@@ -280,7 +291,7 @@ export async function upsertBackupRecord(
 export async function fetchBackupRecords(
   profileIds?: readonly BackupRecordKey[],
 ): Promise<BackupRecordRow[] | null> {
-  if (!supabase || !isSupabaseConfigured) return null;
+  if (isStoreZeroDataMode || !supabase || !isSupabaseConfigured) return null;
   const familyId = await ensureAnonymousFamilyId();
   if (!familyId) return null;
 

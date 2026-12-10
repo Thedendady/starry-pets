@@ -49,7 +49,7 @@ const SUB_TABS: {
   activeBg: string;
 }[] = [
   { id: 'room', label: '방 꾸미기', icon: Home, activeBg: 'bg-[#52E082] text-[#2B180E]' },
-  { id: 'package', label: '테마 패키지', icon: Package, activeBg: 'bg-[#FFE066] text-[#2B180E]' },
+  { id: 'package', label: '무료 세트', icon: Package, activeBg: 'bg-[#FFE066] text-[#2B180E]' },
   { id: 'food', label: '먹이', icon: Cookie, activeBg: 'bg-[#FFB36B] text-[#2B180E]' },
   { id: 'egg', label: '새 알', icon: Egg, activeBg: 'bg-[#C4B5FD] text-[#2B180E]' },
 ];
@@ -404,31 +404,30 @@ export function ShopTab() {
         </div>
       )}
 
-      {/* 2) 스페셜 테마 풀세트 패키지 탭 (4종 풀세트 + 보너스 400★ 결합 상품 · 학부모 게이트 필수) */}
+      {/* 2) v1.0 무료 스페셜 테마 세트 안내 탭 (완전 무료 · 무광고 · 무인앱결제 확정) */}
       {subTab === 'package' && (
         <div className="space-y-2.5">
-          {/* 상단 스페셜 패키지 헤더 배너 */}
-          <div className="cartoon-card bg-gradient-to-r from-[#FFF3BE] via-[#FFE699] to-[#FFD978] p-3 space-y-1.5">
+          {/* 상단 v1.0 완전 무료 헤더 배너 */}
+          <div className="cartoon-card bg-gradient-to-r from-[#DCFCE7] via-[#FFF6CC] to-[#FFE8B6] p-3 space-y-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="game-section-ribbon game-ribbon-pink">
-                <Package className="w-3.5 h-3.5 text-[#BE123C]" />
-                <span>스페셜 테마 풀세트 패키지</span>
+              <span className="game-section-ribbon game-ribbon-mint">
+                <Package className="w-3.5 h-3.5 text-[#15803D]" />
+                <span>v1.0 무료 테마 세트</span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFDF7] border-[1.5px] border-[#3D2314] px-2 py-0.5 text-[9.5px] font-extrabold text-[#15803D]">
                 <ShieldCheck className="w-3 h-3" />
-                학부모 인증 필수
+                완전 무료 · 무광고 · 무결제
               </span>
             </div>
             <p className="text-[11px] font-bold text-[#4A3321] leading-snug">
-              전용 배경 · 침대 · 러그 · 소품 <strong>4종 풀세트</strong>와{' '}
-              <strong className="text-[#B45309]">보너스 별 +400★</strong>가 함께 담긴 스페셜 패키지예요!
+              Starry Pets v1.0은 광고와 유료 결제가 없는 <strong>완전 무료 버전</strong>이에요!
               <span className="block text-[10px] text-[#7D5A44] mt-0.5">
-                · 모든 꾸미기 아이템은 ‘방 꾸미기’에서 학습 별(★)로도 100% 개별 구매할 수 있어요.
+                · 5대 테마 풀세트(배경·침대·러그·소품 4종)를 모두 학습 별(★)로 100% 무료로 모을 수 있어요.
               </span>
             </p>
           </div>
 
-          {/* 5대 테마 풀세트 결합 패키지 카드 목록 */}
+          {/* 5대 테마 풀세트 무료 안내 카드 목록 */}
           <div className="space-y-2.5">
             {THEME_BUNDLE_PACKAGES.map((pkg) => {
               const setMeta = DECOR_THEME_SETS.find((s) => s.name === pkg.setName);
@@ -448,7 +447,7 @@ export function ShopTab() {
                   className="cartoon-card overflow-hidden"
                   style={{ borderColor: '#3D2314' }}
                 >
-                  {/* 패키지 상단 헤더 + 배경 배너 */}
+                  {/* 세트 상단 헤더 + 배경 배너 */}
                   <div
                     className="relative h-20 w-full border-b-2 border-[#3D2314] overflow-hidden"
                     style={{ backgroundColor: setMeta?.accentBg ?? '#FFF3C4' }}
@@ -463,13 +462,9 @@ export function ShopTab() {
                     )}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B180E]/75 via-[#2B180E]/25 to-transparent" />
                     <div className="absolute top-1.5 right-2 flex items-center gap-1">
-                      <span className="cartoon-badge bg-[#FFE066] px-2 py-0.5 text-[10px] font-extrabold text-[#2B180E] flex items-center gap-0.5 font-num">
-                        <img
-                          src="/assets/items/star_coin.webp"
-                          alt="별"
-                          className="w-3.5 h-3.5 object-contain"
-                        />
-                        보너스 +{pkg.bonusStars}★
+                      <span className="cartoon-badge bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-extrabold text-[#14532D] flex items-center gap-0.5">
+                        <Sparkles className="w-3 h-3 text-[#16A34A]" />
+                        v1.0 무료 제공
                       </span>
                     </div>
                     <div className="absolute bottom-1.5 inset-x-2.5 flex items-end justify-between gap-2">
@@ -478,13 +473,13 @@ export function ShopTab() {
                           {pkg.title}
                         </div>
                         <div className="text-[10px] font-bold text-[#FFF3C4] drop-shadow-[0_1px_0_#2B180E]">
-                          4종 풀세트(개별 {individualTotalStars.toLocaleString()}★ 가치) + 보너스 +{pkg.bonusStars}★
+                          4종 풀세트 · 학습 별(★) 100% 무료 획득 (총 {individualTotalStars.toLocaleString()}★)
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* 구성품 4종 목록 + 보유 안내 + 구매 버튼 */}
+                  {/* 구성품 4종 목록 + 보유 안내 + 무료 제공 안내 버튼 */}
                   <div className="p-2.5 space-y-2">
                     <div className="grid grid-cols-4 gap-1.5">
                       {items.map((item) => {
@@ -517,7 +512,7 @@ export function ShopTab() {
                       })}
                     </div>
 
-                    {/* 이미 보유한 구성품 안내 */}
+                    {/* 보유 현황 안내 */}
                     <div
                       className={`rounded-xl border px-2.5 py-1.5 text-[10px] font-extrabold flex items-center justify-between gap-2 ${
                         allOwned
@@ -529,10 +524,10 @@ export function ShopTab() {
                     >
                       <span>
                         {allOwned
-                          ? '✓ 4종 구성품을 모두 보유 중이에요! (중복 구매 주의)'
+                          ? '✓ 4종 구성품을 모두 모았어요!'
                           : ownedCount > 0
-                            ? `이미 보유 중인 구성품 ${ownedCount}종 포함 · 미보유 ${missingCount}종 + 보너스 +${pkg.bonusStars}★`
-                            : `4종 풀세트 전부 미보유 · 보너스 +${pkg.bonusStars}★ 함께 지급`}
+                            ? `이미 보유 중인 구성품 ${ownedCount}종 · 남은 ${missingCount}종을 별(★)로 모을 수 있어요`
+                            : '방 꾸미기 탭에서 학습 별(★)로 4종 모두 무료로 모을 수 있어요'}
                       </span>
                       <span className="font-num shrink-0">
                         {ownedCount}/{items.length}
@@ -543,14 +538,14 @@ export function ShopTab() {
                       type="button"
                       onClick={() => openPackageParentGate(pkg)}
                       className={`game-btn w-full py-2.5 text-xs sm:text-sm gap-1.5 font-display ${
-                        allOwned ? 'game-btn-secondary' : 'game-btn-gold'
+                        allOwned ? 'game-btn-secondary' : 'game-btn-mint'
                       }`}
                     >
-                      <Lock className="w-3.5 h-3.5 stroke-[2.6]" />
+                      <ShieldCheck className="w-3.5 h-3.5 stroke-[2.6]" />
                       <span>
                         {allOwned
-                          ? '구성품 모두 보유 중 · 상품 안내 보기'
-                          : `풀세트 + 보너스 ${pkg.bonusStars}★ 구매 안내 (보호자 인증)`}
+                          ? '4종 모두 보유 중 · v1.0 무료 제공 안내'
+                          : 'v1.0 무료 제공 안내 (보호자 확인)'}
                       </span>
                     </button>
                   </div>
@@ -730,29 +725,29 @@ export function ShopTab() {
         }}
       />
 
-      {/* 유료 스페셜 테마 패키지 학부모 게이트 → 정식 출시 안내 모달 */}
+      {/* v1.0 무료 제공 안내 학부모 게이트 모달 */}
       {gatePackage &&
         createPortal(
           <div
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#3D2314]/60 backdrop-blur-[2px] p-4"
             role="dialog"
             aria-modal="true"
-            aria-label={gatePassed ? 'Google Play 출시 안내' : '학부모 인증 게이트'}
+            aria-label={gatePassed ? 'v1.0 무료 제공 안내' : '학부모 인증 게이트'}
             onClick={closePackageModal}
           >
             <div
               className="game-modal-frame w-full max-w-[360px] overflow-hidden animate-pop-in"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#FFE375] to-[#FFCA3A] px-4 py-3">
+              <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#52E082] to-[#34D399] px-4 py-3">
                 <div className="flex items-center gap-2 text-[#2B180E]">
                   {gatePassed ? (
-                    <Package className="w-5 h-5 stroke-[2.5]" />
+                    <Sparkles className="w-5 h-5 stroke-[2.5]" />
                   ) : (
                     <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
                   )}
                   <h2 className="text-sm font-extrabold font-display">
-                    {gatePassed ? '스페셜 패키지 구매 안내' : '보호자 확인 (학부모 게이트)'}
+                    {gatePassed ? 'v1.0 무료 제공 안내' : '보호자 확인 (학부모 게이트)'}
                   </h2>
                 </div>
                 <button
@@ -776,7 +771,7 @@ export function ShopTab() {
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-extrabold text-[#2B180E]">
-                      유료 패키지 안내는 보호자 인증 후 확인할 수 있어요
+                      v1.0 무료 제공 안내는 보호자 인증 후 확인할 수 있어요
                     </p>
                     <p className="text-[11px] font-bold text-[#6B4630]">
                       {isPinLockActive
@@ -826,22 +821,18 @@ export function ShopTab() {
                 </form>
               ) : (
                 <div className="p-4 space-y-3 text-center">
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FFF3B0] border-2 border-[#3D2314] flex items-center justify-center">
-                    <Package className="w-7 h-7 text-[#B45309]" />
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[#DCFCE7] border-2 border-[#3D2314] flex items-center justify-center">
+                    <Sparkles className="w-7 h-7 text-[#15803D]" />
                   </div>
-                  <div className="space-y-1">
-                    <span className="cartoon-badge bg-[#EDE9FE] text-[#5B21B6] px-2.5 py-0.5 text-[10px] font-extrabold">
-                      {gatePackage.title}
+                  <div className="space-y-1.5">
+                    <span className="cartoon-badge bg-[#DCFCE7] text-[#14532D] px-2.5 py-0.5 text-[10px] font-extrabold">
+                      {gatePackage.setName} · v1.0 완전 무료
                     </span>
-                    <h3 className="text-sm font-extrabold text-[#2B180E] pt-1 leading-snug">
-                      Google Play 스토어 정식 출시 후
-                      <br />
-                      인앱 결제로 구매할 수 있어요
+                    <h3 className="text-sm font-extrabold text-[#2B180E] pt-0.5 leading-snug">
+                      광고·유료 결제 없는 완전 무료 버전!
                     </h3>
-                    <p className="text-[11px] font-bold text-[#6B4630] leading-relaxed">
-                      현재 웹 테스트 빌드에서는 실제 결제가 진행되지 않습니다.
-                      <br />
-                      구성품: <strong>{gatePackage.setName} 4종 풀세트 + 보너스 +{gatePackage.bonusStars}★</strong>
+                    <p className="text-[11.5px] font-bold text-[#5C4636] leading-relaxed">
+                      Starry Pets v1.0은 광고와 유료 결제가 없는 완전 무료 버전이에요! 이 테마의 모든 아이템(배경·침대·러그·소품)은 방 꾸미기 탭에서 학습으로 모은 별(★)로 100% 무료로 모을 수 있어요.
                     </p>
                   </div>
 
@@ -852,7 +843,7 @@ export function ShopTab() {
                     if (ownedCnt <= 0) return null;
                     return (
                       <div className="rounded-xl bg-[#FEF3C7] border border-[#D97706]/60 px-3 py-1.5 text-[10.5px] font-extrabold text-[#92400E]">
-                        현재 이 패키지의 구성품 중 {ownedCnt}/4종을 이미 보유하고 있어요.
+                        현재 이 테마의 구성품 중 {ownedCnt}/4종을 이미 보유하고 있어요.
                       </div>
                     );
                   })()}
@@ -868,7 +859,7 @@ export function ShopTab() {
                       }}
                       className="game-btn game-btn-gold py-2 text-[11px]"
                     >
-                      별(★)로 구경하기
+                      방 꾸미기에서 모으기
                     </button>
                     <button
                       type="button"
