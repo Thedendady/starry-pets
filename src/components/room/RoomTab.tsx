@@ -16,9 +16,7 @@ import {
   ADULT_COMBAT_STAT_BONUS,
   ADULT_MOVE_SPEED_BONUS_PCT,
   ADULT_SKILL_POWER_MULT,
-  PET_GROWTH_THRESHOLDS,
   getPetBasicAttackLabel,
-  getPetLevelCombatBonus,
   getPetNextLevelDeltaPct,
   getPetSpeciesById,
   getPetTotalAdultBonusPct,
@@ -118,9 +116,7 @@ export function RoomTab() {
     currentPet.levelExp ?? 0,
   );
   const adultBaseBonusPct = Math.round(ADULT_COMBAT_STAT_BONUS * 100);
-  const adultLevelBonusPct = Math.round(getPetLevelCombatBonus(growth.level) * 100);
   const totalAdultCombatBonusPct = getPetTotalAdultBonusPct(growth.level);
-  const nextLevelDeltaPct = getPetNextLevelDeltaPct(growth.level);
   const placedCount =
     (roomPlacement.bed ? 1 : 0) +
     (roomPlacement.window ? 1 : 0) +
@@ -196,7 +192,7 @@ export function RoomTab() {
   };
 
   return (
-    <section className="p-2.5 space-y-2.5">
+    <section className="p-2 space-y-2">
       {/* 1. 상단 4:3 고정 비율 미니어처 디오라마 방 스테이지 (내 방이 화면의 주인공) */}
       <RoomStage
         isEditMode={isEditMode}
@@ -268,13 +264,13 @@ export function RoomTab() {
             type="button"
             data-tutorial="room-deco-btn"
             onClick={toggleRoomDeco}
-            className={`game-btn w-full py-2.5 px-3.5 justify-between gap-2 text-xs sm:text-sm ${
+            className={`game-btn w-full py-2 px-3 justify-between gap-2 text-xs sm:text-sm ${
               isDecoOpen ? 'game-btn-mint' : 'game-btn-gold'
             }`}
           >
             <span className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-white/70 border-[1.5px] border-[#3D2314] flex items-center justify-center shrink-0">
-                <Palette className="w-4 h-4 stroke-[2.6]" />
+              <span className="w-6 h-6 rounded-xl bg-white/70 border-[1.5px] border-[#3D2314] flex items-center justify-center shrink-0">
+                <Palette className="w-3.5 h-3.5 stroke-[2.6]" />
               </span>
               <span className="font-display">
                 {isDecoOpen ? '방 꾸미기 닫기' : '내 방 꾸미기'}
@@ -285,7 +281,7 @@ export function RoomTab() {
             </span>
           </button>
 
-          {/* 3. 하단 서랍형 방 꾸미기 OR 퀵 먹이 주기 & 테마 아지트 카드 */}
+          {/* 3. 하단 서랍형 방 꾸미기 OR 퀵 먹이 주기 & 테마 방 컬렉션 (첫 화면 즉시 노출) */}
           {isDecoOpen ? (
             <DecoDrawer
               previewItem={previewItem}
@@ -297,9 +293,9 @@ export function RoomTab() {
               }}
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {/* 퀵 먹이 주기 바 */}
-              <div className="cartoon-card p-2.5 bg-[#FFFDF7] space-y-2">
+              <div className="cartoon-card p-2 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="game-section-ribbon game-ribbon-gold">
                     <Utensils className="w-3 h-3 text-[#B45309] stroke-[2.8]" />
@@ -319,7 +315,7 @@ export function RoomTab() {
                     type="button"
                     data-tutorial="room-feed-snack"
                     onClick={() => handleFeed('normalSnack')}
-                    className={`cartoon-btn px-1.5 py-2 sm:p-2 flex items-center justify-between gap-1 sm:gap-1.5 ${
+                    className={`cartoon-btn px-1.5 py-1.5 sm:p-2 flex items-center justify-between gap-1 sm:gap-1.5 ${
                       foodInventory.normalSnack > 0 && !growth.isMax
                         ? 'bg-gradient-to-b from-[#FFEDD5] to-[#FFE0B2] text-[#3D2314]'
                         : 'bg-[#FBF6EC] text-[#7D5A44]'
@@ -329,13 +325,13 @@ export function RoomTab() {
                       <img
                         src="/assets/items/food_snack.webp"
                         alt="일반 간식"
-                        className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
+                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
                       />
                       <div className="text-left min-w-0">
-                        <div className="text-[11px] sm:text-xs font-extrabold truncate text-[#3D2314]">
+                        <div className="text-[11px] sm:text-xs font-extrabold truncate text-[#3D2314] leading-tight">
                           일반 간식
                         </div>
-                        <div className="text-[10px] font-bold font-num text-[#8B6B53]">
+                        <div className="text-[9.5px] font-bold font-num text-[#8B6B53] leading-tight">
                           +15 EXP
                         </div>
                       </div>
@@ -349,7 +345,7 @@ export function RoomTab() {
                     type="button"
                     data-tutorial="room-feed-meal"
                     onClick={() => handleFeed('specialMeal')}
-                    className={`cartoon-btn px-1.5 py-2 sm:p-2 flex items-center justify-between gap-1 sm:gap-1.5 ${
+                    className={`cartoon-btn px-1.5 py-1.5 sm:p-2 flex items-center justify-between gap-1 sm:gap-1.5 ${
                       foodInventory.specialMeal > 0 && !growth.isMax
                         ? 'bg-gradient-to-b from-[#DCFCE7] to-[#BBF7D0] text-[#3D2314]'
                         : 'bg-[#FBF6EC] text-[#7D5A44]'
@@ -359,13 +355,13 @@ export function RoomTab() {
                       <img
                         src="/assets/items/food_feast.webp"
                         alt="특제 영양식"
-                        className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
+                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
                       />
                       <div className="text-left min-w-0">
-                        <div className="text-[11px] sm:text-xs font-extrabold truncate text-[#3D2314]">
+                        <div className="text-[11px] sm:text-xs font-extrabold truncate text-[#3D2314] leading-tight">
                           특제 영양식
                         </div>
-                        <div className="text-[10px] font-bold font-num text-[#8B6B53]">
+                        <div className="text-[9.5px] font-bold font-num text-[#8B6B53] leading-tight">
                           +40 EXP
                         </div>
                       </div>
@@ -375,84 +371,10 @@ export function RoomTab() {
                     </span>
                   </button>
                 </div>
-                {/* 펫 성장 단계 & 능력 변화 가이드 카드 */}
-                <div className="rounded-2xl bg-gradient-to-b from-[#FFF9EA] to-[#FFF2D4] border-2 border-[#3D2314]/80 p-2.5 space-y-1.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.9)]">
-                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                    <span className="game-section-ribbon game-ribbon-mint text-[10px] px-2 py-0.5">
-                      <Sparkles className="w-3 h-3 text-[#15803D]" />
-                      성장 단계 & 능력 변화 가이드
-                    </span>
-                    {/* 4단계 성장 진행 스텝 칩 */}
-                    <div className="flex items-center gap-1 text-[9px] font-extrabold">
-                      {(['egg', 'baby', 'child', 'adult'] as const).map((st) => {
-                        const order = { egg: 0, baby: 1, child: 2, adult: 3 };
-                        const curOrder = order[currentPet.stage];
-                        const isCur = currentPet.stage === st;
-                        const isDone = order[st] < curOrder;
-                        return (
-                          <span
-                            key={st}
-                            className={`px-1.5 py-0.5 rounded-full border leading-none ${
-                              isCur
-                                ? 'bg-[#FFCF33] text-[#2B180E] border-[#3D2314]'
-                                : isDone
-                                  ? 'bg-[#DCFCE7] text-[#15803D] border-[#16A34A]/50'
-                                  : 'bg-[#FFFDF7] text-[#9A8574] border-[#3D2314]/25'
-                            }`}
-                          >
-                            {st === 'adult' ? '어른(성체)' : getPetStageLabel(st)}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {currentPet.stage === 'egg' ? (
-                    <div className="text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-0.5">
-                      <p className="font-extrabold text-[#B45309]">
-                        🥚 알 상태 · 부화까지 {Math.max(0, PET_GROWTH_THRESHOLDS.baby - currentPet.exp)} EXP 남음
-                      </p>
-                      <p>
-                        · 부화 시 <strong className="text-[#2B180E]">모험·도전의 탑 출전 해금</strong> + 기본 공격{' '}
-                        <strong className="text-[#0369A1]">[{basicAttackLabel}]</strong> & 고유 스킬{' '}
-                        <strong className="text-[#BE123C]">[{speciesMeta.skillName}]</strong> 활성화!
-                      </p>
-                    </div>
-                  ) : currentPet.stage === 'baby' || currentPet.stage === 'child' ? (
-                    <div className="text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-0.5">
-                      <p className="font-extrabold text-[#15803D]">
-                        ✓ 현재 해금 ({getPetStageLabel(currentPet.stage)}): 기본 공격 [{basicAttackLabel}] · 고유 스킬 [{speciesMeta.skillName}]
-                      </p>
-                      <p>
-                        · {currentPet.stage === 'baby'
-                          ? `어린이(${PET_GROWTH_THRESHOLDS.child} EXP) → 어른(성체, ${PET_GROWTH_THRESHOLDS.adult.toLocaleString()} EXP)`
-                          : `다음 단계 어른(성체, ${PET_GROWTH_THRESHOLDS.adult.toLocaleString()} EXP)`}{' '}
-                        진화 시 <strong className="text-[#BE123C]">전 전투 능력치 +{adultBaseBonusPct}%</strong> · 이속 +{ADULT_MOVE_SPEED_BONUS_PCT}% 각성 & 고유 스킬{' '}
-                        <strong className="text-[#7C3AED]">[{speciesMeta.awakenedSkillName}] 위력 ×{ADULT_SKILL_POWER_MULT}</strong> 강화!
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-1">
-                      <div className="rounded-xl bg-[#FFFDF7] border border-[#3D2314]/35 px-2 py-1 text-[10px] font-extrabold text-[#2B180E]">
-                        👑 성체 각성 +{adultBaseBonusPct}% + 성체 Lv.{growth.level} 추가 +{adultLevelBonusPct}% ={' '}
-                        <span className="text-[#BE123C]">총 +{totalAdultCombatBonusPct}% 적용 중</span>{' '}
-                        <span className="text-[#6B4630]">(스킬 위력 ×{ADULT_SKILL_POWER_MULT} · 이속 +{ADULT_MOVE_SPEED_BONUS_PCT}%)</span>
-                      </div>
-                      <p className="text-[10px]">
-                        · 먹이 급여로 성체 레벨업 시 <strong className="text-[#0369A1]">전 능력치 추가 상승(최대 +300%)</strong> · 레벨당 +{PET_LEVELUP_BONUS_STARS}★ & 육성 뱃지 해금!
-                      </p>
-                      {!growth.isMax && (
-                        <p className="text-[10px] font-extrabold text-[#B45309]">
-                          ▶ 다음 Lv.{growth.level + 1} 달성 시 전 능력치 +{nextLevelDeltaPct}% 상승 (필요 {growth.nextThreshold - growth.currentInStage} EXP)
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
               </div>
 
-              {/* 테마 가구 컬렉션 한눈에 보기 (방 꾸미기 동기부여 & 하단 여백 감성 채움) */}
-              <div className="cartoon-card-sm p-2.5 space-y-2">
+              {/* 테마 방 컬렉션 한눈에 보기 (모바일 첫 화면에서 스크롤 없이 즉시 노출) */}
+              <div className="cartoon-card-sm p-2 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="game-section-ribbon game-ribbon-pink">
                     <Sparkles className="w-3.5 h-3.5 text-[#BE123C]" />
@@ -476,6 +398,8 @@ export function RoomTab() {
                     const prog = getThemeSetProgress(setMeta.name, ownedDecorIds);
                     const totalOwned = prog?.totalOwned ?? 0;
                     const totalCount = prog?.totalCount ?? 4;
+                    const furnOwned = prog?.furnitureOwned ?? 0;
+                    const furnTotal = prog?.furnitureTotal ?? 3;
                     const fullComplete = Boolean(prog?.fullRoomComplete);
                     const furnComplete = Boolean(prog?.furnitureComplete);
                     const coverUrl = prog?.themeItem?.imageUrl ?? prog?.furnitureItems[0]?.imageUrl;
@@ -487,7 +411,7 @@ export function RoomTab() {
                           playClickSound();
                           setCollectionPreviewSet(setMeta.name);
                         }}
-                        className="shrink-0 w-[98px] rounded-2xl border-2 border-[#3D2314] border-b-[3.5px] p-1.5 flex flex-col items-center text-center cursor-pointer active:translate-y-[1px] transition-transform"
+                        className="shrink-0 w-[96px] rounded-2xl border-2 border-[#3D2314] border-b-[3.5px] p-1 flex flex-col items-center text-center cursor-pointer active:translate-y-[1px] transition-transform"
                         style={{
                           backgroundColor: fullComplete
                             ? setMeta.accentBg
@@ -496,7 +420,7 @@ export function RoomTab() {
                               : '#FFF9EB',
                         }}
                       >
-                        <div className="w-full h-10 rounded-lg border border-[#3D2314]/35 overflow-hidden bg-[#FFFDF7] flex items-center justify-center">
+                        <div className="w-full h-9 rounded-lg border border-[#3D2314]/35 overflow-hidden bg-[#FFFDF7] flex items-center justify-center">
                           {coverUrl && (
                             <img
                               src={coverUrl}
@@ -506,18 +430,18 @@ export function RoomTab() {
                             />
                           )}
                         </div>
-                        <span className="text-[10px] font-extrabold text-[#3D2314] truncate w-full mt-1">
+                        <span className="text-[9.5px] font-extrabold text-[#3D2314] truncate w-full mt-0.5 leading-tight">
                           {setMeta.shortLabel}
                         </span>
                         <span
-                          className="text-[9px] font-extrabold font-num"
+                          className="text-[8.5px] font-extrabold font-num leading-tight"
                           style={{ color: setMeta.accentText }}
                         >
                           {fullComplete
                             ? '테마 방 4/4 ✨'
                             : furnComplete
                               ? `가구 3/3 · ${totalOwned}/${totalCount}`
-                              : `${totalOwned}/${totalCount} 수집`}
+                              : `가구 ${furnOwned}/${furnTotal} · ${totalOwned}/${totalCount}`}
                         </span>
                       </button>
                     );

@@ -8,13 +8,26 @@ import {
   type BadgeMeta,
 } from '../../data/badges';
 import {
+  ADULT_COMBAT_STAT_BONUS,
+  ADULT_MOVE_SPEED_BONUS_PCT,
+  ADULT_SKILL_POWER_MULT,
+  PET_GROWTH_THRESHOLDS,
   PET_SPECIES_LIST,
+  getPetBasicAttackLabel,
   getPetCombatAbilityTag,
+  getPetLevelCombatBonus,
+  getPetNextLevelDeltaPct,
   getPetSpeciesById,
+  getPetTotalAdultBonusPct,
 } from '../../data/pets';
 import { countUniqueSolvedInStage } from '../../data/quizzes';
 import { STAGE_CONFIGS } from '../../data/stages';
-import { useGameStore } from '../../store/useGameStore';
+import {
+  PET_LEVELUP_BONUS_STARS,
+  getPetGrowthProgress,
+  getPetStageLabel,
+  useGameStore,
+} from '../../store/useGameStore';
 import type { TrophyTier } from '../../types/game';
 import { playClickSound } from '../../utils/sound';
 import { PetIllustration } from './PetIllustration';
@@ -88,6 +101,7 @@ export function ShowcaseModal({
 
   const pets = useGameStore((s) => s.pets);
   const currentPetId = useGameStore((s) => s.currentPetId);
+  const currentPet = useGameStore((s) => s.getCurrentPet());
   const adultPetFigures = useGameStore((s) => s.adultPetFigures);
   const stageProgress = useGameStore((s) => s.stageProgress);
   const unlockedBadgeIds = useGameStore((s) => s.unlockedBadgeIds);
@@ -120,6 +134,19 @@ export function ShowcaseModal({
 
   const petFigureRows = chunkRows(PET_SPECIES_LIST, 3);
   const bossShelfRows = chunkRows(STAGE_CONFIGS, 2);
+
+  // 선택된 대표 펫 기준 성장 단계 & 능력 변화 가이드 수치 계산
+  const currentSpeciesMeta = getPetSpeciesById(currentPet.speciesId);
+  const currentBasicAttack = getPetBasicAttackLabel(currentPet.speciesId);
+  const currentGrowth = getPetGrowthProgress(
+    currentPet.exp,
+    currentPet.level ?? 1,
+    currentPet.levelExp ?? 0,
+  );
+  const adultBaseBonusPct = Math.round(ADULT_COMBAT_STAT_BONUS * 100);
+  const adultLevelBonusPct = Math.round(getPetLevelCombatBonus(currentGrowth.level) * 100);
+  const totalAdultBonusPct = getPetTotalAdultBonusPct(currentGrowth.level);
+  const nextLevelDeltaPct = getPetNextLevelDeltaPct(currentGrowth.level);
 
   const getBadgeProgress = (badge: BadgeMeta): number => {
     if (unlockedBadgeIds.includes(badge.id)) return badge.target;
@@ -312,6 +339,109 @@ export function ShowcaseModal({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* 1-2. 펫 성장 단계 & 능력 변화 가이드 (내 방에서 진열장으로 이동) */}
+            <div className="rounded-2xl bg-gradient-to-b from-[#FFF9EA] to-[#FFF2D4] border-2 border-[#3D2314] border-b-4 p-3 space-y-2 shadow-[inset_0_2px_0_rgba(255,255,255,0.92)]">
+              <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                <span className="game-section-ribbon game-ribbon-mint text-[10.5px] px-2.5 py-0.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#15803D]" />
+                  성장 단계 & 능력 변화 가이드
+                </span>
+                <span className="text-[10px] font-extrabold text-[#6B4630]">
+                  현재 선택: {currentPet.nickname}
+                </span>
+              </div>
+
+              {/* 4단계 성장 타임라인 스텝 칩 */}
+              <div className="grid grid-cols-4 gap-1 text-center text-[9.5px] font-extrabold">
+                {(['egg', 'baby', 'child', 'adult'] as const).map((st) => {
+                  const order = { egg: 0, baby: 1, child: 2, adult: 3 };
+                  const curOrder = order[currentPet.stage];
+                  const isCur = currentPet.stage === st;
+                  const isDone = order[st] < curOrder;
+                  return (
+                    <div
+                      key={st}
+                      className={`px-1.5 py-1 rounded-xl border leading-tight ${
+                        isCur
+                          ? 'bg-[#FFCF33] text-[#2B180E] border-[#3D2314] shadow-[0_2px_0_#3D2314]'
+                          : isDone
+                            ? 'bg-[#DCFCE7] text-[#15803D] border-[#16A34A]/50'
+                            : 'bg-[#FFFDF7] text-[#9A8574] border-[#3D2314]/25'
+                      }`}
+                    >
+                      <div>{st === 'adult' ? '어른(성체)' : getPetStageLabel(st)}</div>
+                      <div className="text-[8px] font-num opacity-85">
+                        {st === 'egg'
+                          ? '0 EXP'
+                          : st === 'baby'
+                            ? `${PET_GROWTH_THRESHOLDS.baby} EXP`
+                            : st === 'child'
+                              ? `${PET_GROWTH_THRESHOLDS.child} EXP`
+                              : '1,800+ Lv'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* 선택된 펫의 현재 단계 해금 & 다음 상승 안내 */}
+              {currentPet.stage === 'egg' ? (
+                <div className="rounded-xl bg-[#FFFDF7] border border-[#3D2314]/30 p-2.5 text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-1">
+                  <p className="font-extrabold text-[#B45309]">
+                    🥚 알 상태 · 부화까지 {Math.max(0, PET_GROWTH_THRESHOLDS.baby - currentPet.exp)} EXP 남음
+                  </p>
+                  <p>
+                    · 부화 시 <strong className="text-[#2B180E]">모험·도전의 탑 출전 해금</strong> + 기본 공격{' '}
+                    <strong className="text-[#0369A1]">[{currentBasicAttack}]</strong> & 고유 스킬{' '}
+                    <strong className="text-[#BE123C]">[{currentSpeciesMeta.skillName}]</strong> 활성화!
+                  </p>
+                </div>
+              ) : currentPet.stage === 'baby' || currentPet.stage === 'child' ? (
+                <div className="rounded-xl bg-[#FFFDF7] border border-[#3D2314]/30 p-2.5 text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-1">
+                  <p className="font-extrabold text-[#15803D]">
+                    ✓ 현재 해금 ({getPetStageLabel(currentPet.stage)}): 기본 공격 [{currentBasicAttack}] · 고유 스킬 [{currentSpeciesMeta.skillName}]
+                  </p>
+                  <p>
+                    · 어른(성체, {PET_GROWTH_THRESHOLDS.adult.toLocaleString()} EXP) 진화 시{' '}
+                    <strong className="text-[#BE123C]">전 전투 능력치 +{adultBaseBonusPct}%</strong> · 이속 +{ADULT_MOVE_SPEED_BONUS_PCT}% 각성 & 각성 스킬{' '}
+                    <strong className="text-[#7C3AED]">[{currentSpeciesMeta.awakenedSkillName}] (위력 ×{ADULT_SKILL_POWER_MULT})</strong> 해금!
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#FFFDF7] border border-[#3D2314]/30 p-2.5 text-[10.5px] font-bold text-[#4A3321] leading-snug space-y-1">
+                  <p className="font-extrabold text-[#2B180E]">
+                    👑 성체 각성 +{adultBaseBonusPct}% + 성체 Lv.{currentGrowth.level} 추가 +{adultLevelBonusPct}% ={' '}
+                    <span className="text-[#BE123C]">총 +{totalAdultBonusPct}% 적용 중</span>
+                  </p>
+                  <p className="text-[10px] text-[#6B4630]">
+                    · 각성 스킬 [{currentSpeciesMeta.awakenedSkillName}] (위력 ×{ADULT_SKILL_POWER_MULT}) · 이속 +{ADULT_MOVE_SPEED_BONUS_PCT}% 적용
+                  </p>
+                  <p className="text-[10px]">
+                    · 먹이로 성체 레벨업(Lv.1~9,999) 시{' '}
+                    <strong className="text-[#0369A1]">전 능력치 추가 상승(최대 +300%)</strong> · 레벨당 +{PET_LEVELUP_BONUS_STARS}★ & 육성 뱃지 해금!
+                  </p>
+                  {!currentGrowth.isMax && (
+                    <p className="text-[10px] font-extrabold text-[#B45309]">
+                      ▶ 다음 Lv.{currentGrowth.level + 1} 달성 시 전 능력치 +{nextLevelDeltaPct}% 상승 (필요 {currentGrowth.nextThreshold - currentGrowth.currentInStage} EXP)
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* 전체 성장 단계별 능력 요약표 */}
+              <div className="grid grid-cols-2 gap-1 text-[9.5px] font-bold text-[#6B4630]">
+                <div className="rounded-lg bg-white/75 border border-[#3D2314]/20 px-2 py-1">
+                  <span className="font-extrabold text-[#2B180E]">🥚 알→아기:</span> 모험 출전·기본 공격/스킬 해금
+                </div>
+                <div className="rounded-lg bg-white/75 border border-[#3D2314]/20 px-2 py-1">
+                  <span className="font-extrabold text-[#2B180E]">🌱 어린이→성체:</span> 능력치 +35% · 스킬 ×1.4
+                </div>
+                <div className="col-span-2 rounded-lg bg-white/75 border border-[#3D2314]/20 px-2 py-1">
+                  <span className="font-extrabold text-[#2B180E]">👑 성체 Lv.1~9,999:</span> 먹이로 무한 레벨업 · 전 능력치 +35% → 최대 +300% 상승
+                </div>
               </div>
             </div>
 

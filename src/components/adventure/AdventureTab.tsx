@@ -29,7 +29,6 @@ import {
   resolveActiveSetBonus,
   resolveEquippedSetStatus,
 } from '../../data/gears';
-import { getUnlockedTowerCheckpoints } from '../../data/tower';
 import {
   getPetCombatAbilityTag,
   getPetLevelCombatBonus,
@@ -81,7 +80,6 @@ interface BulkDeleteConfirm {
 export function AdventureTab() {
   const [subTab, setSubTab] = useState<AdventureSubTab>('lobby');
   const [lobbyMode, setLobbyMode] = useState<'adventure' | 'tower'>('adventure');
-  const [selectedTowerCheckpoint, setSelectedTowerCheckpoint] = useState<number>(1);
   const [activeBattle, setActiveBattle] = useState<
     { mode: 'adventure' } | { mode: 'tower'; startFloor: number } | null
   >(null);
@@ -97,7 +95,6 @@ export function AdventureTab() {
   const adventurePet = useGameStore((s) => s.getAdventurePet());
   const currentStage = useGameStore((s) => s.currentStage);
   const highestStageCleared = useGameStore((s) => s.highestStageCleared);
-  const towerHighestFloor = useGameStore((s) => s.towerHighestFloor);
   const statUpgrades = useGameStore((s) => s.statUpgrades);
   const petSkillLevel = useGameStore((s) => s.getPetSkillLevel(adventurePet.id));
   const equipmentInventory = useGameStore((s) => s.equipmentInventory);
@@ -144,15 +141,6 @@ export function AdventureTab() {
   const isAdult = adventurePet.stage === 'adult';
   const isEggLocked = adventurePet.stage === 'egg';
   const speciesMeta = getPetSpeciesById(adventurePet.speciesId);
-
-
-  // 해금된 최고 체크포인트가 바뀌면 기본 선택값도 최신으로 보정
-  useEffect(() => {
-    const cps = getUnlockedTowerCheckpoints(towerHighestFloor);
-    if (!cps.includes(selectedTowerCheckpoint)) {
-      setSelectedTowerCheckpoint(cps[cps.length - 1] ?? 1);
-    }
-  }, [towerHighestFloor, selectedTowerCheckpoint]);
 
   if (activeBattle) {
     return (
@@ -461,8 +449,6 @@ export function AdventureTab() {
 
           {lobbyMode === 'tower' ? (
             <TowerLobby
-              selectedCheckpoint={selectedTowerCheckpoint}
-              onSelectCheckpoint={setSelectedTowerCheckpoint}
               onStartTower={handleStartTower}
               isEggLocked={isEggLocked}
             />

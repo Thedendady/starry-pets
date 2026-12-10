@@ -36,13 +36,13 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'theme-starry-night', name: '반짝 별빛 우주 방', category: 'theme', price: 380, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, imageUrl: '/assets/rooms/bg_space.webp', primaryColor: '#2E2A5E', secondaryColor: '#483D8B', description: '밤하늘의 별과 행성이 빛나는 신비한 우주 방이에요.' },
   { id: 'theme-forest-night', name: '숲속 별밤 캠핑 방', category: 'theme', price: 360, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, imageUrl: '/assets/rooms/bg_forest_night.webp', primaryColor: '#1E3A5F', secondaryColor: '#6B4E3D', description: '반딧불이와 별빛이 반짝이는 포근한 숲속 밤 방이에요.' },
   { id: 'theme-spring-garden', name: '봄꽃 햇살 정원 방', category: 'theme', price: 340, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, imageUrl: '/assets/rooms/bg_spring_garden.webp', primaryColor: '#FEF9C3', secondaryColor: '#A7F3D0', description: '벚꽃과 민들레가 흩날리는 화사한 봄 정원 방이에요.' },
-  { id: 'theme-winter-snow', name: '겨울 눈송이 오두막', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: true, imageUrl: '/assets/rooms/bg_winter_snow.webp', primaryColor: '#E0F2FE', secondaryColor: '#CBD5E1', description: '[희귀] 포근한 눈송이가 내리는 겨울 방이에요. (상자 또는 400별 직구)' },
-  // 신규 5대 테마 전용 방 배경 (상시 400별 직구, 합계 2,000별 · 기존 랜덤 선물 상자 풀 47종 보존)
-  { id: 'theme-moonlight-observatory', name: '달빛 천문대 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', hasBuiltInWindow: true, floorMinY: 66, floorMinX: 13, floorMaxX: 87, imageUrl: '/assets/rooms/bg_theme_moonlight.webp', primaryColor: '#4A4388', secondaryColor: '#BFA9DC', description: '[달빛 천문대] 둥근 아치 창 너머 보름달과 은하수가 빛나는 전용 천문대 방이에요.' },
-  { id: 'theme-acorn-post', name: '도토리 우체국 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', hasBuiltInWindow: true, floorMinY: 69, floorMinX: 11, floorMaxX: 89, imageUrl: '/assets/rooms/bg_theme_acorn.webp', primaryColor: '#F6E4C2', secondaryColor: '#C57D44', description: '[도토리 우체국] 따뜻한 숲속 햇살과 도토리 우체통이 반겨 주는 원목 방이에요.' },
-  { id: 'theme-coral-cove', name: '산호 조개마을 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', hasBuiltInWindow: true, floorMinY: 63, floorMinX: 14, floorMaxX: 86, imageUrl: '/assets/rooms/bg_theme_coral.webp', primaryColor: '#98E5DD', secondaryColor: '#96DFE6', description: '[산호 조개마을] 진주 조개 창문과 영롱한 물결 바닥이 반짝이는 바닷속 방이에요.' },
-  { id: 'theme-strawberry-bakery', name: '딸기 빵집 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', hasBuiltInWindow: true, floorMinY: 67, floorMinX: 10, floorMaxX: 90, imageUrl: '/assets/rooms/bg_theme_strawberry.webp', primaryColor: '#FFD6DF', secondaryColor: '#F3B89E', description: '[딸기 빵집] 딸기 생크림 몰딩과 체크 타일 바닥이 사랑스러운 달콤 빵집 방이에요.' },
-  { id: 'theme-firefly-library', name: '반딧불 서재 배경', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', hasBuiltInWindow: true, floorMinY: 64, floorMinX: 14, floorMaxX: 86, imageUrl: '/assets/rooms/bg_theme_firefly_library.webp', primaryColor: '#3A5848', secondaryColor: '#C97C44', description: '[반딧불 서재] 노을빛 창문과 책장, 유리병 반딧불 불빛이 포근한 동화 서재 방이에요.' },
+  { id: 'theme-winter-snow', name: '겨울 눈송이 오두막', category: 'theme', price: 400, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: true, imageUrl: '/assets/rooms/bg_winter_snow.webp', primaryColor: '#E0F2FE', secondaryColor: '#CBD5E1', description: '[희귀] 포근한 눈송이가 내리는 겨울 방이에요. (400별 직접 구매)' },
+  // 신규 5대 테마 전용 방 배경 (테마 전용 550별 직구)
+  { id: 'theme-moonlight-observatory', name: '달빛 천문대 배경', category: 'theme', price: 550, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', hasBuiltInWindow: true, floorMinY: 66, floorMinX: 13, floorMaxX: 87, imageUrl: '/assets/rooms/bg_theme_moonlight.webp', primaryColor: '#4A4388', secondaryColor: '#BFA9DC', description: '[달빛 천문대] 둥근 아치 창 너머 보름달과 은하수가 빛나는 전용 천문대 방이에요.' },
+  { id: 'theme-acorn-post', name: '도토리 우체국 배경', category: 'theme', price: 550, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', hasBuiltInWindow: true, floorMinY: 69, floorMinX: 11, floorMaxX: 89, imageUrl: '/assets/rooms/bg_theme_acorn.webp', primaryColor: '#F6E4C2', secondaryColor: '#C57D44', description: '[도토리 우체국] 따뜻한 숲속 햇살과 도토리 우체통이 반겨 주는 원목 방이에요.' },
+  { id: 'theme-coral-cove', name: '산호 조개마을 배경', category: 'theme', price: 550, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', hasBuiltInWindow: true, floorMinY: 63, floorMinX: 14, floorMaxX: 86, imageUrl: '/assets/rooms/bg_theme_coral.webp', primaryColor: '#98E5DD', secondaryColor: '#96DFE6', description: '[산호 조개마을] 진주 조개 창문과 영롱한 물결 바닥이 반짝이는 바닷속 방이에요.' },
+  { id: 'theme-strawberry-bakery', name: '딸기 빵집 배경', category: 'theme', price: 550, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', hasBuiltInWindow: true, floorMinY: 67, floorMinX: 10, floorMaxX: 90, imageUrl: '/assets/rooms/bg_theme_strawberry.webp', primaryColor: '#FFD6DF', secondaryColor: '#F3B89E', description: '[딸기 빵집] 딸기 생크림 몰딩과 체크 타일 바닥이 사랑스러운 달콤 빵집 방이에요.' },
+  { id: 'theme-firefly-library', name: '반딧불 서재 배경', category: 'theme', price: 550, x: 50, y: 50, width: 100, height: 100, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', hasBuiltInWindow: true, floorMinY: 64, floorMinX: 14, floorMaxX: 86, imageUrl: '/assets/rooms/bg_theme_firefly_library.webp', primaryColor: '#3A5848', secondaryColor: '#C97C44', description: '[반딧불 서재] 노을빛 창문과 책장, 유리병 반딧불 불빛이 포근한 동화 서재 방이에요.' },
 
   // ===================== 2. 침대 (7종: 기존 2 PNG + 신규 5종) =====================
   { id: 'bed-cloud-sofa', name: '구름 솜사탕 침대', category: 'bed', price: 0, x: 20, y: 74, width: 22, height: 19, giftBoxExclusive: false, imageUrl: '/assets/furniture/bed_cloud.webp', primaryColor: '#FFFFFF', secondaryColor: '#90E0EF', description: '하늘 구름 위에 누운 듯한 폭신한 기본 침대예요.' },
@@ -51,13 +51,13 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'bed-berry-cake', name: '딸기 생크림 침대', category: 'bed', price: 190, x: 20, y: 74, width: 22, height: 19, giftBoxExclusive: false, imageUrl: '/assets/furniture/bed_cake.webp', primaryColor: '#FF6B9D', secondaryColor: '#FFFDF7', description: '달콤한 딸기 케이크 모양의 폭신한 침대예요.' },
   { id: 'bed-dino-nest', name: '공룡 나뭇잎 둥지', category: 'bed', price: 200, x: 20, y: 75, width: 22, height: 18, giftBoxExclusive: false, imageUrl: '/assets/furniture/bed_dino.webp', primaryColor: '#52E082', secondaryColor: '#D97706', description: '초록 나뭇잎 쿠션이 깔린 튼튼한 공룡 둥지예요.' },
   { id: 'bed-moon-cradle', name: '초승달 요람 침대', category: 'bed', price: 230, x: 20, y: 73, width: 22, height: 20, giftBoxExclusive: false, imageUrl: '/assets/furniture/bed_moon.webp', primaryColor: '#FFCF33', secondaryColor: '#A78BFA', description: '노란 초승달에 기대어 잠드는 포근한 요람이에요.' },
-  { id: 'bed-royal-velvet', name: '황금 왕관 벨벳 침대', category: 'bed', price: 400, x: 20, y: 73, width: 23, height: 20, giftBoxExclusive: true, imageUrl: '/assets/furniture/bed_royal.webp', primaryColor: '#A78BFA', secondaryColor: '#FFCF33', description: '[희귀] 황금 왕관 장식이 빛나는 최고급 침대예요. (상자 또는 400별 직구)' },
-  // 신규 5세트 침대 (기존 랜덤 상자 확률 보존을 위해 상시 직접 구매 전용)
-  { id: 'bed-observatory-dome', name: '천문대 돔 침대', category: 'bed', price: 230, x: 20, y: 73, width: 22, height: 23, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', imageUrl: '/assets/furniture/bed_observatory_dome.webp', primaryColor: '#5B6EC4', secondaryColor: '#F3C669', description: '[달빛 천문대] 반짝이는 달과 별 지붕 아래서 잠드는 아늑한 돔 침대예요.' },
-  { id: 'bed-acorn-house', name: '도토리 침대', category: 'bed', price: 210, x: 20, y: 73, width: 22, height: 23, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', imageUrl: '/assets/furniture/bed_acorn_house.webp', primaryColor: '#8B4F2B', secondaryColor: '#8A9A45', description: '[도토리 우체국] 폭신한 초록 쿠션이 들어 있는 아늑한 도토리 집 침대예요.' },
-  { id: 'bed-pearl-shell', name: '진주조개 침대', category: 'bed', price: 210, x: 20, y: 74, width: 23, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', imageUrl: '/assets/furniture/bed_pearl_shell.webp', primaryColor: '#F7A88C', secondaryColor: '#7AC7B8', description: '[산호 조개마을] 은은한 진주빛 조개껍데기와 민트 쿠션이 어우러진 침대예요.' },
-  { id: 'bed-strawberry-brioche', name: '딸기 브리오슈 침대', category: 'bed', price: 190, x: 20, y: 74, width: 23, height: 21, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', imageUrl: '/assets/furniture/bed_strawberry_brioche.webp', primaryColor: '#E89B48', secondaryColor: '#E04B5A', description: '[딸기 빵집] 갓 구운 브리오슈 빵 속에 딸기 체크 방석이 깔린 침대예요.' },
-  { id: 'bed-open-storybook', name: '펼친 동화책 침대', category: 'bed', price: 220, x: 20, y: 74, width: 23, height: 21, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', imageUrl: '/assets/furniture/bed_open_storybook.webp', primaryColor: '#7B3252', secondaryColor: '#F4DFB6', description: '[반딧불 서재] 반딧불이 날아다니는 동화책 페이지 위에 누워 쉬는 침대예요.' },
+  { id: 'bed-royal-velvet', name: '황금 왕관 벨벳 침대', category: 'bed', price: 400, x: 20, y: 73, width: 23, height: 20, giftBoxExclusive: true, imageUrl: '/assets/furniture/bed_royal.webp', primaryColor: '#A78BFA', secondaryColor: '#FFCF33', description: '[희귀] 황금 왕관 장식이 빛나는 최고급 침대예요. (400별 직접 구매)' },
+  // 신규 5세트 침대 (테마 전용 380별 직구)
+  { id: 'bed-observatory-dome', name: '천문대 돔 침대', category: 'bed', price: 380, x: 20, y: 73, width: 22, height: 23, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', imageUrl: '/assets/furniture/bed_observatory_dome.webp', primaryColor: '#5B6EC4', secondaryColor: '#F3C669', description: '[달빛 천문대] 반짝이는 달과 별 지붕 아래서 잠드는 아늑한 돔 침대예요.' },
+  { id: 'bed-acorn-house', name: '도토리 침대', category: 'bed', price: 380, x: 20, y: 73, width: 22, height: 23, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', imageUrl: '/assets/furniture/bed_acorn_house.webp', primaryColor: '#8B4F2B', secondaryColor: '#8A9A45', description: '[도토리 우체국] 폭신한 초록 쿠션이 들어 있는 아늑한 도토리 집 침대예요.' },
+  { id: 'bed-pearl-shell', name: '진주조개 침대', category: 'bed', price: 380, x: 20, y: 74, width: 23, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', imageUrl: '/assets/furniture/bed_pearl_shell.webp', primaryColor: '#F7A88C', secondaryColor: '#7AC7B8', description: '[산호 조개마을] 은은한 진주빛 조개껍데기와 민트 쿠션이 어우러진 침대예요.' },
+  { id: 'bed-strawberry-brioche', name: '딸기 브리오슈 침대', category: 'bed', price: 380, x: 20, y: 74, width: 23, height: 21, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', imageUrl: '/assets/furniture/bed_strawberry_brioche.webp', primaryColor: '#E89B48', secondaryColor: '#E04B5A', description: '[딸기 빵집] 갓 구운 브리오슈 빵 속에 딸기 체크 방석이 깔린 침대예요.' },
+  { id: 'bed-open-storybook', name: '펼친 동화책 침대', category: 'bed', price: 380, x: 20, y: 74, width: 23, height: 21, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', imageUrl: '/assets/furniture/bed_open_storybook.webp', primaryColor: '#7B3252', secondaryColor: '#F4DFB6', description: '[반딧불 서재] 반딧불이 날아다니는 동화책 페이지 위에 누워 쉬는 침대예요.' },
 
   // ===================== 3. 창문 (6종: 기존 2 PNG + 신규 4종) =====================
   { id: 'window-sunny-wood', name: '햇살 원목 창문', category: 'window', price: 0, x: 22, y: 26, width: 19, height: 22, giftBoxExclusive: false, imageUrl: '/assets/furniture/window_sunny.webp', primaryColor: '#7DD3FC', secondaryColor: '#D97706', description: '파란 하늘과 하얀 구름이 보이는 따뜻한 기본 창문이에요.' },
@@ -65,7 +65,7 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'window-rainbow-arch', name: '무지개 아치 창문', category: 'window', price: 180, x: 22, y: 26, width: 19, height: 22, giftBoxExclusive: false, imageUrl: '/assets/furniture/window_rainbow.webp', primaryColor: '#FF6B9D', secondaryColor: '#FFCF33', description: '창밖으로 선명한 무지개가 떠 있는 아치 창문이에요.' },
   { id: 'window-flower-box', name: '꽃 화분 테라스 창', category: 'window', price: 200, x: 22, y: 27, width: 20, height: 23, giftBoxExclusive: false, imageUrl: '/assets/furniture/window_flower.webp', primaryColor: '#52E082', secondaryColor: '#FF6B9D', description: '창틀에 알록달록 꽃이 활짝 핀 테라스 창문이에요.' },
   { id: 'window-porthole', name: '우주선 둥근 창문', category: 'window', price: 210, x: 22, y: 26, width: 18, height: 21, giftBoxExclusive: false, imageUrl: '/assets/furniture/window_porthole.webp', primaryColor: '#1E1B4B', secondaryColor: '#38BDF8', description: '토성과 별들이 반짝이는 둥근 우주선 창문이에요.' },
-  { id: 'window-heart-curtain', name: '핑크 커튼 창문', category: 'window', price: 400, x: 22, y: 26, width: 20, height: 22, giftBoxExclusive: true, imageUrl: '/assets/furniture/window_curtain.webp', primaryColor: '#F472B6', secondaryColor: '#FFFDF7', description: '[희귀] 레이스 핑크 커튼이 달린 사랑스러운 창문이에요. (상자 또는 400별 직구)' },
+  { id: 'window-heart-curtain', name: '핑크 커튼 창문', category: 'window', price: 400, x: 22, y: 26, width: 20, height: 22, giftBoxExclusive: true, imageUrl: '/assets/furniture/window_curtain.webp', primaryColor: '#F472B6', secondaryColor: '#FFFDF7', description: '[희귀] 레이스 핑크 커튼이 달린 사랑스러운 창문이에요. (400별 직접 구매)' },
 
   // ===================== 4. 러그 (7종: 기존 2 PNG + 신규 5종) =====================
   { id: 'rug-star-yellow', name: '반짝 별님 러그', category: 'rug', price: 0, x: 50, y: 76, width: 38, height: 18, giftBoxExclusive: false, imageUrl: '/assets/furniture/rug_star.webp', primaryColor: '#FFCE31', secondaryColor: '#FFF8D6', description: '방 중앙을 환하게 밝혀주는 노란 별 모양 기본 러그예요.' },
@@ -74,13 +74,13 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'rug-rainbow-oval', name: '무지개 타원 러그', category: 'rug', price: 180, x: 50, y: 76, width: 40, height: 18, giftBoxExclusive: false, imageUrl: '/assets/furniture/rug_rainbow.webp', primaryColor: '#FF6B9D', secondaryColor: '#4CC9F0', description: '알록달록 무지개 줄무늬가 들어간 포근한 러그예요.' },
   { id: 'rug-cloud-fluff', name: '구름 몽실 러그', category: 'rug', price: 190, x: 50, y: 76, width: 38, height: 18, giftBoxExclusive: false, imageUrl: '/assets/furniture/rug_cloud.webp', primaryColor: '#FFFFFF', secondaryColor: '#BAE6FD', description: '구름 위를 걷는 것처럼 부드러운 하얀 러그예요.' },
   { id: 'rug-clover-green', name: '네잎클로버 러그', category: 'rug', price: 200, x: 50, y: 76, width: 36, height: 18, giftBoxExclusive: false, imageUrl: '/assets/furniture/rug_clover.webp', primaryColor: '#52E082', secondaryColor: '#DCFCE7', description: '행운이 가득 찾아올 것 같은 초록 클로버 러그예요.' },
-  { id: 'rug-galaxy-swirl', name: '은하수 마법 러그', category: 'rug', price: 400, x: 50, y: 76, width: 40, height: 18, giftBoxExclusive: true, imageUrl: '/assets/furniture/rug_galaxy.webp', primaryColor: '#7C3AED', secondaryColor: '#38BDF8', description: '[희귀] 은하수가 소용돌이치는 신비한 러그예요. (상자 또는 400별 직구)' },
-  // 신규 5세트 러그 (모양별 실제 바닥 중심 기준 알 접지 보정 적용, 상시 직접 구매 전용)
-  { id: 'rug-star-compass', name: '별자리 방위판 러그', category: 'rug', price: 200, x: 50, y: 76, width: 39, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', imageUrl: '/assets/furniture/rug_star_compass.webp', primaryColor: '#7892D6', secondaryColor: '#F3D27A', description: '[달빛 천문대] 사방에 황금 별이 빛나는 타원형 별자리 방위판 러그예요.' },
-  { id: 'rug-envelope-postmark', name: '편지봉투 러그', category: 'rug', price: 180, x: 50, y: 76, width: 40, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', eggAnchorOffsetX: -0.02, eggAnchorOffsetY: 0.04, imageUrl: '/assets/furniture/rug_envelope_postmark.webp', primaryColor: '#F3D499', secondaryColor: '#667B34', description: '[도토리 우체국] 나뭇잎 우표와 소인이 찍힌 포근한 편지봉투 러그예요.' },
-  { id: 'rug-tide-ripple', name: '잔물결 러그', category: 'rug', price: 190, x: 50, y: 76, width: 40, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', imageUrl: '/assets/furniture/rug_tide_ripple.webp', primaryColor: '#98D5C5', secondaryColor: '#FAD1B4', description: '[산호 조개마을] 조개껍데기와 잔잔한 파도 무늬가 수놓인 민트 러그예요.' },
-  { id: 'rug-strawberry-gingham', name: '딸기꽃 체크 러그', category: 'rug', price: 190, x: 50, y: 76, width: 40, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', eggAnchorOffsetY: 0.03, imageUrl: '/assets/furniture/rug_strawberry_gingham.webp', primaryColor: '#D9434E', secondaryColor: '#FCE9C8', description: '[딸기 빵집] 빨간 깅엄 체크 테두리에 딸기와 꽃이 핀 사랑스러운 러그예요.' },
-  { id: 'rug-firefly-bookmark', name: '반딧불 책갈피 러그', category: 'rug', price: 200, x: 50, y: 76, width: 46, height: 17, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', eggAnchorOffsetX: -0.06, eggAnchorOffsetY: 0.01, imageUrl: '/assets/furniture/rug_firefly_bookmark.webp', primaryColor: '#7B3252', secondaryColor: '#EAB344', description: '[반딧불 서재] 오른쪽 끝이 책갈피처럼 파인 반딧불 자수 롱 러그예요.' },
+  { id: 'rug-galaxy-swirl', name: '은하수 마법 러그', category: 'rug', price: 400, x: 50, y: 76, width: 40, height: 18, giftBoxExclusive: true, imageUrl: '/assets/furniture/rug_galaxy.webp', primaryColor: '#7C3AED', secondaryColor: '#38BDF8', description: '[희귀] 은하수가 소용돌이치는 신비한 러그예요. (400별 직접 구매)' },
+  // 신규 5세트 러그 (테마 전용 320별 직구, 모양별 실제 바닥 중심 기준 알 접지 보정 적용)
+  { id: 'rug-star-compass', name: '별자리 방위판 러그', category: 'rug', price: 320, x: 50, y: 76, width: 39, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', imageUrl: '/assets/furniture/rug_star_compass.webp', primaryColor: '#7892D6', secondaryColor: '#F3D27A', description: '[달빛 천문대] 사방에 황금 별이 빛나는 타원형 별자리 방위판 러그예요.' },
+  { id: 'rug-envelope-postmark', name: '편지봉투 러그', category: 'rug', price: 320, x: 50, y: 76, width: 40, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', eggAnchorOffsetX: -0.02, eggAnchorOffsetY: 0.04, imageUrl: '/assets/furniture/rug_envelope_postmark.webp', primaryColor: '#F3D499', secondaryColor: '#667B34', description: '[도토리 우체국] 나뭇잎 우표와 소인이 찍힌 포근한 편지봉투 러그예요.' },
+  { id: 'rug-tide-ripple', name: '잔물결 러그', category: 'rug', price: 320, x: 50, y: 76, width: 40, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', imageUrl: '/assets/furniture/rug_tide_ripple.webp', primaryColor: '#98D5C5', secondaryColor: '#FAD1B4', description: '[산호 조개마을] 조개껍데기와 잔잔한 파도 무늬가 수놓인 민트 러그예요.' },
+  { id: 'rug-strawberry-gingham', name: '딸기꽃 체크 러그', category: 'rug', price: 320, x: 50, y: 76, width: 40, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', eggAnchorOffsetY: 0.03, imageUrl: '/assets/furniture/rug_strawberry_gingham.webp', primaryColor: '#D9434E', secondaryColor: '#FCE9C8', description: '[딸기 빵집] 빨간 깅엄 체크 테두리에 딸기와 꽃이 핀 사랑스러운 러그예요.' },
+  { id: 'rug-firefly-bookmark', name: '반딧불 책갈피 러그', category: 'rug', price: 320, x: 50, y: 76, width: 46, height: 17, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', eggAnchorOffsetX: -0.06, eggAnchorOffsetY: 0.01, imageUrl: '/assets/furniture/rug_firefly_bookmark.webp', primaryColor: '#7B3252', secondaryColor: '#EAB344', description: '[반딧불 서재] 오른쪽 끝이 책갈피처럼 파인 반딧불 자수 롱 러그예요.' },
 
   // ===================== 5. 장난감 (15종: 다중 배치 가능! 기존 2 PNG + 신규 13종) =====================
   { id: 'toy-block-tower', name: '나무 블록 성', category: 'toy', price: 180, x: 78, y: 74, width: 17, height: 19, giftBoxExclusive: false, imageUrl: '/assets/furniture/toy_blocks.webp', primaryColor: '#4CC9F0', secondaryColor: '#FFCE31', description: '알록달록 나무 블록으로 쌓은 귀여운 장난감 성이에요.' },
@@ -97,13 +97,13 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'toy-fishing', name: '자석 낚시 놀이', category: 'toy', price: 170, x: 46, y: 83, width: 17, height: 14, giftBoxExclusive: false, imageUrl: '/assets/furniture/toy_fishing.webp', primaryColor: '#38BDF8', secondaryColor: '#FFCF33', description: '물고기 친구들을 낚아 올리는 재미있는 낚시 놀이예요.' },
   { id: 'toy-dino-doll', name: '꼬마 공룡 인형', category: 'toy', price: 180, x: 62, y: 78, width: 15, height: 17, giftBoxExclusive: false, imageUrl: '/assets/furniture/toy_dino_plush.webp', primaryColor: '#52E082', secondaryColor: '#FFCF33', description: '말랑말랑 귀엽게 웃고 있는 꼬마 공룡 인형이에요.' },
   { id: 'toy-star-lamp', name: '별빛 무드등', category: 'toy', price: 200, x: 30, y: 64, width: 14, height: 18, giftBoxExclusive: false, imageUrl: '/assets/furniture/toy_moodlamp.webp', primaryColor: '#FFCF33', secondaryColor: '#FEF08A', description: '방 안을 은은하게 비춰 주는 별 모양 무드등이에요.' },
-  { id: 'toy-cushion-sofa', name: '말랑 쿠션 소파', category: 'toy', price: 400, x: 50, y: 62, width: 21, height: 16, giftBoxExclusive: true, imageUrl: '/assets/furniture/toy_sofa.webp', primaryColor: '#A78BFA', secondaryColor: '#EDE9FE', description: '[희귀] 펫 친구들이 나란히 앉는 쿠션 소파예요. (상자 또는 400별 직구)' },
-  // 신규 5세트 바닥 소품 (기존 장난감 다중 배치 슬롯 연동, 상시 직접 구매 전용)
-  { id: 'toy-wooden-telescope', name: '꼬마 천체 망원경', category: 'toy', price: 220, x: 80, y: 72, width: 16, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', imageUrl: '/assets/furniture/toy_wooden_telescope.webp', primaryColor: '#6982CF', secondaryColor: '#F1B953', description: '[달빛 천문대] 밤하늘 별자리를 관찰하는 원목 삼각대 천체 망원경이에요.' },
-  { id: 'toy-acorn-mailbox', name: '도토리 우체통', category: 'toy', price: 190, x: 81, y: 72, width: 15, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', imageUrl: '/assets/furniture/toy_acorn_mailbox.webp', primaryColor: '#5B6F33', secondaryColor: '#A45A2A', description: '[도토리 우체국] 반가운 편지가 쏙 도착하는 도토리 지붕 우체통이에요.' },
-  { id: 'toy-seahorse-rocker', name: '해마 흔들목마', category: 'toy', price: 200, x: 79, y: 74, width: 18, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', imageUrl: '/assets/furniture/toy_seahorse_rocker.webp', primaryColor: '#F37A7B', secondaryColor: '#69B5A8', description: '[산호 조개마을] 흔들흔들 즐겁게 탈 수 있는 분홍 해마 나무 목마예요.' },
-  { id: 'toy-strawberry-pastry-case', name: '딸기 디저트 진열대', category: 'toy', price: 210, x: 80, y: 73, width: 19, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', imageUrl: '/assets/furniture/toy_strawberry_pastry_case.webp', primaryColor: '#D9434E', secondaryColor: '#E5A35C', description: '[딸기 빵집] 딸기 케이크와 타르트가 가득 진열된 미니 빵집 쇼케이스예요.' },
-  { id: 'toy-firefly-lamp', name: '반딧불 독서등', category: 'toy', price: 200, x: 81, y: 72, width: 15, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', imageUrl: '/assets/furniture/toy_firefly_lamp.webp', primaryColor: '#7B3252', secondaryColor: '#98D9B6', description: '[반딧불 서재] 동화책 위에서 반딧불이 은은하게 빛나는 유리 독서등이에요.' },
+  { id: 'toy-cushion-sofa', name: '말랑 쿠션 소파', category: 'toy', price: 400, x: 50, y: 62, width: 21, height: 16, giftBoxExclusive: true, imageUrl: '/assets/furniture/toy_sofa.webp', primaryColor: '#A78BFA', secondaryColor: '#EDE9FE', description: '[희귀] 펫 친구들이 나란히 앉는 쿠션 소파예요. (400별 직접 구매)' },
+  // 신규 5세트 바닥 소품 (테마 전용 280별 직구, 기존 장난감 다중 배치 슬롯 연동)
+  { id: 'toy-wooden-telescope', name: '꼬마 천체 망원경', category: 'toy', price: 280, x: 80, y: 72, width: 16, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '달빛 천문대', imageUrl: '/assets/furniture/toy_wooden_telescope.webp', primaryColor: '#6982CF', secondaryColor: '#F1B953', description: '[달빛 천문대] 밤하늘 별자리를 관찰하는 원목 삼각대 천체 망원경이에요.' },
+  { id: 'toy-acorn-mailbox', name: '도토리 우체통', category: 'toy', price: 280, x: 81, y: 72, width: 15, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '도토리 우체국', imageUrl: '/assets/furniture/toy_acorn_mailbox.webp', primaryColor: '#5B6F33', secondaryColor: '#A45A2A', description: '[도토리 우체국] 반가운 편지가 쏙 도착하는 도토리 지붕 우체통이에요.' },
+  { id: 'toy-seahorse-rocker', name: '해마 흔들목마', category: 'toy', price: 280, x: 79, y: 74, width: 18, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '산호 조개마을', imageUrl: '/assets/furniture/toy_seahorse_rocker.webp', primaryColor: '#F37A7B', secondaryColor: '#69B5A8', description: '[산호 조개마을] 흔들흔들 즐겁게 탈 수 있는 분홍 해마 나무 목마예요.' },
+  { id: 'toy-strawberry-pastry-case', name: '딸기 디저트 진열대', category: 'toy', price: 280, x: 80, y: 73, width: 19, height: 20, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '딸기 빵집', imageUrl: '/assets/furniture/toy_strawberry_pastry_case.webp', primaryColor: '#D9434E', secondaryColor: '#E5A35C', description: '[딸기 빵집] 딸기 케이크와 타르트가 가득 진열된 미니 빵집 쇼케이스예요.' },
+  { id: 'toy-firefly-lamp', name: '반딧불 독서등', category: 'toy', price: 280, x: 81, y: 72, width: 15, height: 22, giftBoxExclusive: false, excludeFromGiftBox: true, setName: '반딧불 서재', imageUrl: '/assets/furniture/toy_firefly_lamp.webp', primaryColor: '#7B3252', secondaryColor: '#98D9B6', description: '[반딧불 서재] 동화책 위에서 반딧불이 은은하게 빛나는 유리 독서등이에요.' },
 
   // ===================== 6. 벽장식 (8종: 다중 배치 가능! 기존 2 PNG + 신규 6종) =====================
   { id: 'wall-star-garland', name: '별·달 파티 가랜드', category: 'wall', price: 150, x: 52, y: 14, width: 32, height: 14, giftBoxExclusive: false, imageUrl: '/assets/furniture/wall_garland.webp', primaryColor: '#FFCE31', secondaryColor: '#FF6B9D', description: '방 분위기를 축제처럼 만들어 주는 별과 달 가랜드예요.' },
@@ -113,7 +113,7 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'wall-cloud-shelf', name: '구름 벽선반', category: 'wall', price: 180, x: 36, y: 34, width: 20, height: 13, giftBoxExclusive: false, imageUrl: '/assets/furniture/wall_shelf.webp', primaryColor: '#FFFFFF', secondaryColor: '#93C5FD', description: '작은 소품을 올려두는 귀여운 구름 모양 선반이에요.' },
   { id: 'wall-rainbow-sticker', name: '무지개 벽 스티커', category: 'wall', price: 160, x: 54, y: 30, width: 21, height: 15, giftBoxExclusive: false, imageUrl: '/assets/furniture/wall_rainbow.webp', primaryColor: '#FF6B9D', secondaryColor: '#FFCF33', description: '벽면을 화사하게 꾸며 주는 파스텔 무지개 스티커예요.' },
   { id: 'wall-chalkboard', name: '꼬마 칠판 보드', category: 'wall', price: 210, x: 62, y: 30, width: 20, height: 16, giftBoxExclusive: false, imageUrl: '', primaryColor: '#15803D', secondaryColor: '#D97706', description: '오늘 공부할 목표를 적어 두는 초록 칠판이에요.' },
-  { id: 'wall-heart-wreath', name: '꽃잎 하트 리스', category: 'wall', price: 400, x: 42, y: 24, width: 16, height: 18, giftBoxExclusive: true, imageUrl: '/assets/furniture/wall_wreath.webp', primaryColor: '#FF6B9D', secondaryColor: '#52E082', description: '[희귀] 예쁜 꽃잎으로 엮은 하트 모양 리스예요. (상자 또는 400별 직구)' },
+  { id: 'wall-heart-wreath', name: '꽃잎 하트 리스', category: 'wall', price: 400, x: 42, y: 24, width: 16, height: 18, giftBoxExclusive: true, imageUrl: '/assets/furniture/wall_wreath.webp', primaryColor: '#FF6B9D', secondaryColor: '#52E082', description: '[희귀] 예쁜 꽃잎으로 엮은 하트 모양 리스예요. (400별 직접 구매)' },
 ];
 
 /** 신규 5대 디자인 테마 세트 메타 정보 (순수 시각·수집 분류용, 별도 능력치/보상 없음) */
@@ -251,7 +251,37 @@ export function getDecorItemById(id: string | null | undefined): DecorItem | und
   return DECOR_ITEM_MAP[id];
 }
 
-/** 선물 상자 뽑기 풀 (기존 47종 100% 보존: 기본 보유 4종 및 상시 직구 전용 신규 가구·배경 제외) */
+/** 스페셜 테마 풀세트 결합 패키지 보너스 별 지급량 */
+export const THEME_PACKAGE_BONUS_STARS = 400;
+
+/** 유료 결합 상품: 테마 4종 풀세트(전용 배경 + 침대 + 러그 + 소품) + 보너스 별(+400★) */
+export interface ThemeBundlePackageMeta {
+  id: string;
+  setName: string;
+  title: string;
+  subtitle: string;
+  bonusStars: number;
+  itemIds: string[];
+}
+
+export const THEME_BUNDLE_PACKAGES: ThemeBundlePackageMeta[] = DECOR_THEME_SETS.map(
+  (setMeta) => {
+    const items = DECOR_ITEMS.filter((i) => i.setName === setMeta.name);
+    const orderedIds = (['theme', 'bed', 'rug', 'toy'] as DecorCategory[])
+      .map((cat) => items.find((i) => i.category === cat)?.id)
+      .filter((id): id is string => Boolean(id));
+    return {
+      id: `pkg-${setMeta.themeId.replace('theme-', '')}`,
+      setName: setMeta.name,
+      title: `${setMeta.name} 풀세트 패키지`,
+      subtitle: '전용 배경 + 침대 + 러그 + 소품 4종 + 보너스 400★',
+      bonusStars: THEME_PACKAGE_BONUS_STARS,
+      itemIds: orderedIds,
+    };
+  },
+);
+
+/** 선물 상자 뽑기 풀 (기존 데이터·스토어 호환용 유지) */
 export const GIFT_BOX_POOL: DecorItem[] = DECOR_ITEMS.filter(
   (item) =>
     !DEFAULT_OWNED_DECOR_IDS.includes(item.id) && !item.excludeFromGiftBox,
