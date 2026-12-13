@@ -38,7 +38,7 @@ const THEME_CARD_META: Record<StageThemeId, ThemeVisualCardMeta> = {
     accentBg: '#DCFCE7',
     accentText: '#15803D',
     chipBorder: '#4ADE80',
-    skyGradient: 'linear-gradient(180deg, #BCEBFF 0%, #E7F9FF 52%, #A6E878 52%, #7CC950 100%)',
+    skyGradient: 'linear-gradient(180deg, #8FD9FF 0%, #8FD9FF 55%, #E7F9FF 100%)',
     lootHint: '일반 · 고급 · 희귀 장비 드랍',
   },
   toy_castle: {
@@ -47,7 +47,7 @@ const THEME_CARD_META: Record<StageThemeId, ThemeVisualCardMeta> = {
     accentBg: '#E0F2FE',
     accentText: '#0369A1',
     chipBorder: '#4CC9F0',
-    skyGradient: 'linear-gradient(180deg, #9AD8FF 0%, #DDF3FF 54%, #FBE6AE 54%, #F5CE7A 100%)',
+    skyGradient: 'linear-gradient(180deg, #89D4FF 0%, #89D4FF 55%, #E7F6FF 100%)',
     lootHint: '고급 · 희귀 · 영웅 장비 드랍',
   },
   candy_forest: {
@@ -56,7 +56,7 @@ const THEME_CARD_META: Record<StageThemeId, ThemeVisualCardMeta> = {
     accentBg: '#FCE7F3',
     accentText: '#BE185D',
     chipBorder: '#F472B6',
-    skyGradient: 'linear-gradient(180deg, #FFD8EB 0%, #FFF2F8 54%, #F9D9E5 54%, #F3B8CE 100%)',
+    skyGradient: 'linear-gradient(180deg, #FFC7E2 0%, #FFC7E2 55%, #FFF4F9 100%)',
     lootHint: '희귀 · 영웅 · 전설 장비 드랍',
   },
   volcano_canyon: {
@@ -65,7 +65,7 @@ const THEME_CARD_META: Record<StageThemeId, ThemeVisualCardMeta> = {
     accentBg: '#FFEDD5',
     accentText: '#C2410C',
     chipBorder: '#FB923C',
-    skyGradient: 'linear-gradient(180deg, #FDBA8C 0%, #FFE4C4 54%, #D99B7E 54%, #B57056 100%)',
+    skyGradient: 'linear-gradient(180deg, #6D2E5E 0%, #6D2E5E 55%, #F2A875 100%)',
     lootHint: '희귀 · 영웅 · 전설 장비 강화 드랍',
   },
   space_station: {
@@ -74,7 +74,7 @@ const THEME_CARD_META: Record<StageThemeId, ThemeVisualCardMeta> = {
     accentBg: '#EDE9FE',
     accentText: '#5B21B6',
     chipBorder: '#A78BFA',
-    skyGradient: 'linear-gradient(180deg, #252058 0%, #423A8A 56%, #5B52A8 56%, #3D367A 100%)',
+    skyGradient: 'linear-gradient(180deg, #17123E 0%, #17123E 55%, #4F3A8E 100%)',
     lootHint: '영웅 · 전설 최상급 세트 장비 드랍',
   },
 };
@@ -83,11 +83,17 @@ const THEME_CARD_META: Record<StageThemeId, ThemeVisualCardMeta> = {
 function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
   if (themeId === 'meadow') {
     return (
-      <svg viewBox="0 0 360 118" className="w-full h-full object-cover" aria-hidden="true">
+      <svg
+        viewBox="0 -92 360 210"
+        preserveAspectRatio="xMidYMax meet"
+        className="w-full h-full block"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#8FD9FF" />
-            <stop offset="68%" stopColor="#DDF6FF" />
+            <stop offset="45%" stopColor="#BFEAFF" />
+            <stop offset="80%" stopColor="#E6F8FF" />
             <stop offset="100%" stopColor="#FFF7DF" />
           </linearGradient>
           <radialGradient id="mLanternGlow" cx="50%" cy="50%" r="50%">
@@ -97,24 +103,44 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
           </radialGradient>
         </defs>
 
-        {/* 맑은 파스텔 하늘 */}
-        <rect width="360" height="118" fill="url(#mSky)" />
+        {/* 맑은 파스텔 하늘 (상단 끝까지 이음새 없이 연장) */}
+        <rect x="-20" y="-96" width="400" height="218" fill="url(#mSky)" />
 
-        {/* 따뜻한 태양 광채 */}
-        <circle cx="312" cy="24" r="22" fill="#FFF3A1" opacity="0.42" />
-        <circle cx="312" cy="24" r="12" fill="#FFE066" stroke="#3D2314" strokeWidth="2" />
+        {/* 상단 하늘: 따뜻한 태양 광채 */}
+        <circle cx="304" cy="-34" r="30" fill="#FFF3A1" opacity="0.4" />
+        <circle cx="304" cy="-34" r="20" fill="#FFF3A1" opacity="0.58" />
+        <circle cx="304" cy="-34" r="13" fill="#FFE066" stroke="#3D2314" strokeWidth="2" />
 
-        {/* 뭉게구름 2덩이 */}
+        {/* 상단 하늘: 뭉게구름 3덩이 */}
         <g fill="#FFFDF7" opacity="0.95">
-          <circle cx="118" cy="24" r="9" />
-          <circle cx="131" cy="20" r="12" />
-          <circle cx="145" cy="24" r="8.5" />
-          <rect x="118" y="23" width="27" height="10" rx="5" />
+          <circle cx="56" cy="-42" r="11" />
+          <circle cx="72" cy="-47" r="14" />
+          <circle cx="88" cy="-42" r="10.5" />
+          <rect x="56" y="-43" width="32" height="12" rx="6" />
 
-          <circle cx="222" cy="21" r="8" />
-          <circle cx="234" cy="18" r="10.5" />
-          <circle cx="246" cy="21" r="7.5" />
-          <rect x="222" y="20" width="24" height="9" rx="4.5" />
+          <circle cx="176" cy="-54" r="10" />
+          <circle cx="190" cy="-59" r="13" />
+          <circle cx="204" cy="-54" r="9.5" />
+          <rect x="176" y="-55" width="28" height="11" rx="5.5" />
+
+          <circle cx="236" cy="-6" r="8.5" />
+          <circle cx="249" cy="-10" r="11" />
+          <circle cx="262" cy="-6" r="8" />
+          <rect x="236" y="-7" width="26" height="9.5" rx="4.5" />
+        </g>
+
+        {/* 상공 반짝이 햇살 & 나비 */}
+        <g fill="#FFFDF7" opacity="0.85">
+          <circle cx="132" cy="-32" r="2.2" />
+          <circle cx="248" cy="-48" r="2.4" fill="#FFE066" />
+          <circle cx="114" cy="-10" r="1.8" />
+        </g>
+        <g stroke="#3D2314" strokeWidth="1.2" transform="translate(142 -16) rotate(-10) scale(0.95)">
+          <ellipse cx="-4" cy="-2" rx="4.5" ry="3.2" fill="#FFE066" />
+          <ellipse cx="4" cy="-2" rx="4.5" ry="3.2" fill="#FFE066" />
+          <ellipse cx="-3" cy="2.5" rx="3" ry="2.2" fill="#FF9BC2" />
+          <ellipse cx="3" cy="2.5" rx="3" ry="2.2" fill="#FF9BC2" />
+          <line x1="0" y1="-4" x2="0" y2="4" strokeWidth="1.4" />
         </g>
 
         {/* 다층 파스텔 언덕 (3겹 원근감) */}
@@ -201,11 +227,17 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
 
   if (themeId === 'toy_castle') {
     return (
-      <svg viewBox="0 0 360 118" className="w-full h-full object-cover" aria-hidden="true">
+      <svg
+        viewBox="0 -92 360 210"
+        preserveAspectRatio="xMidYMax meet"
+        className="w-full h-full block"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="tcSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#89D4FF" />
-            <stop offset="62%" stopColor="#D6F1FF" />
+            <stop offset="48%" stopColor="#C8ECFF" />
+            <stop offset="82%" stopColor="#E6F6FF" />
             <stop offset="100%" stopColor="#FFF5D8" />
           </linearGradient>
           <linearGradient id="tcWall" x1="0" y1="0" x2="0" y2="1">
@@ -219,31 +251,45 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
         </defs>
 
         {/* 파스텔 동화 하늘 */}
-        <rect width="360" height="118" fill="url(#tcSky)" />
+        <rect x="-20" y="-96" width="400" height="218" fill="url(#tcSky)" />
 
-        {/* 몽글몽글 구름 */}
-        <g opacity="0.94">
+        {/* 상단 하늘: 은은한 파스텔 무지개 아치 */}
+        <g fill="none" opacity="0.42">
+          <path d="M52 24 A128 96 0 0 1 308 24" stroke="#FF97A8" strokeWidth="5.5" />
+          <path d="M58 24 A122 90 0 0 1 302 24" stroke="#FFE066" strokeWidth="5.5" />
+          <path d="M64 24 A116 84 0 0 1 296 24" stroke="#87F2AA" strokeWidth="5.5" />
+        </g>
+
+        {/* 몽글몽글 구름 3덩이 (상단까지 배치) */}
+        <g opacity="0.95">
           <g fill="#FFFDF7">
-            <circle cx="52" cy="28" r="10" />
-            <circle cx="66" cy="24" r="13" />
-            <circle cx="81" cy="28" r="9.5" />
-            <rect x="52" y="27" width="29" height="11" rx="5.5" />
+            <circle cx="54" cy="-38" r="11" />
+            <circle cx="69" cy="-43" r="14" />
+            <circle cx="85" cy="-38" r="10.5" />
+            <rect x="54" y="-39" width="31" height="12" rx="6" />
           </g>
           <g fill="#FFFDF7">
-            <circle cx="276" cy="25" r="9.5" />
-            <circle cx="290" cy="21" r="12.5" />
-            <circle cx="305" cy="25" r="9" />
-            <rect x="276" y="24" width="29" height="10.5" rx="5" />
+            <circle cx="272" cy="-42" r="10.5" />
+            <circle cx="288" cy="-47" r="13.5" />
+            <circle cx="304" cy="-42" r="10" />
+            <rect x="272" y="-43" width="32" height="11.5" rx="5.5" />
+          </g>
+          <g fill="#FFFDF7" opacity="0.9">
+            <circle cx="174" cy="-58" r="8.5" />
+            <circle cx="187" cy="-62" r="11" />
+            <circle cx="200" cy="-58" r="8" />
+            <rect x="174" y="-59" width="26" height="9.5" rx="4.5" />
           </g>
         </g>
 
-        {/* 반짝이는 별빛 효과 */}
+        {/* 반짝이는 별빛 효과 (상단 하늘 + 첨탑 주변) */}
         <g>
+          <path d="M136 -30 L138 -25 L143 -23 L138 -21 L136 -16 L134 -21 L129 -23 L134 -25 Z" fill="#FFE066" stroke="#3D2314" strokeWidth="0.9" />
+          <path d="M226 -34 L227.6 -30 L231.6 -28.4 L227.6 -26.8 L226 -22.8 L224.4 -26.8 L220.4 -28.4 L224.4 -30 Z" fill="#FFFDF7" stroke="#E5A300" strokeWidth="0.8" />
           <path d="M138 14 L140 19 L145 21 L140 23 L138 28 L136 23 L131 21 L136 19 Z" fill="#FFE066" stroke="#3D2314" strokeWidth="0.9" />
           <path d="M224 12 L225.6 16 L229.6 17.6 L225.6 19.2 L224 23.2 L222.4 19.2 L218.4 17.6 L222.4 16 Z" fill="#FFFDF7" stroke="#E5A300" strokeWidth="0.8" />
-          <path d="M262 34 L263.2 37 L266.2 38.2 L263.2 39.4 L262 42.4 L260.8 39.4 L257.8 38.2 L260.8 37 Z" fill="#FFE066" />
-          <circle cx="94" cy="22" r="2" fill="#FFFDF7" />
-          <circle cx="206" cy="11" r="1.8" fill="#FFE066" />
+          <circle cx="104" cy="-16" r="2.2" fill="#FFFDF7" />
+          <circle cx="256" cy="-12" r="2.2" fill="#FFE066" />
         </g>
 
         {/* 원경 파스텔 언덕 */}
@@ -364,37 +410,51 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
 
   if (themeId === 'candy_forest') {
     return (
-      <svg viewBox="0 0 360 118" className="w-full h-full object-cover" aria-hidden="true">
+      <svg
+        viewBox="0 -92 360 210"
+        preserveAspectRatio="xMidYMax meet"
+        className="w-full h-full block"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="cfSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#FFC7E2" />
-            <stop offset="65%" stopColor="#FFEBF5" />
+            <stop offset="48%" stopColor="#FFE4F2" />
+            <stop offset="82%" stopColor="#FFF2F8" />
             <stop offset="100%" stopColor="#FFF7F0" />
           </linearGradient>
         </defs>
 
         {/* 달콤한 딸기 우유 하늘 */}
-        <rect width="360" height="118" fill="url(#cfSky)" />
+        <rect x="-20" y="-96" width="400" height="218" fill="url(#cfSky)" />
 
-        {/* 솜사탕 구름 + 반짝이는 별사탕 */}
-        <g fill="#FFFDF7" opacity="0.92">
-          <circle cx="72" cy="24" r="10" />
-          <circle cx="86" cy="20" r="13" />
-          <circle cx="100" cy="24" r="9.5" />
-          <rect x="72" y="23" width="28" height="10" rx="5" />
+        {/* 솜사탕 구름 3덩이 (상단까지 배치) */}
+        <g fill="#FFFDF7" opacity="0.94">
+          <circle cx="62" cy="-38" r="11" />
+          <circle cx="77" cy="-43" r="14" />
+          <circle cx="93" cy="-38" r="10.5" />
+          <rect x="62" y="-39" width="31" height="12" rx="6" />
 
-          <circle cx="272" cy="22" r="9" />
-          <circle cx="286" cy="19" r="11.5" />
-          <circle cx="299" cy="23" r="8.5" />
-          <rect x="272" y="22" width="27" height="9.5" rx="4.5" />
+          <circle cx="174" cy="-54" r="9.5" />
+          <circle cx="188" cy="-58" r="12" />
+          <circle cx="202" cy="-54" r="9" />
+          <rect x="174" y="-55" width="28" height="10.5" rx="5" />
+
+          <circle cx="272" cy="-34" r="10.5" />
+          <circle cx="288" cy="-39" r="13" />
+          <circle cx="303" cy="-34" r="9.5" />
+          <rect x="272" y="-35" width="31" height="11" rx="5.5" />
         </g>
 
-        {/* 별사탕 반짝임 */}
+        {/* 상단 하늘 별사탕 반짝임 */}
         <g>
-          <path d="M134 16 L136 21 L141 23 L136 25 L134 30 L132 25 L127 23 L132 21 Z" fill="#FFE066" stroke="#3D2314" strokeWidth="0.9" />
-          <path d="M226 14 L227.6 18 L231.6 19.6 L227.6 21.2 L226 25.2 L224.4 21.2 L220.4 19.6 L224.4 18 Z" fill="#7CE0FF" stroke="#3D2314" strokeWidth="0.8" />
-          <circle cx="160" cy="15" r="2.2" fill="#FF7EB1" />
-          <circle cx="204" cy="18" r="2" fill="#87F2AA" />
+          <path d="M128 -26 L130 -21 L135 -19 L130 -17 L128 -12 L126 -17 L121 -19 L126 -21 Z" fill="#FFE066" stroke="#3D2314" strokeWidth="0.9" />
+          <path d="M234 -28 L235.6 -24 L239.6 -22.4 L235.6 -20.8 L234 -16.8 L232.4 -20.8 L228.4 -22.4 L232.4 -24 Z" fill="#7CE0FF" stroke="#3D2314" strokeWidth="0.8" />
+          <path d="M134 10 L136 15 L141 17 L136 19 L134 24 L132 19 L127 17 L132 15 Z" fill="#FFE066" stroke="#3D2314" strokeWidth="0.9" />
+          <circle cx="160" cy="-20" r="2.6" fill="#FF7EB1" />
+          <circle cx="206" cy="-14" r="2.4" fill="#87F2AA" />
+          <circle cx="96" cy="-8" r="2.2" fill="#FFE066" />
+          <circle cx="260" cy="-4" r="2.2" fill="#FF7EB1" />
         </g>
 
         {/* 딸기 생크림 언덕 2겹 */}
@@ -450,11 +510,17 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
 
   if (themeId === 'volcano_canyon') {
     return (
-      <svg viewBox="0 0 360 118" className="w-full h-full object-cover" aria-hidden="true">
+      <svg
+        viewBox="0 -92 360 210"
+        preserveAspectRatio="xMidYMax meet"
+        className="w-full h-full block"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="vSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#6D2E5E" />
-            <stop offset="45%" stopColor="#D96B52" />
+            <stop offset="48%" stopColor="#B85358" />
+            <stop offset="78%" stopColor="#E6825C" />
             <stop offset="100%" stopColor="#FFD28A" />
           </linearGradient>
           <radialGradient id="vGlow" cx="50%" cy="50%" r="50%">
@@ -465,7 +531,25 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
         </defs>
 
         {/* 노을빛 자주·호박 하늘 */}
-        <rect width="360" height="118" fill="url(#vSky)" />
+        <rect x="-20" y="-96" width="400" height="218" fill="url(#vSky)" />
+
+        {/* 상단 하늘: 노을빛 달 & 화산 피어오르는 연기 구름 */}
+        <circle cx="298" cy="-40" r="22" fill="#FFE066" opacity="0.22" />
+        <circle cx="298" cy="-40" r="12" fill="#FFE8A3" stroke="#3D2314" strokeWidth="1.8" />
+        <g fill="#F4A88C" opacity="0.34">
+          <circle cx="72" cy="-32" r="12" />
+          <circle cx="88" cy="-36" r="15" />
+          <circle cx="106" cy="-32" r="11" />
+          <circle cx="180" cy="-16" r="13" />
+          <circle cx="194" cy="-30" r="15" />
+          <circle cx="174" cy="-46" r="12" />
+        </g>
+        <g fill="#FFF29C" opacity="0.9">
+          <circle cx="122" cy="-48" r="2.2" />
+          <circle cx="236" cy="-52" r="2" />
+          <circle cx="164" cy="-26" r="2.4" fill="#FF9E64" />
+          <circle cx="204" cy="-18" r="2" />
+        </g>
 
         {/* 원경 자주빛 협곡 절벽 */}
         <g stroke="#3D2314" strokeWidth="2" strokeLinejoin="round">
@@ -520,11 +604,17 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
 
   // space_station
   return (
-    <svg viewBox="0 0 360 118" className="w-full h-full object-cover" aria-hidden="true">
+    <svg
+      viewBox="0 -92 360 210"
+      preserveAspectRatio="xMidYMax meet"
+      className="w-full h-full block"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="sSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#17123E" />
-          <stop offset="55%" stopColor="#352B7A" />
+          <stop offset="52%" stopColor="#2D246A" />
+          <stop offset="82%" stopColor="#46368A" />
           <stop offset="100%" stopColor="#5D4199" />
         </linearGradient>
         <radialGradient id="sNebula" cx="50%" cy="50%" r="50%">
@@ -540,38 +630,43 @@ function ThemeSceneSvg({ themeId }: { themeId: StageThemeId }) {
       </defs>
 
       {/* 깊은 밤하늘 + 성운 그라데이션 */}
-      <rect width="360" height="118" fill="url(#sSky)" />
-      <ellipse cx="115" cy="44" rx="95" ry="34" fill="url(#sNebula)" />
-      <ellipse cx="268" cy="36" rx="82" ry="30" fill="url(#sNebula)" />
+      <rect x="-20" y="-96" width="400" height="218" fill="url(#sSky)" />
+      <ellipse cx="105" cy="-26" rx="108" ry="44" fill="url(#sNebula)" />
+      <ellipse cx="268" cy="-30" rx="94" ry="38" fill="url(#sNebula)" />
+      <ellipse cx="180" cy="28" rx="110" ry="32" fill="url(#sNebula)" />
 
-      {/* 떠다니는 유성 (별똥별 2줄기) */}
+      {/* 떠다니는 유성 (별똥별 2줄기 - 상단 하늘 배치) */}
       <g strokeLinecap="round">
-        <line x1="94" y1="14" x2="128" y2="26" stroke="#FFE066" strokeWidth="2.2" opacity="0.85" />
-        <circle cx="128" cy="26" r="2.8" fill="#FFFDF7" />
-        <line x1="210" y1="12" x2="234" y2="22" stroke="#A5F3FC" strokeWidth="1.8" opacity="0.78" />
-        <circle cx="234" cy="22" r="2.2" fill="#FFFDF7" />
+        <line x1="92" y1="-54" x2="132" y2="-38" stroke="#FFE066" strokeWidth="2.4" opacity="0.88" />
+        <circle cx="132" cy="-38" r="3" fill="#FFFDF7" />
+        <line x1="202" y1="-44" x2="230" y2="-32" stroke="#A5F3FC" strokeWidth="2" opacity="0.82" />
+        <circle cx="230" cy="-32" r="2.4" fill="#FFFDF7" />
       </g>
 
-      {/* 반짝 별과 별자리 */}
-      <g stroke="#C4B5FD" strokeWidth="1.1" opacity="0.55">
+      {/* 반짝 별과 별자리 (상단~중단 고르게 분포) */}
+      <g stroke="#C4B5FD" strokeWidth="1.1" opacity="0.58">
+        <line x1="38" y1="-34" x2="64" y2="-20" />
+        <line x1="64" y1="-20" x2="88" y2="-36" />
         <line x1="38" y1="22" x2="62" y2="34" />
-        <line x1="62" y1="34" x2="84" y2="22" />
       </g>
       <g fill="#FFF3B0">
-        <circle cx="38" cy="22" r="2.3" />
-        <circle cx="62" cy="34" r="2.3" />
-        <circle cx="84" cy="22" r="2.1" />
-        <circle cx="152" cy="18" r="1.8" />
-        <circle cx="332" cy="24" r="2.2" />
-        <circle cx="314" cy="54" r="1.6" fill="#A5F3FC" />
+        <circle cx="38" cy="-34" r="2.4" />
+        <circle cx="64" cy="-20" r="2.4" />
+        <circle cx="88" cy="-36" r="2.2" />
+        <circle cx="164" cy="-58" r="2.1" />
+        <circle cx="182" cy="-20" r="1.9" fill="#A5F3FC" />
+        <circle cx="328" cy="-48" r="2.3" />
+        <circle cx="38" cy="22" r="2.1" />
+        <circle cx="62" cy="34" r="2" />
+        <circle cx="314" cy="24" r="1.8" fill="#A5F3FC" />
       </g>
 
-      {/* 고리가 있는 파스텔 행성 */}
+      {/* 고리가 있는 파스텔 행성 (상단 우측 하늘) */}
       <g>
-        <circle cx="276" cy="36" r="16" fill="#FFA6C9" stroke="#3D2314" strokeWidth="2" />
-        <path d="M262 34 Q276 28 290 34" stroke="#FFD6E8" strokeWidth="2.5" fill="none" opacity="0.8" />
-        <ellipse cx="276" cy="36" rx="30" ry="7.5" fill="none" stroke="#FFE066" strokeWidth="3.2" transform="rotate(-14 276 36)" />
-        <circle cx="242" cy="26" r="4.5" fill="#A5F3FC" stroke="#3D2314" strokeWidth="1.4" />
+        <circle cx="278" cy="-22" r="18" fill="#FFA6C9" stroke="#3D2314" strokeWidth="2" />
+        <path d="M262 -24 Q278 -31 294 -24" stroke="#FFD6E8" strokeWidth="2.5" fill="none" opacity="0.8" />
+        <ellipse cx="278" cy="-22" rx="34" ry="8.5" fill="none" stroke="#FFE066" strokeWidth="3.4" transform="rotate(-14 278 -22)" />
+        <circle cx="240" cy="-34" r="5" fill="#A5F3FC" stroke="#3D2314" strokeWidth="1.5" />
       </g>
 
       {/* 중앙 별빛 관측 돔 */}
@@ -667,6 +762,13 @@ export function AdventureThemePreview({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2B180E]/55 via-[#2B180E]/20 to-transparent"
         />
+
+        {/* 좌측 상단: 단계 배지 (우측 [자세히 보기] 버튼과 좌우 균형) */}
+        <span
+          className="pointer-events-none absolute top-2.5 left-2.5 z-10 min-h-[44px] rounded-2xl bg-[#FFE066]/95 border-2 border-[#3D2314] border-b-[3.5px] px-3.5 py-1.5 flex items-center text-[16px] font-extrabold font-num text-[#2B180E] shadow-sm"
+        >
+          STAGE {currentStage}
+        </span>
 
         <button
           type="button"
