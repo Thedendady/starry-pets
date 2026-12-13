@@ -817,7 +817,7 @@ export function RoomStage({
   const nowTs = performance.now();
 
   return (
-    <div className="relative pb-2 shrink-0">
+    <div className="relative z-0 isolate pb-2 shrink-0">
       {/* 디오라마 하단 받침 그림자 (공중에 살짝 떠 있는 미니어처 룸 입체감) */}
       <div
         aria-hidden="true"
@@ -847,7 +847,7 @@ export function RoomStage({
           onClick={() => {
             if (isEditMode) setSelectedDecor(null);
           }}
-          className="relative w-full aspect-[4/3] rounded-[21px] border-2 border-[#3D2314]/85 overflow-hidden select-none shadow-[inset_0_3px_10px_rgba(61,35,20,0.14)]"
+          className="relative isolate w-full aspect-[4/3] rounded-[21px] border-2 border-[#3D2314]/85 overflow-hidden select-none shadow-[inset_0_3px_10px_rgba(61,35,20,0.14)]"
         >
           {/* 디오라마 상단 테두리 안쪽 따뜻한 미니 전구 가랜드 (CSS 경량, prefers-reduced-motion 준수) */}
           <div
