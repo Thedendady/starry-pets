@@ -57,7 +57,7 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
   }, [menuOpen]);
 
   return (
-    <header className="relative shrink-0 bg-gradient-to-b from-[#FFF1A8] to-[#FFD859] border-b-[3px] border-[#3D2314] px-3 py-2 z-40">
+    <header className="relative shrink-0 bg-gradient-to-b from-[#FFF1A8] to-[#FFD859] border-b-[3px] border-[#3D2314] px-3 py-1.5 z-40">
       <div className="flex items-center justify-between gap-2">
         {/* 좌측: 프로필 메뉴 (자녀 전환 · 소리 · 학부모 설정) */}
         <div className="relative min-w-0">
@@ -73,21 +73,21 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             }}
             aria-label={`프로필 메뉴 열기 (현재 ${activeProfile.name})`}
             aria-expanded={menuOpen}
-            className="game-hud-pill min-h-[48px] max-w-[205px] flex items-center gap-1.5 pl-2 pr-3 text-[#3D2314] cursor-pointer disabled:opacity-60"
+            className="game-hud-pill min-h-[44px] max-w-[205px] flex items-center gap-1.5 pl-1.5 pr-2.5 text-[#3D2314] cursor-pointer disabled:opacity-60"
           >
-            <span className="w-8 h-8 rounded-full bg-[#EDE9FE] border-2 border-[#7C3AED] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-full bg-[#EDE9FE] border-2 border-[#7C3AED] flex items-center justify-center shrink-0">
               <User className="w-4 h-4 text-[#7C3AED] stroke-[2.8]" />
             </span>
-            <span className="truncate text-[18px] font-extrabold font-display">
+            <span className="truncate text-[17px] font-extrabold font-display">
               {activeProfile.name}
             </span>
-            <ChevronDown className="w-5 h-5 stroke-[2.8] shrink-0 text-[#6B4630]" />
+            <ChevronDown className="w-4 h-4 stroke-[2.8] shrink-0 text-[#6B4630]" />
           </button>
         </div>
 
         {/* 우측: 보유 별 잔액 */}
         <div
-          className="game-hud-pill min-h-[48px] flex items-center gap-1.5 px-3 shrink-0"
+          className="game-hud-pill min-h-[44px] flex items-center gap-1.5 px-2.5 shrink-0"
           aria-label={`보유 별 ${stars.toLocaleString()}개`}
           data-testid="star-balance"
         >
@@ -95,9 +95,9 @@ export function TopBar({ onOpenParentModal }: TopBarProps) {
             src="/assets/items/star_coin.webp"
             alt=""
             aria-hidden="true"
-            className="w-7 h-7 object-contain shrink-0"
+            className="w-6 h-6 object-contain shrink-0"
           />
-          <span className="font-num font-extrabold text-[20px] text-[#3D2314] tabular-nums">
+          <span className="font-num font-extrabold text-[19px] text-[#3D2314] tabular-nums">
             {stars.toLocaleString()}
           </span>
         </div>

@@ -132,7 +132,6 @@ function hydrateQuestionsFromIds(ids: string[]): QuizQuestion[] {
  */
 export function StudyTab() {
   const fixedGradeBySubject = useGameStore((s) => s.parentSettings.fixedGradeBySubject);
-  const todayRecord = useGameStore((s) => s.getTodayRecord());
   const solvedQuestionIds = useGameStore((s) => s.solvedQuestionIds);
   const activeQuizSession = useGameStore((s) => s.activeQuizSession);
   const wrongHistory = useGameStore((s) => s.wrongHistory);
@@ -642,7 +641,7 @@ export function StudyTab() {
   if (phase === 'setup') {
     if (showEnglishWordbook) {
       return (
-        <section className="p-3 space-y-3">
+        <section className="h-full overflow-y-auto p-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="kid-title">영어 단어장</h2>
             <div className="flex items-center gap-1.5">
@@ -680,7 +679,7 @@ export function StudyTab() {
 
     if (showMathLab) {
       return (
-        <section className="p-3 space-y-3">
+        <section className="h-full overflow-y-auto p-3 space-y-3">
           <MathConceptExplorer onClose={() => setShowMathLab(false)} />
         </section>
       );
@@ -688,7 +687,7 @@ export function StudyTab() {
 
     if (showKoreanLab) {
       return (
-        <section className="p-3 space-y-3">
+        <section className="h-full overflow-y-auto p-3 space-y-3">
           <KoreanJamoLab onClose={() => setShowKoreanLab(false)} />
         </section>
       );
@@ -704,51 +703,41 @@ export function StudyTab() {
         : { date: todayStr, english: 0, math: 0, korean: 0, claimed: false };
     const questReady =
       !qToday.claimed && qToday.english >= 3 && qToday.math >= 3 && qToday.korean >= 3;
-    const todaySolvedAll =
-      todayRecord.study.english.solved +
-      todayRecord.study.math.solved +
-      todayRecord.study.korean.solved;
 
     const subjectLabel = SUBJECT_META.find((m) => m.id === subject)?.label ?? '학습';
 
     return (
-      <section className="p-3 space-y-3">
-        {/* 1) 오늘의 3분 퀘스트 (간결 요약) */}
-        <div className="kid-panel bg-gradient-to-r from-[#FFF6CC] to-[#FFE8B6] p-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[19px] font-extrabold font-display text-[#2B180E] flex items-center gap-1.5">
-              <Sparkles className="w-5 h-5 text-[#D97706] shrink-0" />
-              오늘의 3분 퀘스트
+      <section className="h-full flex flex-col justify-between gap-2 px-3 py-2 overflow-y-auto">
+        {/* 1) 오늘의 3분 퀘스트 (1줄 슬림 바) */}
+        <div className="shrink-0 kid-panel bg-gradient-to-r from-[#FFF6CC] to-[#FFE8B6] px-2.5 py-1.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[15px] font-extrabold font-display text-[#2B180E] flex items-center gap-1 shrink-0">
+              <Sparkles className="w-4 h-4 text-[#D97706] shrink-0" />
+              3분 퀘스트
             </span>
-            <span className="text-[16px] font-extrabold text-[#5C3D28] font-num">
-              오늘 {todaySolvedAll}문제
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { id: 'english', label: '영어', cnt: qToday.english },
-                { id: 'math', label: '수학', cnt: qToday.math },
-                { id: 'korean', label: '한글', cnt: qToday.korean },
-              ] as const
-            ).map((row) => {
-              const done = row.cnt >= 3;
-              return (
-                <div
-                  key={row.id}
-                  className={`rounded-xl border-2 px-2 py-1.5 text-center ${
-                    done
-                      ? 'bg-[#DCFCE7] border-[#16A34A] text-[#14532D]'
-                      : 'bg-[#FFFDF7] border-[#3D2314]/30 text-[#2B180E]'
-                  }`}
-                >
-                  <span className="text-[16px] font-extrabold">
-                    {row.label} {Math.min(3, row.cnt)}/3 {done ? '✓' : ''}
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { id: 'english', label: '영', cnt: qToday.english },
+                  { id: 'math', label: '수', cnt: qToday.math },
+                  { id: 'korean', label: '한', cnt: qToday.korean },
+                ] as const
+              ).map((row) => {
+                const done = row.cnt >= 3;
+                return (
+                  <span
+                    key={row.id}
+                    className={`rounded-lg border px-1.5 py-0.5 text-[13px] font-extrabold font-num ${
+                      done
+                        ? 'bg-[#DCFCE7] border-[#16A34A] text-[#14532D]'
+                        : 'bg-[#FFFDF7] border-[#3D2314]/30 text-[#2B180E]'
+                    }`}
+                  >
+                    {row.label} {Math.min(3, row.cnt)}/3{done ? '✓' : ''}
                   </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           {questReady && (
@@ -760,37 +749,36 @@ export function StudyTab() {
                   setQuestClaimMsg('3분 퀘스트 완주! +30별과 간식 1개를 받았어요!');
                 }
               }}
-              className="game-btn game-btn-mint w-full text-[18px] gap-1.5"
+              className="game-btn game-btn-mint w-full py-1.5 text-[16px] gap-1.5"
             >
-              <Gift className="w-5 h-5" />
+              <Gift className="w-4 h-4" />
               완주 보상 받기 (+30별 · 간식 1개)
             </button>
           )}
           {questClaimMsg && (
-            <p className="text-[16px] font-extrabold text-[#15803D]">{questClaimMsg}</p>
+            <p className="text-[14px] font-extrabold text-[#15803D]">{questClaimMsg}</p>
           )}
         </div>
 
         {/* 이어 풀기 카드 */}
         {activeQuizSession && (
-          <div className="kid-panel bg-[#FFF3B0] p-3 space-y-2">
-            <div className="text-[18px] font-extrabold text-[#92400E]">
-              📌 풀던 문제가 있어요 ({activeQuizSession.currentIdx + 1}/
-              {activeQuizSession.questionIds.length})
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={resumeSavedSession} className="game-btn game-btn-mint text-[18px]">
-                이어 풀기
+          <div className="shrink-0 kid-panel bg-[#FFF3B0] px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[16px] font-extrabold text-[#92400E] truncate">
+              📌 이어 풀기 ({activeQuizSession.currentIdx + 1}/{activeQuizSession.questionIds.length})
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button type="button" onClick={resumeSavedSession} className="game-btn game-btn-mint px-2.5 py-1 text-[15px]">
+                이어서
               </button>
-              <button type="button" onClick={discardSavedSession} className="game-btn game-btn-secondary text-[18px]">
-                새로 시작
+              <button type="button" onClick={discardSavedSession} className="game-btn game-btn-secondary px-2.5 py-1 text-[15px]">
+                새로
               </button>
             </div>
           </div>
         )}
 
         {/* 2) [영어 · 수학 · 한글] 큰 선택 버튼 */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="shrink-0 grid grid-cols-3 gap-2">
           {SUBJECT_META.map((item) => {
             const Icon = item.icon;
             const active = subject === item.id;
@@ -802,11 +790,11 @@ export function StudyTab() {
                   playClickSound();
                   setSubject(item.id);
                 }}
-                className={`game-btn flex-col py-3 px-2 gap-1 text-[20px] font-display ${
+                className={`game-btn flex-col py-2 px-2 gap-0.5 text-[19px] font-display ${
                   active ? `${item.bg} text-[#2B180E]` : 'game-btn-secondary text-[#5C3D28]'
                 }`}
               >
-                <Icon className="w-6 h-6 stroke-[2.6]" />
+                <Icon className="w-5 h-5 stroke-[2.6]" />
                 <span>{item.label}</span>
               </button>
             );
@@ -814,111 +802,115 @@ export function StudyTab() {
         </div>
 
         {/* 3) 통합 난이도 선택 1묶음 (1~4단계) + 큰 시작 버튼 1개 + 보조 체험 버튼 1개 */}
-        <div className="kid-panel p-3.5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[19px] font-extrabold font-display text-[#2B180E]">
-              {subjectLabel} 난이도
-            </span>
-            {lockedUnifiedLevel !== null ? (
-              <span className="text-[16px] font-extrabold text-[#6D28D9] flex items-center gap-1">
-                <Lock className="w-4 h-4" />
-                학부모 고정
+        <div className="kid-panel p-3 space-y-2 flex-1 min-h-0 flex flex-col justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[18px] font-extrabold font-display text-[#2B180E]">
+                {subjectLabel} 난이도
               </span>
-            ) : subject === 'english' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound();
-                  setSpeechRate((r) => (r === 1 ? 0.7 : 1));
-                }}
-                className="px-3 py-1 rounded-full bg-[#FFF8E7] border-2 border-[#3D2314] text-[16px] font-extrabold text-[#2B180E] flex items-center gap-1 cursor-pointer"
-              >
-                <Snail className="w-4 h-4" />
-                {speechRate === 0.7 ? '느리게 0.7x' : '보통 1.0x'}
-              </button>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            {([1, 2, 3, 4] as UnifiedLevel[]).map((lv) => {
-              const meta = UNIFIED_LEVEL_META[lv];
-              const isSelected = effectiveLevel === lv;
-              const isDisabled = lockedUnifiedLevel !== null && lockedUnifiedLevel !== lv;
-              return (
+              {lockedUnifiedLevel !== null ? (
+                <span className="text-[15px] font-extrabold text-[#6D28D9] flex items-center gap-1">
+                  <Lock className="w-4 h-4" />
+                  학부모 고정
+                </span>
+              ) : subject === 'english' ? (
                 <button
-                  key={lv}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    playClickSound();
-                    setSelectedLevel(lv);
-                  }}
-                  className={`game-btn flex-col py-2.5 px-2 text-center ${
-                    isSelected ? 'game-btn-gold' : 'game-btn-secondary'
-                  }`}
-                >
-                  <span className="text-[18px] font-extrabold leading-tight">
-                    {meta.label}
-                  </span>
-                  <span className="text-[15px] font-bold opacity-80 leading-tight">
-                    {meta.sub}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 영어 2~4단계에서만 4대 테스트 유형 선택 칩 노출 (1단계 유치원은 알파벳·그림 듣기 전용) */}
-          {subject === 'english' && effectiveLevel >= 2 && (
-            <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pt-0.5">
-              {(['mixed', 'definition', 'blank', 'meaning', 'spelling'] as const).map((m) => (
-                <button
-                  key={m}
                   type="button"
                   onClick={() => {
                     playClickSound();
-                    setEnglishTestMode(m);
+                    setSpeechRate((r) => (r === 1 ? 0.7 : 1));
                   }}
-                  className={`shrink-0 px-3 py-1.5 rounded-full border-2 border-[#3D2314] text-[16px] font-extrabold cursor-pointer ${
-                    englishTestMode === m ? 'bg-[#7EE1FF] text-[#2B180E]' : 'bg-[#FFFDF7] text-[#5C3D28]'
-                  }`}
+                  className="px-2.5 py-0.5 rounded-full bg-[#FFF8E7] border-2 border-[#3D2314] text-[15px] font-extrabold text-[#2B180E] flex items-center gap-1 cursor-pointer"
                 >
-                  {m === 'mixed' ? '전체 섞기' : ENGLISH_TEST_MODE_META[m].label}
+                  <Snail className="w-4 h-4" />
+                  {speechRate === 0.7 ? '느리게 0.7x' : '보통 1.0x'}
                 </button>
-              ))}
+              ) : null}
             </div>
-          )}
 
-          {/* 큰 시작 버튼 1개 */}
-          <button
-            type="button"
-            data-tutorial="study-start-btn"
-            onClick={() => startUnifiedStudy()}
-            className="game-btn game-btn-mint kid-cta w-full gap-2"
-          >
-            <Play className="w-6 h-6 fill-[#2B180E]" />
-            <span>
-              {subjectLabel} {UNIFIED_LEVEL_META[effectiveLevel].short} 시작!
-            </span>
-          </button>
+            <div className="grid grid-cols-2 gap-2">
+              {([1, 2, 3, 4] as UnifiedLevel[]).map((lv) => {
+                const meta = UNIFIED_LEVEL_META[lv];
+                const isSelected = effectiveLevel === lv;
+                const isDisabled = lockedUnifiedLevel !== null && lockedUnifiedLevel !== lv;
+                return (
+                  <button
+                    key={lv}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => {
+                      playClickSound();
+                      setSelectedLevel(lv);
+                    }}
+                    className={`game-btn flex-col py-2 px-2 text-center ${
+                      isSelected ? 'game-btn-gold' : 'game-btn-secondary'
+                    }`}
+                  >
+                    <span className="text-[17px] font-extrabold leading-tight">
+                      {meta.label}
+                    </span>
+                    <span className="text-[14px] font-bold opacity-80 leading-tight">
+                      {meta.sub}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* 보조 체험 버튼 1개 (영어 단어장 / 수학 개념 탐구 / 한글 자모 놀이터) */}
-          <button
-            type="button"
-            onClick={() => {
-              playClickSound();
-              if (subject === 'english') setShowEnglishWordbook(true);
-              else if (subject === 'math') setShowMathLab(true);
-              else setShowKoreanLab(true);
-            }}
-            className="game-btn game-btn-secondary w-full text-[18px]"
-          >
-            {subject === 'english'
-              ? '📖 영어 단어장 구경하기'
-              : subject === 'math'
-                ? '🧭 수학 개념 탐구 (시계·분수·도형)'
-                : '🔤 한글 자모 결합 놀이터'}
-          </button>
+            {/* 영어 2~4단계에서만 4대 테스트 유형 선택 칩 노출 (1단계 유치원은 알파벳·그림 듣기 전용) */}
+            {subject === 'english' && effectiveLevel >= 2 && (
+              <div className="flex gap-1.5 overflow-x-auto hide-scrollbar">
+                {(['mixed', 'definition', 'blank', 'meaning', 'spelling'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      playClickSound();
+                      setEnglishTestMode(m);
+                    }}
+                    className={`shrink-0 px-2.5 py-1 rounded-full border-2 border-[#3D2314] text-[15px] font-extrabold cursor-pointer ${
+                      englishTestMode === m ? 'bg-[#7EE1FF] text-[#2B180E]' : 'bg-[#FFFDF7] text-[#5C3D28]'
+                    }`}
+                  >
+                    {m === 'mixed' ? '전체 섞기' : ENGLISH_TEST_MODE_META[m].label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5 pt-1">
+            {/* 큰 시작 버튼 1개 */}
+            <button
+              type="button"
+              data-tutorial="study-start-btn"
+              onClick={() => startUnifiedStudy()}
+              className="game-btn game-btn-mint kid-cta w-full gap-2"
+            >
+              <Play className="w-6 h-6 fill-[#2B180E]" />
+              <span>
+                {subjectLabel} {UNIFIED_LEVEL_META[effectiveLevel].short} 시작!
+              </span>
+            </button>
+
+            {/* 보조 체험 버튼 1개 (영어 단어장 / 수학 개념 탐구 / 한글 자모 놀이터) */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                if (subject === 'english') setShowEnglishWordbook(true);
+                else if (subject === 'math') setShowMathLab(true);
+                else setShowKoreanLab(true);
+              }}
+              className="game-btn game-btn-secondary w-full py-2 text-[17px]"
+            >
+              {subject === 'english'
+                ? '📖 영어 단어장 구경하기'
+                : subject === 'math'
+                  ? '🧭 수학 개념 탐구 (시계·분수·도형)'
+                  : '🔤 한글 자모 결합 놀이터'}
+            </button>
+          </div>
         </div>
 
         {/* 4) 오늘의 복습 (0개일 때는 부담 없는 한 줄 상태, 1개 이상일 때만 강조 버튼) */}
@@ -926,18 +918,18 @@ export function StudyTab() {
           <button
             type="button"
             onClick={startNextDayReviewSet}
-            className="game-btn game-btn-primary w-full py-3.5 px-4 text-[19px] justify-between"
+            className="shrink-0 game-btn game-btn-primary w-full py-2.5 px-3.5 text-[18px] justify-between"
           >
             <span className="flex items-center gap-2">
               <RotateCcw className="w-5 h-5 stroke-[2.6]" />
               <span>오늘의 복습 (별 1.5배)</span>
             </span>
-            <span className="px-3 py-0.5 rounded-full bg-[#FFFDF7] text-[#2B180E] border-2 border-[#3D2314] font-num text-[17px]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FFFDF7] text-[#2B180E] border-2 border-[#3D2314] font-num text-[16px]">
               {dueReviewItems.length}문제
             </span>
           </button>
         ) : (
-          <div className="rounded-2xl bg-[#FFFDF7]/85 border border-[#3D2314]/25 px-3.5 py-2.5 flex items-center justify-between text-[16px] font-bold text-[#5C3D28]">
+          <div className="shrink-0 rounded-2xl bg-[#FFFDF7]/85 border border-[#3D2314]/25 px-3 py-2 flex items-center justify-between text-[15px] font-bold text-[#5C3D28]">
             <span className="flex items-center gap-1.5">
               <RotateCcw className="w-4 h-4 shrink-0" />
               오늘의 복습
@@ -952,7 +944,7 @@ export function StudyTab() {
   // ==================== 2. 오답 복습 타임 안내 ====================
   if (phase === 'review_intro') {
     return (
-      <section className="p-4 flex flex-col items-center justify-center min-h-full">
+      <section className="h-full overflow-y-auto p-4 flex flex-col items-center justify-center">
         <div className="kid-panel w-full p-5 text-center space-y-4 animate-pop-in">
           <h2 className="kid-title">틀린 {wrongQueue.length}문제 다시 풀기</h2>
           <p className="kid-body">
@@ -980,7 +972,7 @@ export function StudyTab() {
       : earnedQuestionStars + STUDY_SET_COMPLETE_BONUS;
 
     return (
-      <section className="p-4 flex flex-col items-center justify-center min-h-full">
+      <section className="h-full overflow-y-auto p-4 flex flex-col items-center justify-center">
         <div className="kid-panel w-full overflow-hidden text-center animate-pop-in">
           <div className="bg-[#FFE066] border-b-[3px] border-[#3D2314] p-4">
             <h2 className="kid-title">
@@ -1092,26 +1084,32 @@ export function StudyTab() {
   const em = currentQuestion.englishMeta;
 
   return (
-    <section className={isKeyboardOpen ? 'p-2.5 pb-8 space-y-2' : 'p-3.5 pb-10 space-y-3.5'}>
+    <section
+      className={
+        isKeyboardOpen
+          ? 'h-full overflow-y-auto px-2.5 py-2 space-y-2'
+          : 'h-full overflow-y-auto px-3 py-2 flex flex-col justify-between gap-2.5'
+      }
+    >
       {/* 상단: [나가기]와 [현재 / 전체]만 유지 */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="shrink-0 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={exitToSetup}
-          className="game-btn game-btn-secondary px-3.5 text-[18px] gap-1.5"
+          className="game-btn game-btn-secondary px-3 py-1.5 text-[17px] gap-1.5"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.8]" />
           <span>나가기</span>
         </button>
 
-        <div className="px-4 py-2 rounded-2xl bg-[#FFFDF7] border-2 border-[#3D2314] text-[19px] font-extrabold font-num text-[#2B180E]">
+        <div className="px-3.5 py-1.5 rounded-2xl bg-[#FFFDF7] border-2 border-[#3D2314] text-[18px] font-extrabold font-num text-[#2B180E]">
           {isReviewMode ? '복습 ' : ''}
           {currentIdx + 1} / {questions.length}
         </div>
       </div>
 
       {/* 문제 본문 카드 (큰 글씨 + 자동/원터치 큰 소리 듣기 버튼) */}
-      <div className="kid-panel p-4 space-y-3">
+      <div className="kid-panel p-3.5 space-y-2.5">
         {(clip || em) && (
           <div className="flex items-center gap-2 flex-wrap">
             {em ? (

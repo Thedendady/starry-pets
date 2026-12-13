@@ -329,10 +329,17 @@ export function RoomTab() {
     Boolean(celebratingSetName);
 
   return (
-    <section className="p-3 space-y-3">
+    <section className="h-full flex flex-col gap-2 px-3 py-2 overflow-hidden">
       {/* 1. 대표 펫과 꾸민 방 (4:3 디오라마, .no-kid-scale로 그림·좌표 비율 100% 보존) */}
-      <div className="no-kid-scale">
+      <div
+        className={`no-kid-scale w-full ${
+          isDecoOpen
+            ? 'h-[38%] min-h-[175px] max-h-[245px] shrink-0'
+            : 'flex-1 min-h-0'
+        }`}
+      >
         <RoomStage
+          fitContainer
           isEditMode={isEditMode}
           isViewMode={isViewMode}
           isModalOpen={anyModalOpen}
@@ -355,20 +362,20 @@ export function RoomTab() {
       {levelUpBanner && (
         <div
           role="status"
-          className="kid-panel bg-[#FFF3B0] px-4 py-3 flex items-center justify-between gap-2 animate-pop-in"
+          className="kid-panel bg-[#FFF3B0] px-3.5 py-2 flex items-center justify-between gap-2 animate-pop-in shrink-0"
         >
           <div className="min-w-0">
-            <div className="text-[18px] font-extrabold text-[#2B180E]">
+            <div className="text-[17px] font-extrabold text-[#2B180E] truncate">
               🎉 {levelUpBanner.petName} Lv.{levelUpBanner.newLevel} 달성! (+{levelUpBanner.bonusStars}★)
             </div>
-            <p className="text-[16px] font-bold text-[#6B4630]">
+            <p className="text-[15px] font-bold text-[#6B4630] truncate">
               전투 능력치 +{levelUpBanner.prevBonusPct}% → +{levelUpBanner.newBonusPct}%
             </p>
           </div>
           <button
             type="button"
             onClick={() => setLevelUpBanner(null)}
-            className="game-btn game-btn-secondary px-3 text-[16px] shrink-0"
+            className="game-btn game-btn-secondary px-3 py-1 text-[15px] shrink-0"
           >
             확인
           </button>
@@ -377,11 +384,11 @@ export function RoomTab() {
 
       {/* 방 구경 모드 안내 */}
       {isViewMode ? (
-        <div className="kid-panel p-4 text-center space-y-2 animate-pop-in">
-          <p className="text-[20px] font-extrabold font-display text-[#2B180E]">
+        <div className="kid-panel p-3 text-center space-y-2 animate-pop-in shrink-0">
+          <p className="text-[19px] font-extrabold font-display text-[#2B180E]">
             우리 펫의 방을 구경하고 있어요!
           </p>
-          <p className="kid-sub">
+          <p className="text-[15px] font-bold text-[#5C3D28]">
             펫을 톡톡 눌러 쓰다듬거나 아래 버튼으로 돌아갈 수 있어요.
           </p>
           <button
@@ -390,92 +397,93 @@ export function RoomTab() {
               playClickSound();
               setIsViewMode(false);
             }}
-            className="game-btn game-btn-gold w-full text-[18px]"
+            className="game-btn game-btn-gold w-full py-2.5 text-[18px]"
           >
             구경 끝내기
           </button>
         </div>
       ) : (
         <>
-          {/* 2. 펫 이름·성장 단계 표시(누르면 성장 정보) + 보조 진입점 [🏆 진열장] 1개 */}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              data-testid="room-pet-growth-btn"
-              onClick={() => {
-                playClickSound();
-                setIsPetGrowthModalOpen(true);
-              }}
-              className="game-btn game-btn-secondary flex-1 min-w-0 justify-start px-3.5 py-2 gap-2 text-left"
-            >
-              <span className="font-display text-[20px] font-extrabold text-[#2B180E] truncate">
-                {currentPet.nickname}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFE0EC] border border-[#3D2314] text-[16px] font-extrabold text-[#9D174D] shrink-0">
-                {growth.stageLabel}
-              </span>
-            </button>
+          {/* 2. 중단 컨트롤: [펫 이름·단계] + [🏆 진열장] / [먹이 주기] + [방 꾸미기] */}
+          <div className="shrink-0 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-testid="room-pet-growth-btn"
+                onClick={() => {
+                  playClickSound();
+                  setIsPetGrowthModalOpen(true);
+                }}
+                className="game-btn game-btn-secondary flex-1 min-w-0 justify-start px-3 py-1.5 gap-2 text-left"
+              >
+                <span className="font-display text-[19px] font-extrabold text-[#2B180E] truncate">
+                  {currentPet.nickname}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#FFE0EC] border border-[#3D2314] text-[15px] font-extrabold text-[#9D174D] shrink-0">
+                  {growth.stageLabel}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              data-testid="room-showcase-btn"
-              onClick={() => {
-                playClickSound();
-                setIsShowcaseOpen(true);
-              }}
-              className="game-btn game-btn-gold px-3.5 py-2 gap-1.5 text-[18px] shrink-0"
-            >
-              <Trophy className="w-5 h-5 stroke-[2.6] text-[#B45309] shrink-0" />
-              <span className="font-display">진열장</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                data-testid="room-showcase-btn"
+                onClick={() => {
+                  playClickSound();
+                  setIsShowcaseOpen(true);
+                }}
+                className="game-btn game-btn-gold px-3 py-1.5 gap-1.5 text-[17px] shrink-0"
+              >
+                <Trophy className="w-5 h-5 stroke-[2.6] text-[#B45309] shrink-0" />
+                <span className="font-display">진열장</span>
+              </button>
+            </div>
 
-          {/* 3. 방 아래 핵심 주요 버튼 딱 2개: [먹이 주기] · [방 꾸미기] */}
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              data-testid="room-feed-btn"
-              data-tutorial={
-                tutorialActive && tutorialStep === 3
-                  ? foodInventory.normalSnack > 0
-                    ? 'room-feed-snack'
-                    : 'room-feed-meal'
-                  : undefined
-              }
-              onClick={() => {
-                playClickSound();
-                // 튜토리얼 3단계에서 먹이를 보유 중이면 즉시 급여해 튜토리얼 진행 보장
-                if (tutorialActive && tutorialStep === 3 && totalFoodCount > 0) {
-                  handleFeed(foodInventory.normalSnack > 0 ? 'normalSnack' : 'specialMeal');
-                  return;
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                data-testid="room-feed-btn"
+                data-tutorial={
+                  tutorialActive && tutorialStep === 3
+                    ? foodInventory.normalSnack > 0
+                      ? 'room-feed-snack'
+                      : 'room-feed-meal'
+                    : undefined
                 }
-                setIsFeedModalOpen(true);
-              }}
-              className="game-btn game-btn-mint py-3.5 px-3 text-[20px] font-display gap-2"
-            >
-              <Utensils className="w-6 h-6 stroke-[2.6] shrink-0" />
-              <span>먹이 주기</span>
-            </button>
+                onClick={() => {
+                  playClickSound();
+                  // 튜토리얼 3단계에서 먹이를 보유 중이면 즉시 급여해 튜토리얼 진행 보장
+                  if (tutorialActive && tutorialStep === 3 && totalFoodCount > 0) {
+                    handleFeed(foodInventory.normalSnack > 0 ? 'normalSnack' : 'specialMeal');
+                    return;
+                  }
+                  setIsFeedModalOpen(true);
+                }}
+                className="game-btn game-btn-mint py-2.5 px-3 text-[19px] font-display gap-2"
+              >
+                <Utensils className="w-5 h-5 stroke-[2.6] shrink-0" />
+                <span>먹이 주기</span>
+              </button>
 
-            <button
-              type="button"
-              data-tutorial="room-deco-btn"
-              onClick={toggleRoomDeco}
-              className={`game-btn py-3.5 px-3 text-[20px] font-display gap-2 ${
-                isDecoOpen ? 'game-btn-sky' : 'game-btn-gold'
-              }`}
-            >
-              <Palette className="w-6 h-6 stroke-[2.6] shrink-0" />
-              <span>{isDecoOpen ? '꾸미기 닫기' : '방 꾸미기'}</span>
-            </button>
+              <button
+                type="button"
+                data-tutorial="room-deco-btn"
+                onClick={toggleRoomDeco}
+                className={`game-btn py-2.5 px-3 text-[19px] font-display gap-2 ${
+                  isDecoOpen ? 'game-btn-sky' : 'game-btn-gold'
+                }`}
+              >
+                <Palette className="w-5 h-5 stroke-[2.6] shrink-0" />
+                <span>{isDecoOpen ? '꾸미기 닫기' : '방 꾸미기'}</span>
+              </button>
+            </div>
           </div>
 
-          {/* 3-1. 하단 빈 영역을 채우는 [✨ 스페셜 아이템 쇼케이스] 홍보 배너 */}
+          {/* 3-1. 하단 컴팩트 [✨ 스페셜 아이템 쇼케이스] 가로 배너 카드 (약 92px) */}
           {!isDecoOpen && (
-            <div className="kid-panel bg-gradient-to-br from-[#FFF6CC] via-[#FFFDF7] to-[#FCE7F3] p-3 space-y-2.5">
+            <div className="shrink-0 kid-panel bg-gradient-to-br from-[#FFF6CC] via-[#FFFDF7] to-[#FCE7F3] px-2.5 py-2 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[19px] font-extrabold font-display text-[#2B180E] flex items-center gap-1.5">
-                  <Sparkles className="w-5 h-5 text-[#D97706] shrink-0" />
+                <h3 className="text-[16px] font-extrabold font-display text-[#2B180E] flex items-center gap-1">
+                  <Sparkles className="w-4 h-4 text-[#D97706] shrink-0" />
                   <span>스페셜 아이템 쇼케이스</span>
                 </h3>
                 <button
@@ -485,14 +493,14 @@ export function RoomTab() {
                     playClickSound();
                     setIsSpecialShowcaseOpen(true);
                   }}
-                  className="text-[16px] font-extrabold text-[#7C3AED] flex items-center gap-0.5 cursor-pointer shrink-0"
+                  className="text-[14px] font-extrabold text-[#7C3AED] flex items-center gap-0.5 cursor-pointer shrink-0"
                 >
                   <span>전체 보기</span>
                   <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                 </button>
               </div>
 
-              <div className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1">
+              <div className="flex gap-2 overflow-x-auto hide-scrollbar">
                 {SPECIAL_SHOWCASE_ITEMS.map((item) => (
                   <button
                     key={item.id}
@@ -502,31 +510,30 @@ export function RoomTab() {
                       setSelectedSpecialId(item.id);
                       setIsSpecialShowcaseOpen(true);
                     }}
-                    className="shrink-0 w-[235px] rounded-2xl border-2 border-[#3D2314] border-b-[4px] bg-[#FFFDF7] overflow-hidden text-left cursor-pointer active:translate-y-[1px] transition-transform"
+                    className="shrink-0 w-[238px] h-[56px] rounded-xl border-2 border-[#3D2314] border-b-[3px] bg-[#FFFDF7] overflow-hidden flex items-center text-left cursor-pointer active:translate-y-[1px] transition-transform"
                   >
-                    <div className="relative h-24 w-full border-b-2 border-[#3D2314] overflow-hidden">
+                    <div className="relative w-[68px] h-full border-r-2 border-[#3D2314] overflow-hidden shrink-0">
                       <img
                         src={item.imageUrl}
                         alt={item.title}
                         loading="lazy"
                         className="w-full h-full object-cover"
                       />
-                      <span
-                        className={`absolute top-1.5 left-1.5 px-2.5 py-0.5 rounded-full border border-[#3D2314] text-[14px] font-extrabold ${
-                          item.isPremiumUpcoming
-                            ? 'bg-[#EDE9FE] text-[#5B21B6]'
-                            : 'bg-[#FFE066] text-[#2B180E]'
-                        }`}
-                      >
-                        {item.badgeLabel}
-                      </span>
                     </div>
-                    <div className="p-2.5 space-y-0.5">
-                      <div className="text-[18px] font-extrabold text-[#2B180E] truncate font-display">
-                        {item.title}
+                    <div className="px-2 py-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={`px-1.5 py-0.2 rounded-full border border-[#3D2314] text-[11px] font-extrabold shrink-0 ${
+                            item.isPremiumUpcoming
+                              ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                              : 'bg-[#FFE066] text-[#2B180E]'
+                          }`}
+                        >
+                          {item.badgeLabel}
+                        </span>
                       </div>
-                      <div className="text-[15px] font-bold text-[#5C3D28] truncate">
-                        {item.subtitle}
+                      <div className="text-[15px] font-extrabold text-[#2B180E] truncate font-display leading-tight mt-0.5">
+                        {item.title}
                       </div>
                     </div>
                   </button>
@@ -537,7 +544,7 @@ export function RoomTab() {
 
           {/* 4. [방 꾸미기] 통합 패널: 배치 편집 · 구경 모드 · 보유 가구/배경 · 테마 컬렉션 */}
           {isDecoOpen && (
-            <div className="space-y-3 animate-pop-in">
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-2.5 pb-1 animate-pop-in">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

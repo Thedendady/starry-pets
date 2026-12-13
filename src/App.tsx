@@ -149,7 +149,7 @@ export function App() {
   return (
     <div
       inert={isParentModalOpen || showStarterPicker}
-      className="h-full w-full flex items-center justify-center bg-gradient-to-b from-[#BCE7FF] via-[#DCFBF0] to-[#FFF2D2] sm:py-4 sm:px-4 relative overflow-hidden"
+      className="h-[100dvh] max-h-[100dvh] w-full flex items-center justify-center bg-gradient-to-b from-[#BCE7FF] via-[#DCFBF0] to-[#FFF2D2] sm:py-4 sm:px-4 relative overflow-hidden"
     >
       {/* 태블릿/PC 바깥 배경의 은은한 동화 구름·별빛 장식 (모바일 미노출, 클릭 방해 없음) */}
       <div
@@ -182,8 +182,8 @@ export function App() {
         </span>
       </div>
 
-      {/* 모바일 전체 화면 / 태블릿·PC 중앙 정렬 상용 2D 카툰 앱 프레임 */}
-      <div className="relative z-10 w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col diorama-sky-backdrop sm:border-[3.5px] sm:border-[#3D2314] sm:rounded-[2.3rem] sm:shadow-[0_10px_0_#3D2314,0_22px_38px_rgba(61,35,20,0.20)] overflow-hidden">
+      {/* 모바일 전체 화면(100dvh) / 태블릿·PC 중앙 정렬 2D 카툰 앱 프레임 */}
+      <div className="relative z-10 w-full h-[100dvh] max-h-[100dvh] max-w-md sm:max-w-lg sm:h-full sm:max-h-[900px] flex flex-col diorama-sky-backdrop sm:border-[3.5px] sm:border-[#3D2314] sm:rounded-[2.3rem] sm:shadow-[0_10px_0_#3D2314,0_22px_38px_rgba(61,35,20,0.20)] overflow-hidden">
         {!focusMode && <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />}
 
         {tutorialToast ? (
@@ -198,27 +198,19 @@ export function App() {
           <FloatingToast secondary>출석 보너스 도착! {pendingAttendanceBonus.streak}일차 · +{pendingAttendanceBonus.amount}별</FloatingToast>
         )}
 
-        {/* 메인 콘텐츠 영역 (scrollport에 pb를 주지 않아 sticky bottom-0가 독 바로 위에 밀착되고, 내부 래퍼 pb-28로 학습·방·상점 하단 잘림 방지) */}
+        {/* 메인 콘텐츠 영역: 100dvh flex-1 min-h-0 overflow-hidden (목록이 있는 화면만 내부 overflow-y-auto) */}
         <main
           ref={mainRef}
           onScroll={(e) => {
             scrollByTabRef.current[activeTab] = e.currentTarget.scrollTop;
           }}
-          className={
-            isBattleInProgress
-              ? 'flex-1 min-h-0 overflow-hidden'
-              : 'flex-1 min-h-0 scroll-area'
-          }
+          className="flex-1 min-h-0 overflow-hidden flex flex-col"
         >
           <div
             className={
               isBattleInProgress
-                ? 'h-full'
-                : activeTab === 'adventure'
-                  ? 'min-h-full kid-readable'
-                  : showBottomNav
-                    ? 'pb-28 kid-readable'
-                    : 'pb-8 kid-readable'
+                ? 'h-full w-full'
+                : 'h-full min-h-0 w-full flex flex-col kid-readable'
             }
           >
             <Suspense fallback={<TabLoadingFallback />}>{renderActiveTab()}</Suspense>

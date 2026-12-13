@@ -19,6 +19,8 @@ interface RoomStageProps {
   isViewMode?: boolean;
   /** 상위 모달이 열려 있을 때 배경 가구 드래그 차단 */
   isModalOpen?: boolean;
+  /** 부모 flex-1 영역 높이에 맞춰 4:3 비율 유지 축소/확대 */
+  fitContainer?: boolean;
   onToggleEditMode: () => void;
   onEnterViewMode?: () => void;
   onExitViewMode?: () => void;
@@ -213,6 +215,7 @@ export function RoomStage({
   isEditMode,
   isViewMode = false,
   isModalOpen = false,
+  fitContainer = false,
   onToggleEditMode,
   onEnterViewMode,
   onExitViewMode,
@@ -817,11 +820,17 @@ export function RoomStage({
   const nowTs = performance.now();
 
   return (
-    <div className="relative z-0 isolate pb-2 shrink-0">
+    <div
+      className={
+        fitContainer
+          ? 'relative z-0 isolate h-full w-full flex items-center justify-center pb-1.5 [container-type:size]'
+          : 'relative z-0 isolate pb-2 shrink-0'
+      }
+    >
       {/* 디오라마 하단 받침 그림자 (공중에 살짝 떠 있는 미니어처 룸 입체감) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[88%] h-4 rounded-full"
+        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[88%] h-3.5 rounded-full"
         style={{
           background:
             'radial-gradient(ellipse, rgba(61,35,20,0.22) 0%, rgba(61,35,20,0.08) 55%, rgba(61,35,20,0) 80%)',
@@ -831,13 +840,16 @@ export function RoomStage({
       {/* Dreamy Room풍 크림·우드 톤 입체 미니어처 디오라마 박스 프레임 */}
       <div
         className="diorama-box-frame relative transition-shadow"
-        style={
-          fullThemeRoomMeta
+        style={{
+          ...(fitContainer
+            ? { width: 'min(100cqw, calc((100cqh - 14px) * 4 / 3))' }
+            : {}),
+          ...(fullThemeRoomMeta
             ? {
                 boxShadow: `inset 0 2.5px 0 rgba(255,255,255,0.95), 0 0 0 3px ${fullThemeRoomMeta.frameBorder}66, 0 12px 24px rgba(61,35,20,0.22)`,
               }
-            : undefined
-        }
+            : {}),
+        }}
       >
         <div
           ref={containerRef}

@@ -276,7 +276,7 @@ export function AdventureTab() {
   // ==================== 1. 별빛 도전의 탑 화면 ====================
   if (view === 'tower') {
     return (
-      <section className="p-3 pb-28 space-y-3">
+      <section className="h-full overflow-y-auto p-3 space-y-3">
         {toast}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -301,7 +301,7 @@ export function AdventureTab() {
   // ==================== 2. 모험 준비 화면 (출전 펫 · 장비 · 영구 강화) ====================
   if (view === 'prep') {
     return (
-      <section className="p-3 pb-28 space-y-3">
+      <section className="h-full overflow-y-auto p-3 space-y-3">
         {toast}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -826,61 +826,63 @@ export function AdventureTab() {
     );
   }
 
-  // ==================== 3. 모험 첫 화면 (단계 선택 · 입장료 · 출발 · 준비 · 도전의 탑) ====================
+  // ==================== 3. 모험 첫 화면 (100dvh 한 화면 맞춤) ====================
   return (
-    <section className="p-3 pb-28 space-y-3">
+    <section className="h-full flex flex-col justify-between gap-2 px-3 py-2 overflow-hidden">
       {toast}
 
-      {/* 상단: 읽기 쉬운 단계명 + 해금된 단계 선택기 */}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          disabled={currentStage <= 1}
-          onClick={() => {
-            playClickSound();
-            selectAdventureStage(currentStage - 1);
-          }}
-          aria-label="이전 모험 단계"
-          className="game-btn game-btn-secondary w-12 h-12 rounded-2xl p-0 shrink-0"
-        >
-          <ChevronLeft className="w-6 h-6 stroke-[3]" />
-        </button>
+      {/* 상단: 읽기 쉬운 단계명 + 해금된 단계 선택기 + 공부 파워 배지 */}
+      <div className="shrink-0 space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={currentStage <= 1}
+            onClick={() => {
+              playClickSound();
+              selectAdventureStage(currentStage - 1);
+            }}
+            aria-label="이전 모험 단계"
+            className="game-btn game-btn-secondary w-11 h-11 rounded-2xl p-0 shrink-0"
+          >
+            <ChevronLeft className="w-6 h-6 stroke-[3]" />
+          </button>
 
-        <div className="text-center min-w-0 flex-1">
-          <h2 className="kid-title truncate">{readableStageTitle}</h2>
-          <p className="kid-sub">
-            출전 펫: {adventurePet.nickname}
-            {maxUnlockedStage > 1 ? ` · 해금 ${maxUnlockedStage}단계` : ''}
-          </p>
+          <div className="text-center min-w-0 flex-1">
+            <h2 className="kid-title truncate">{readableStageTitle}</h2>
+            <p className="text-[15px] font-bold text-[#5C3D28] truncate">
+              출전 펫: {adventurePet.nickname}
+              {maxUnlockedStage > 1 ? ` · 해금 ${maxUnlockedStage}단계` : ''}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={currentStage >= maxUnlockedStage}
+            onClick={() => {
+              playClickSound();
+              selectAdventureStage(currentStage + 1);
+            }}
+            aria-label="다음 모험 단계"
+            className="game-btn game-btn-secondary w-11 h-11 rounded-2xl p-0 shrink-0"
+          >
+            <ChevronRight className="w-6 h-6 stroke-[3]" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          disabled={currentStage >= maxUnlockedStage}
-          onClick={() => {
-            playClickSound();
-            selectAdventureStage(currentStage + 1);
-          }}
-          aria-label="다음 모험 단계"
-          className="game-btn game-btn-secondary w-12 h-12 rounded-2xl p-0 shrink-0"
-        >
-          <ChevronRight className="w-6 h-6 stroke-[3]" />
-        </button>
+        {/* 당일 학습 완료 시 [공부 파워 +10%] 버프 활성 배지 */}
+        {studyBuffActive && (
+          <div
+            data-testid="study-power-buff-badge"
+            className="rounded-xl bg-[#DCFCE7] border-2 border-[#16A34A] px-3 py-1 flex items-center justify-center gap-1.5 text-[15px] font-extrabold text-[#14532D]"
+          >
+            <Zap className="w-4 h-4 fill-[#FACC15] text-[#15803D] shrink-0" />
+            <span>공부 파워 +10% 적용 중! (공격력·체력 UP)</span>
+          </div>
+        )}
       </div>
 
-      {/* 당일 학습 완료 시 [공부 파워 +10%] 버프 활성 배지 */}
-      {studyBuffActive && (
-        <div
-          data-testid="study-power-buff-badge"
-          className="rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] px-3.5 py-2 flex items-center justify-center gap-2 text-[18px] font-extrabold text-[#14532D]"
-        >
-          <Zap className="w-5 h-5 fill-[#FACC15] text-[#15803D] shrink-0" />
-          <span>공부 파워 +10% 적용 중! (공격력·체력 UP)</span>
-        </div>
-      )}
-
-      {/* 현재 단계 일러스트 */}
-      <div className="no-kid-scale">
+      {/* 중단: 현재 단계 일러스트 (남은 세로 공간 유연 채움) */}
+      <div className="flex-1 min-h-0 w-full no-kid-scale">
         <AdventureThemePreview
           currentStage={currentStage}
           highestStageCleared={highestStageCleared}
@@ -888,74 +890,76 @@ export function AdventureTab() {
         />
       </div>
 
-      {/* 입장료 사전 표시 + 큰 [모험 출발] 버튼 */}
-      <div className="kid-panel p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 text-[18px] font-extrabold">
-          <span className="text-[#5C3D28]">입장료</span>
-          <span className={isFreeFirstRun ? 'text-[#15803D]' : 'text-[#B45309]'}>
-            {isFreeFirstRun ? '오늘 첫 모험 무료 (0별)' : `${entryPrice}별 필요`}
-          </span>
+      {/* 하단: 입장료 사전 표시 + 큰 [모험 출발] 버튼 + [모험 준비] / [도전의 탑] */}
+      <div className="shrink-0 space-y-2">
+        <div className="kid-panel px-3 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[17px] font-extrabold">
+            <span className="text-[#5C3D28]">입장료</span>
+            <span className={isFreeFirstRun ? 'text-[#15803D]' : 'text-[#B45309]'}>
+              {isFreeFirstRun ? '오늘 첫 모험 무료 (0별)' : `${entryPrice}별 필요`}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="adventure-start-btn"
+            onClick={handleStartClick}
+            className={`game-btn kid-cta w-full gap-2 ${
+              canStart
+                ? isFreeFirstRun
+                  ? 'game-btn-mint'
+                  : 'game-btn-primary'
+                : 'bg-[#E5DFD0] text-[#5C4F73]'
+            }`}
+          >
+            <Swords className="w-6 h-6 stroke-[2.8]" />
+            <span>
+              {isEggLocked
+                ? '부화한 펫이 필요해요'
+                : limitReached
+                  ? '오늘 모험 횟수 완료'
+                  : stars < entryPrice
+                    ? `${(entryPrice - stars).toLocaleString()}별 더 필요`
+                    : '모험 출발!'}
+            </span>
+          </button>
+
+          {remainingRuns !== null && (
+            <p className="text-center text-[15px] font-bold text-[#5C3D28]">
+              오늘 남은 모험 횟수: {remainingRuns}회
+            </p>
+          )}
         </div>
 
-        <button
-          type="button"
-          data-testid="adventure-start-btn"
-          onClick={handleStartClick}
-          className={`game-btn kid-cta w-full gap-2 ${
-            canStart
-              ? isFreeFirstRun
-                ? 'game-btn-mint'
-                : 'game-btn-primary'
-              : 'bg-[#E5DFD0] text-[#5C4F73]'
-          }`}
-        >
-          <Swords className="w-6 h-6 stroke-[2.8]" />
-          <span>
-            {isEggLocked
-              ? '부화한 펫이 필요해요'
-              : limitReached
-                ? '오늘 모험 횟수 완료'
-                : stars < entryPrice
-                  ? `${(entryPrice - stars).toLocaleString()}별 더 필요`
-                  : '모험 출발!'}
-          </span>
-        </button>
+        {/* 보조 진입 버튼 2개: [모험 준비] & [별빛 도전의 탑] */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            data-tutorial="adv-tab-gear"
+            data-testid="adventure-prep-btn"
+            onClick={() => {
+              playClickSound();
+              setView('prep');
+            }}
+            className="game-btn game-btn-gold py-2.5 px-3 text-[19px] font-display gap-1.5"
+          >
+            <Shield className="w-5 h-5 stroke-[2.6] shrink-0" />
+            <span>모험 준비</span>
+          </button>
 
-        {remainingRuns !== null && (
-          <p className="text-center text-[16px] font-bold text-[#5C3D28]">
-            오늘 남은 모험 횟수: {remainingRuns}회
-          </p>
-        )}
-      </div>
-
-      {/* 보조 진입 버튼 2개: [모험 준비] & [별빛 도전의 탑] */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          data-tutorial="adv-tab-gear"
-          data-testid="adventure-prep-btn"
-          onClick={() => {
-            playClickSound();
-            setView('prep');
-          }}
-          className="game-btn game-btn-gold py-3.5 px-3 text-[19px] font-display gap-1.5"
-        >
-          <Shield className="w-5 h-5 stroke-[2.6] shrink-0" />
-          <span>모험 준비</span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="adventure-tower-btn"
-          onClick={() => {
-            playClickSound();
-            setView('tower');
-          }}
-          className="game-btn game-btn-violet py-3.5 px-3 text-[19px] font-display gap-1.5"
-        >
-          <Sparkles className="w-5 h-5 stroke-[2.6] shrink-0" />
-          <span>도전의 탑</span>
-        </button>
+          <button
+            type="button"
+            data-testid="adventure-tower-btn"
+            onClick={() => {
+              playClickSound();
+              setView('tower');
+            }}
+            className="game-btn game-btn-violet py-2.5 px-3 text-[19px] font-display gap-1.5"
+          >
+            <Sparkles className="w-5 h-5 stroke-[2.6] shrink-0" />
+            <span>도전의 탑</span>
+          </button>
+        </div>
       </div>
 
       {/* 유료 모험 출발 전 입장료 확인 모달 */}

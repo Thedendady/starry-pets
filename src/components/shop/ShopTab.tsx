@@ -206,11 +206,11 @@ export function ShopTab() {
     : DECOR_ITEMS.filter((i) => i.category === roomFilter);
 
   return (
-    <section className="p-3 space-y-3">
+    <section className="h-full flex flex-col gap-2 px-3 pt-2 overflow-hidden">
       {toast}
 
-      {/* 주요 분류 3개: [가구 · 먹이 · 새 알] */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* 주요 분류 3개: [가구 · 먹이 · 새 알] (상단 고정) */}
+      <div className="shrink-0 grid grid-cols-3 gap-2">
         {SUB_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.id;
@@ -223,7 +223,7 @@ export function ShopTab() {
                 playClickSound();
                 setSubTab(tab.id);
               }}
-              className={`game-btn py-2.5 px-2 text-[19px] font-display gap-1.5 ${
+              className={`game-btn py-2 px-2 text-[19px] font-display gap-1.5 ${
                 active ? tab.activeBg : 'game-btn-secondary text-[#5C3D28]'
               }`}
             >
@@ -234,11 +234,11 @@ export function ShopTab() {
         })}
       </div>
 
-      {/* ==================== 1. 가구 탭 (배경 · 테마 필터 · 무료 세트 안내) ==================== */}
+      {/* ==================== 1. 가구 탭 (배경 · 테마 필터 고정 + 상품 그리드 내부 스크롤) ==================== */}
       {subTab === 'room' && (
-        <div className="space-y-3">
+        <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
           {/* 카테고리 필터 */}
-          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+          <div className="shrink-0 flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
             {ROOM_FILTER_CATS.map((cat) => {
               const active = setFilter === null && roomFilter === cat.id;
               return (
@@ -250,7 +250,7 @@ export function ShopTab() {
                     setSetFilter(null);
                     setRoomFilter(cat.id);
                   }}
-                  className={`game-btn shrink-0 px-3.5 text-[17px] ${
+                  className={`game-btn shrink-0 px-3 py-1.5 text-[16px] ${
                     active ? 'game-btn-mint' : 'game-btn-secondary'
                   }`}
                 >
@@ -261,7 +261,7 @@ export function ShopTab() {
           </div>
 
           {/* 5대 테마 필터 + v1.0 무료 세트 안내 버튼 */}
-          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+          <div className="shrink-0 flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
             {DECOR_THEME_SETS.map((setMeta) => {
               const prog = getThemeSetProgress(setMeta.name, ownedDecorIds);
               const active = setFilter === setMeta.name;
@@ -273,7 +273,7 @@ export function ShopTab() {
                     playClickSound();
                     setSetFilter(active ? null : setMeta.name);
                   }}
-                  className="game-btn shrink-0 px-3 text-[16px] gap-1"
+                  className="game-btn shrink-0 px-3 py-1.5 text-[15px] gap-1"
                   style={{
                     backgroundColor: active ? setMeta.accentBg : '#FFFDF7',
                     color: active ? setMeta.accentText : '#5C3D28',
@@ -293,7 +293,7 @@ export function ShopTab() {
                 playClickSound();
                 setShowFreeSetList(true);
               }}
-              className="game-btn game-btn-gold shrink-0 px-3 text-[16px] gap-1"
+              className="game-btn game-btn-gold shrink-0 px-3 py-1.5 text-[15px] gap-1"
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>v1.0 무료 세트</span>
@@ -306,10 +306,10 @@ export function ShopTab() {
             if (!prog) return null;
             return (
               <div
-                className="kid-panel p-3 flex items-center justify-between gap-2 flex-wrap"
+                className="shrink-0 kid-panel px-3 py-2 flex items-center justify-between gap-2 flex-wrap"
                 style={{ backgroundColor: prog.meta.accentBg, color: prog.meta.accentText }}
               >
-                <div className="text-[17px] font-extrabold">
+                <div className="text-[16px] font-extrabold">
                   {prog.meta.name} · 가구 {prog.furnitureOwned}/{prog.furnitureTotal} · 테마 방{' '}
                   {prog.totalOwned}/{prog.totalCount}
                 </div>
@@ -319,7 +319,7 @@ export function ShopTab() {
                     playClickSound();
                     setCollectionPreviewSet(prog.meta.name);
                   }}
-                  className="game-btn game-btn-secondary px-3 text-[16px] gap-1"
+                  className="game-btn game-btn-secondary px-3 py-1 text-[15px] gap-1"
                 >
                   <Eye className="w-4 h-4" />
                   완성 모습 보기
@@ -328,7 +328,8 @@ export function ShopTab() {
             );
           })()}
 
-          {/* 상품 목록 카드 (그림 · 이름 · 가격 · 구매 가능 여부/정확한 차액) */}
+          {/* 상품 목록 카드 (내부 스크롤 영역) */}
+          <div className="flex-1 min-h-0 overflow-y-auto pb-2">
           <div className="grid grid-cols-2 gap-2.5">
             {filteredItems.map((item) => {
               const owned = ownedDecorIds.includes(item.id);
@@ -390,12 +391,13 @@ export function ShopTab() {
               );
             })}
           </div>
+          </div>
         </div>
       )}
 
       {/* ==================== 2. 먹이 탭 (반복 구매 유지) ==================== */}
       {subTab === 'food' && (
-        <div className="space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pb-2">
           {(['normalSnack', 'specialMeal'] as FoodType[]).map((foodType) => {
             const info = FOOD_CATALOG[foodType];
             const count = foodInventory[foodType];
@@ -448,7 +450,7 @@ export function ShopTab() {
 
       {/* ==================== 3. 새 알 입양 탭 ==================== */}
       {subTab === 'egg' && (
-        <div className="space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pb-2">
           {!isAdult && (
             <div className="kid-panel bg-[#EDE9FE] p-3.5 flex items-center gap-2.5">
               <Lock className="w-6 h-6 text-[#6D28D9] shrink-0" />

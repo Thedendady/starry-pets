@@ -645,12 +645,12 @@ export function AdventureThemePreview({
           setDetailOpen(true);
         }
       }}
-      className="cartoon-card overflow-hidden cursor-pointer active:scale-[0.99] transition-transform"
+      className="cartoon-card h-full flex flex-col overflow-hidden cursor-pointer active:scale-[0.99] transition-transform"
       style={{ backgroundColor: meta.frameBg }}
     >
       {/* 1. 테마 일러스트 배너 (단순화: 출전 펫/보스 이름 + 우측 상단 [자세히 보기] 버튼) */}
       <div
-        className="relative h-[180px] sm:h-[205px] w-full overflow-hidden"
+        className="relative flex-1 min-h-[160px] h-full w-full overflow-hidden"
         style={{ background: meta.skyGradient }}
       >
         {readyBannerUrl ? (
