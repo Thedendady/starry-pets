@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FloatingToast } from './components/layout/FloatingToast';
 import { BottomNav } from './components/layout/BottomNav';
 import { TopBar } from './components/layout/TopBar';
@@ -60,6 +60,27 @@ export function App() {
   const dismissNextBadgeToast = useGameStore((s) => s.dismissNextBadgeToast);
 
   const [isParentModalOpen, setIsParentModalOpen] = useState(false);
+
+  // 탭별 스크롤 위치 기억
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollByTabRef = useRef<Record<string, number>>({});
+  const prevTabRef = useRef(activeTab);
+  useLayoutEffect(() => {
+    const el = mainRef.current;
+    const prevTab = prevTabRef.current;
+    if (prevTab === activeTab) return;
+    prevTabRef.current = activeTab;
+    const saved = scrollByTabRef.current[activeTab] ?? 0;
+    if (el) el.scrollTop = saved;
+    const raf = window.requestAnimationFrame(() => {
+      if (mainRef.current) mainRef.current.scrollTop = saved;
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeTab]);
+
+  // 문제 풀이·전투 중에는 상단 바·하단 메뉴를 숨겨 집중 (튜토리얼 중에는 하단 메뉴 유지)
+  const focusMode = isBattleInProgress || isQuizInProgress;
+  const showBottomNav = !isBattleInProgress && (!isQuizInProgress || tutorialActive);
 
   // 앱 최초 진입 시 모바일 첫 터치 오디오 잠금 해제 + 오프라인 우선 자동 백업
   useEffect(() => {
@@ -163,7 +184,7 @@ export function App() {
 
       {/* 모바일 전체 화면 / 태블릿·PC 중앙 정렬 상용 2D 카툰 앱 프레임 */}
       <div className="relative z-10 w-full h-full max-w-md sm:max-w-lg sm:max-h-[900px] flex flex-col diorama-sky-backdrop sm:border-[3.5px] sm:border-[#3D2314] sm:rounded-[2.3rem] sm:shadow-[0_10px_0_#3D2314,0_22px_38px_rgba(61,35,20,0.20)] overflow-hidden">
-        <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />
+        {!focusMode && <TopBar onOpenParentModal={() => setIsParentModalOpen(true)} />}
 
         {tutorialToast ? (
           <FloatingToast key={tutorialToast} color="bg-[#DCFCE7]">
@@ -179,6 +200,10 @@ export function App() {
 
         {/* 메인 콘텐츠 영역 (scrollport에 pb를 주지 않아 sticky bottom-0가 독 바로 위에 밀착되고, 내부 래퍼 pb-28로 학습·방·상점 하단 잘림 방지) */}
         <main
+          ref={mainRef}
+          onScroll={(e) => {
+            scrollByTabRef.current[activeTab] = e.currentTarget.scrollTop;
+          }}
           className={
             isBattleInProgress
               ? 'flex-1 min-h-0 overflow-hidden'
@@ -190,15 +215,17 @@ export function App() {
               isBattleInProgress
                 ? 'h-full'
                 : activeTab === 'adventure'
-                  ? 'min-h-full'
-                  : 'pb-28'
+                  ? 'min-h-full kid-readable'
+                  : showBottomNav
+                    ? 'pb-28 kid-readable'
+                    : 'pb-8 kid-readable'
             }
           >
             <Suspense fallback={<TabLoadingFallback />}>{renderActiveTab()}</Suspense>
           </div>
         </main>
 
-        <BottomNav />
+        {showBottomNav && <BottomNav />}
 
         {/* 스타팅 아기 펫 3종 선택 모달 */}
         {showStarterPicker && (

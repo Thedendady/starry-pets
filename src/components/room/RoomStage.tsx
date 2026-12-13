@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Heart, Medal, Move, RotateCcw, Sparkles, X } from 'lucide-react';
-import { ALL_BADGES } from '../../data/badges';
+import { Eye, EyeOff, Heart, Move, RotateCcw, Sparkles, X } from 'lucide-react';
 import {
   DECOR_THEME_SETS,
   getDecorItemById,
@@ -23,8 +22,8 @@ interface RoomStageProps {
   onToggleEditMode: () => void;
   onEnterViewMode?: () => void;
   onExitViewMode?: () => void;
-  onOpenShowcase: () => void;
-  onOpenBadges: () => void;
+  onOpenShowcase?: () => void;
+  onOpenBadges?: () => void;
   previewItem?: DecorItem | null;
   lastFedEvent?: { id: number; foodType: FoodType } | null;
 }
@@ -217,8 +216,6 @@ export function RoomStage({
   onToggleEditMode,
   onEnterViewMode,
   onExitViewMode,
-  onOpenShowcase,
-  onOpenBadges,
   previewItem = null,
   lastFedEvent = null,
 }: RoomStageProps) {
@@ -228,8 +225,6 @@ export function RoomStage({
   const pets = useGameStore((s) => s.pets);
   const currentPet = useGameStore((s) => s.getCurrentPet());
   const activeRoomPetIds = useGameStore((s) => s.activeRoomPetIds);
-  const adultPetFigures = useGameStore((s) => s.adultPetFigures);
-  const unlockedBadgeIds = useGameStore((s) => s.unlockedBadgeIds);
   const equipmentInventory = useGameStore((s) => s.equipmentInventory);
   const equippedGear = useGameStore((s) => s.equippedGear);
   const movePlacedDecor = useGameStore((s) => s.movePlacedDecor);
@@ -1096,62 +1091,21 @@ export function RoomStage({
               </button>
             )}
 
-            {/* 상단 좌측: 배치 편집 토글 버튼 */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playClickSound();
-                onToggleEditMode();
-              }}
-              className={`absolute top-[4.5%] left-[3%] z-[150] cartoon-btn px-2.5 py-1 flex items-center gap-1 text-[11px] font-extrabold ${
-                isEditMode
-                  ? 'bg-[#FFCF33] text-[#3D2314]'
-                  : 'bg-[#FFFDF7]/95 text-[#3D2314]'
-              }`}
-            >
-              <Move className="w-3.5 h-3.5 stroke-[2.6]" />
-              <span>{isEditMode ? '배치 완료' : '배치 편집'}</span>
-            </button>
-
-            {/* 상단 우측: 뱃지 도감 + 명예 진열장 버튼 */}
-            <div className="absolute top-[4.5%] right-[3%] z-[150] flex items-center gap-1.5">
+            {/* 상단 좌측: 편집 모드일 때만 배치 완료 버튼 표시 (평소에는 방 꾸미기 안에서 진입해 방 가림 제거) */}
+            {isEditMode && (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   playClickSound();
-                  onOpenBadges();
+                  onToggleEditMode();
                 }}
-                aria-label="뱃지 도감 열기"
-                className="cartoon-btn bg-[#FF78A9] px-2 py-1 flex items-center gap-1 text-[#FFFDF7]"
+                className="absolute top-[4.5%] left-[3%] z-[150] cartoon-btn px-3 py-1.5 flex items-center gap-1.5 text-[14px] font-extrabold bg-[#FFCF33] text-[#3D2314]"
               >
-                <Medal className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span className="font-num text-[10px] font-extrabold leading-none">
-                  {unlockedBadgeIds.length}/{ALL_BADGES.length}
-                </span>
+                <Move className="w-4 h-4 stroke-[2.6]" />
+                <span>배치 완료</span>
               </button>
-
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  playClickSound();
-                  onOpenShowcase();
-                }}
-                aria-label="명예 진열장 열기"
-                className="cartoon-btn bg-[#FFE066] px-2 py-1 flex items-center gap-1 text-[#3D2314]"
-              >
-                <img
-                  src="/assets/furniture/shelf_trophy.webp"
-                  alt="진열장"
-                  className="w-4 h-4 object-contain"
-                />
-                <span className="text-[10px] font-extrabold leading-none">
-                  진열장 {adultPetFigures.length}
-                </span>
-              </button>
-            </div>
+            )}
           </>
         )}
 

@@ -726,7 +726,8 @@ export class AdventureEngine {
 
     // 성체 펫 +35% 각성 보너스 + 성체 Lv.9,999 점감 성장 보너스 반영
     const levelBonus = isAdult ? getPetLevelCombatBonus(petLevel) : 0;
-    const totalMult = (isAdult ? 1 + ADULT_COMBAT_STAT_BONUS : 1) + levelBonus;
+    const studyBuffMult = this.config.studyBuffActive ? 1.1 : 1;
+    const totalMult = ((isAdult ? 1 + ADULT_COMBAT_STAT_BONUS : 1) + levelBonus) * studyBuffMult;
 
     this.baseAttack = Math.round(atk * (1 + atkPctBonus) * totalMult);
     this.maxHp = Math.round(maxHp * (1 + hpPctBonus) * totalMult);

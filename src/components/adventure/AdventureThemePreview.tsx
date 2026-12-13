@@ -1,7 +1,10 @@
-import { Compass, Sparkles, Swords } from 'lucide-react';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Compass, Info, Sparkles, Swords, X } from 'lucide-react';
 import { getStageConfig, STAGE_THEMES } from '../../data/stages';
 import { getReadyLobbyBannerUrl } from '../../engine/themes/themeAssetManifest';
 import type { OwnedPet, StageLevel, StageThemeId } from '../../types/game';
+import { playClickSound } from '../../utils/sound';
 import { PetIllustration } from '../room/PetIllustration';
 
 interface AdventureThemePreviewProps {
@@ -612,6 +615,7 @@ export function AdventureThemePreview({
   highestStageCleared,
   adventurePet,
 }: AdventureThemePreviewProps) {
+  const [detailOpen, setDetailOpen] = useState(false);
   const stageCfg = getStageConfig(currentStage);
   const stageTheme = STAGE_THEMES[stageCfg.theme];
   const meta = THEME_CARD_META[stageCfg.theme];
@@ -626,13 +630,27 @@ export function AdventureThemePreview({
   const stagesUntilNextWorld = stepInWorld === 1 ? 2 : 1;
 
   return (
+    <>
     <div
-      className="cartoon-card overflow-hidden"
+      role="button"
+      tabIndex={0}
+      onClick={() => {
+        playClickSound();
+        setDetailOpen(true);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          playClickSound();
+          setDetailOpen(true);
+        }
+      }}
+      className="cartoon-card overflow-hidden cursor-pointer active:scale-[0.99] transition-transform"
       style={{ backgroundColor: meta.frameBg }}
     >
-      {/* 1. 테마 일러스트 배너 (외부 PNG 등록 시 자동 교체, 미준비 시 동화 SVG 씬 표시) */}
+      {/* 1. 테마 일러스트 배너 (단순화: 출전 펫/보스 이름 + 우측 상단 [자세히 보기] 버튼) */}
       <div
-        className="relative h-[104px] sm:h-32 w-full border-b-[3px] border-[#3D2314] overflow-hidden"
+        className="relative h-[180px] sm:h-[205px] w-full overflow-hidden"
         style={{ background: meta.skyGradient }}
       >
         {readyBannerUrl ? (
@@ -645,36 +663,29 @@ export function AdventureThemePreview({
           <ThemeSceneSvg themeId={stageCfg.theme} />
         )}
 
-        {/* 하단 가독성 보호 그라데이션 플레이트 (출전 펫 VS BOSS 배지 시인성 극대화) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#2B180E]/38 via-[#2B180E]/12 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2B180E]/55 via-[#2B180E]/20 to-transparent"
         />
 
-        {/* 상단 좌측: STAGE & 지역 테마 배지 */}
-        <div className="absolute top-1.5 left-2 flex items-center gap-1.5">
-          <span
-            className="cartoon-badge px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#2B180E] font-num"
-            style={{ backgroundColor: stageTheme.badgeBg }}
-          >
-            STAGE {currentStage}
-          </span>
-          <span className="cartoon-badge bg-[#FFFDF7]/95 px-2 py-0.5 text-[10px] font-extrabold text-[#2B180E]">
-            {stageTheme.name} ({stepInWorld}/2)
-          </span>
-        </div>
-
-        {/* 상단 우측: 최고 기록 */}
-        {highestStageCleared > 0 && (
-          <div className="absolute top-1.5 right-2 cartoon-badge bg-[#FFF3B0]/95 px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] font-num">
-            최고 STAGE {highestStageCleared}
-          </div>
-        )}
+        <button
+          type="button"
+          data-testid="stage-detail-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            playClickSound();
+            setDetailOpen(true);
+          }}
+          className="absolute top-2.5 right-2.5 z-10 min-h-[44px] rounded-2xl bg-[#FFFDF7]/95 border-2 border-[#3D2314] border-b-[3.5px] px-3 py-1.5 flex items-center gap-1.5 text-[16px] font-extrabold text-[#2B180E] shadow-sm cursor-pointer"
+        >
+          <Info className="w-4 h-4 stroke-[2.6] text-[#0369A1]" />
+          <span>자세히 보기</span>
+        </button>
 
         {/* 하단 좌우: 출전 펫 vs 지역 보스 미니 구도 */}
         <div className="absolute bottom-1.5 inset-x-2 flex items-end justify-between pointer-events-none">
           <div className="flex items-center gap-1.5 bg-[#FFFDF7]/95 border-2 border-[#3D2314] rounded-xl px-1.5 py-0.5 shadow-[0_2px_0_#3D2314]">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0">
+            <div className="w-10 h-10 shrink-0">
               <PetIllustration
                 speciesId={adventurePet.speciesId}
                 stage={adventurePet.stage}
@@ -682,8 +693,7 @@ export function AdventureThemePreview({
               />
             </div>
             <div className="text-left pr-1">
-              <div className="text-[8.5px] font-bold text-[#7D5A44] leading-none">출전 펫</div>
-              <div className="text-[10.5px] font-extrabold text-[#2B180E] leading-tight">
+              <div className="text-[17px] font-extrabold text-[#2B180E] leading-tight font-display">
                 {adventurePet.nickname}
               </div>
             </div>
@@ -696,7 +706,6 @@ export function AdventureThemePreview({
 
           <div className="flex items-center gap-1.5 bg-[#FFFDF7]/95 border-2 border-[#3D2314] rounded-xl px-1.5 py-0.5 shadow-[0_2px_0_#3D2314]">
             <div className="text-right pl-1 max-w-[96px]">
-              <div className="text-[8.5px] font-bold text-[#BE123C] leading-none">BOSS</div>
               <div className="text-[10px] font-extrabold text-[#2B180E] leading-tight truncate">
                 {stageCfg.boss.name}
               </div>
@@ -712,87 +721,122 @@ export function AdventureThemePreview({
         </div>
       </div>
 
-      {/* 2. 하단 상세 정보: 지역 소개 + 보스 패턴 + 획득 장비 + 5대 월드 로드맵 (컴팩트 여백) */}
-      <div className="p-2 space-y-1.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="font-display text-[13.5px] font-extrabold text-[#3D2314] truncate leading-tight">
-              {stageCfg.areaName}
-            </div>
-            <p className="text-[10px] font-bold text-[#7D5A44] truncate">
-              {meta.subtitle}
-            </p>
-          </div>
-          <span
-            className="shrink-0 rounded-xl px-2 py-0.5 text-[9.5px] font-extrabold border-2"
-            style={{
-              backgroundColor: meta.accentBg,
-              color: meta.accentText,
-              borderColor: meta.chipBorder,
-            }}
-          >
-            <Sparkles className="w-3 h-3 inline -mt-0.5 mr-0.5" />
-            {meta.lootHint}
-          </span>
-        </div>
-
-        {/* 보스 패턴 & 필드 안내 */}
-        <div className="cartoon-card-sm px-2 py-1.5 flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl bg-[#FFF8E7] border-2 border-[#3D2314] p-0.5 shrink-0">
-            <img
-              src={stageCfg.boss.imageUrl}
-              alt={stageCfg.boss.name}
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[10.5px] font-extrabold text-[#BE123C] truncate leading-tight">
-              BOSS · {stageCfg.boss.name}
-            </div>
-            <p className="text-[9.5px] font-bold text-[#6B4630] leading-snug line-clamp-1">
-              1페이즈: {stageCfg.boss.phase1Desc}
-            </p>
-            <p className="text-[9px] font-bold text-[#8B6B53]">
-              대형 필드 4방 · 적 {stageCfg.baseEnemyCount}마리+ · 방 클리어 보물상자
-            </p>
-          </div>
-        </div>
-
-        {/* 5대 모험 월드 진행도 & 다음 지역 기대감 안내 */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[9.5px] font-extrabold text-[#6B4630]">
-            <span className="game-section-ribbon game-ribbon-gold px-2 py-0.5 text-[9px]">
-              <Compass className="w-3 h-3 text-[#B45309]" />
-              5대 모험 월드 여정
-            </span>
-            <span className="text-[#92400E]">
-              다음 [{nextWorldName}]까지 {stagesUntilNextWorld}스테이지!
-            </span>
-          </div>
-          <div className="grid grid-cols-5 gap-1">
-            {WORLD_ORDER.map((wId, idx) => {
-              const wTheme = STAGE_THEMES[wId];
-              const isCurrent = idx === worldIdx;
-              const isPassed = idx < worldIdx;
-              return (
-                <div
-                  key={wId}
-                  className={`rounded-lg px-1 py-0.5 text-center text-[9px] font-extrabold border-[1.5px] truncate transition-all ${
-                    isCurrent
-                      ? 'border-[#3D2314] text-[#2B180E] shadow-[0_2px_0_#3D2314]'
-                      : isPassed
-                        ? 'border-[#3D2314]/35 bg-[#FFF8E7] text-[#6B4630]'
-                        : 'border-[#3D2314]/20 bg-[#F5EFE2] text-[#9A8574]'
-                  }`}
-                  style={isCurrent ? { backgroundColor: wTheme.badgeBg } : undefined}
-                >
-                  {wTheme.name.replace(' ', '')}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      {/* 2. 스테이지 정보 모달 */}
     </div>
+    {detailOpen &&
+      createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B180E]/65 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="스테이지 정보"
+          onClick={() => {
+            playClickSound();
+            setDetailOpen(false);
+          }}
+        >
+          <div
+            className="game-modal-frame w-full max-w-[390px] max-h-[85dvh] flex flex-col overflow-hidden animate-pop-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="game-modal-header flex items-center justify-between bg-[#FFE066] px-4 py-3 shrink-0">
+              <h2 className="text-[22px] font-extrabold font-display text-[#2B180E] truncate">
+                {currentStage}단계 {stageTheme.name}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setDetailOpen(false);
+                }}
+                aria-label="닫기"
+                className="game-btn game-btn-secondary w-11 h-11 rounded-xl p-0 shrink-0"
+              >
+                <X className="w-6 h-6 stroke-[3]" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3.5 overflow-y-auto">
+              <div className="rounded-2xl bg-[#FFF8E7] border-2 border-[#3D2314]/30 p-3 space-y-1">
+                <div className="text-[19px] font-extrabold text-[#2B180E]">{stageCfg.areaName}</div>
+                <p className="text-[16px] font-bold text-[#5C3D28]">{meta.subtitle}</p>
+                {highestStageCleared > 0 && (
+                  <div className="text-[16px] font-extrabold text-[#B45309]">
+                    내 최고 기록: {highestStageCleared}단계 돌파
+                  </div>
+                )}
+              </div>
+              <div className="kid-panel p-3.5 space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-[#FFF8E7] border-2 border-[#3D2314] p-1 shrink-0">
+                    <img src={stageCfg.boss.imageUrl} alt={stageCfg.boss.name} className="w-full h-full object-contain" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[16px] font-extrabold text-[#BE123C]">지역 보스</div>
+                    <div className="text-[20px] font-extrabold text-[#2B180E] truncate">{stageCfg.boss.name}</div>
+                  </div>
+                </div>
+                <p className="text-[16px] font-bold text-[#3D2314] leading-snug">• 1페이즈: {stageCfg.boss.phase1Desc}</p>
+                <p className="text-[16px] font-bold text-[#5C3D28] leading-snug">• 2페이즈: {stageCfg.boss.phase2Desc}</p>
+              </div>
+              <div className="kid-panel p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5 text-[18px] font-extrabold text-[#2B180E]">
+                  <Sparkles className="w-5 h-5 text-[#D97706] shrink-0" />
+                  <span>전투 보상 및 필드 안내</span>
+                </div>
+                <p className="text-[16px] font-extrabold" style={{ color: meta.accentText }}>{meta.lootHint}</p>
+                <p className="text-[16px] font-bold text-[#5C3D28]">
+                  대형 필드 4방 · 적 {stageCfg.baseEnemyCount}마리+ · 방 클리어 보물상자
+                </p>
+              </div>
+              <div className="kid-panel p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[18px] font-extrabold text-[#2B180E] flex items-center gap-1.5">
+                    <Compass className="w-5 h-5 text-[#B45309]" />
+                    5대 모험 월드 여정
+                  </span>
+                  <span className="text-[15px] font-extrabold text-[#B45309]">
+                    다음 [{nextWorldName}]까지 {stagesUntilNextWorld}단계
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {WORLD_ORDER.map((wId, idx) => {
+                    const wTheme = STAGE_THEMES[wId];
+                    const isCurrent = idx === worldIdx;
+                    const isPassed = idx < worldIdx;
+                    return (
+                      <div
+                        key={wId}
+                        className={`rounded-xl px-3 py-2 text-[16px] font-extrabold border-2 text-center ${
+                          isCurrent
+                            ? 'border-[#3D2314] text-[#2B180E]'
+                            : isPassed
+                              ? 'border-[#16A34A]/60 bg-[#DCFCE7] text-[#14532D]'
+                              : 'border-[#3D2314]/25 bg-[#F5EFE2] text-[#7D6E60]'
+                        }`}
+                        style={isCurrent ? { backgroundColor: wTheme.badgeBg } : undefined}
+                      >
+                        {idx + 1}. {wTheme.name}
+                        {isCurrent ? ' (현재)' : isPassed ? ' ✓' : ''}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setDetailOpen(false);
+                }}
+                className="game-btn game-btn-gold w-full text-[18px]"
+              >
+                확인했어요
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

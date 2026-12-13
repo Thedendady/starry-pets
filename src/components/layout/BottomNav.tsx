@@ -68,23 +68,23 @@ export function BottomNav() {
                   setActiveTab(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`dock-tab-btn flex-col min-h-[48px] py-1.5 px-1 gap-0.5 rounded-2xl transition-all ${
+                className={`dock-tab-btn flex-col min-h-[60px] py-1.5 px-1 gap-0.5 rounded-2xl transition-all ${
                   isActive
                     ? `dock-tab-btn-active ${item.activeBg} ${item.activeText}`
                     : 'dock-tab-btn-idle bg-[#FFF9EB] text-[#6B4630] hover:bg-[#FFF2D6]'
                 }`}
               >
                 <span
-                  className={`w-7 h-7 rounded-xl flex items-center justify-center transition-colors ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
                     isActive
                       ? 'bg-white/65 border border-[#2B180E]/20 text-[#2B180E]'
                       : 'bg-[#FFF2D6] text-[#6B4630]'
                   }`}
                 >
-                  <Icon className="w-4 h-4 stroke-[2.7]" />
+                  <Icon className="w-5 h-5 stroke-[2.7]" />
                 </span>
                 <span
-                  className={`font-display text-[11.5px] leading-none whitespace-nowrap ${
+                  className={`font-display text-[18px] leading-none whitespace-nowrap ${
                     isActive
                       ? 'font-extrabold text-[#2B180E]'
                       : 'font-bold text-[#6B4630]'

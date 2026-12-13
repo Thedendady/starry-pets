@@ -3,6 +3,9 @@ import type { QuizQuestion, QuizTier } from '../../types/quiz';
 import { ENGLISH_QUIZZES } from './english';
 import { KOREAN_QUIZZES } from './korean';
 import { MATH_QUIZZES } from './math';
+import { getPhonicsQuestionById } from '../englishPhonics';
+import { getKoreanExpandedQuestionById } from '../koreanExpanded';
+import { inferAreaKeyFromQuestion } from '../studyAreas';
 
 export const QUIZ_BANK: Record<StudySubject, QuizQuestion[]> = {
   english: ENGLISH_QUIZZES,
@@ -14,9 +17,13 @@ const QUIZ_BY_ID: Map<string, QuizQuestion> = new Map(
   [...ENGLISH_QUIZZES, ...MATH_QUIZZES, ...KOREAN_QUIZZES].map((q) => [q.id, q]),
 );
 
-/** 문제 ID로 원본 퀴즈 객체 O(1) 조회 (이어하기 및 다음 날 오답 복습 복원용) */
+/** 문제 ID로 원본 퀴즈 객체 O(1) 조회 (이어하기 및 망각 곡선 복습 복원용) */
 export function getQuestionById(id: string): QuizQuestion | undefined {
-  return QUIZ_BY_ID.get(id);
+  return (
+    QUIZ_BY_ID.get(id) ??
+    getPhonicsQuestionById(id) ??
+    getKoreanExpandedQuestionById(id)
+  );
 }
 
 /** Fisher-Yates 셔플 */
@@ -29,53 +36,109 @@ export function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
-/** 특정 tier에서 미풀이 문제를 최우선으로 count개 추출 */
+export interface BuildQuizSetOptions {
+  /** 최근 푼 문제 고유 키 큐 (최대 60개, 새 세트에서 직전 출제 제외) */
+  recentQuestionIds?: string[];
+  /** 복습/오답 대상 문제 ID 목록 (20% 슬롯 우선 배정) */
+  dueWrongIds?: string[];
+  /** 학부모 [집중 연습 켜기] 취약 영역 키 목록 */
+  focusedWeakAreas?: string[];
+}
+
+/** 특정 tier에서 최근 출제를 제외한 미풀이 문제를 최우선으로 추출 */
 function pickByTierPrioritizingUnsolved(
   pool: QuizQuestion[],
   tier: QuizTier,
   count: number,
   solvedIds: Record<string, true>,
   usedIds: Set<string>,
+  recentSet: Set<string>,
 ): QuizQuestion[] {
   const tierPool = pool.filter((q) => q.tier === tier && !usedIds.has(q.id));
-  const unsolved = shuffleArray(tierPool.filter((q) => !solvedIds[q.id]));
-  const solved = shuffleArray(tierPool.filter((q) => Boolean(solvedIds[q.id])));
-  const ordered = [...unsolved, ...solved].slice(0, count);
+  const freshUnsolved = shuffleArray(
+    tierPool.filter((q) => !solvedIds[q.id] && !recentSet.has(q.id)),
+  );
+  const freshSolved = shuffleArray(
+    tierPool.filter((q) => Boolean(solvedIds[q.id]) && !recentSet.has(q.id)),
+  );
+  const recentFallback = shuffleArray(tierPool.filter((q) => recentSet.has(q.id)));
+  const ordered = [...freshUnsolved, ...freshSolved, ...recentFallback].slice(0, count);
   for (const q of ordered) usedIds.add(q.id);
   return ordered;
 }
 
 /**
- * V5 10문제 세트 출제 로직
- * - 단계 내 세부 난이도 7:2:1 혼합 출제 (tier 1 기초 7문제 + tier 2 응용 2문제 + tier 3 심화 1문제)
- * - 각 세부 등급 내에서 아직 안 푼 고유 문제를 최우선으로 출제
- * - 객관식 보기 및 순서 조합 조각 매번 자동 셔플
+ * V14 10문제 세트 출제 로직 (중복 출제 방지 + 70% 신규 / 20% 오답·복습 / 10% 오래전 맞힌 문제)
+ * - 하위 호환 유지: options 없이 호출 시 기존과 동일하게 동작
  */
 export function buildQuizSet(
   subject: StudySubject,
   grade: StudyGradeLevel,
   solvedIds: Record<string, true> = {},
   count = 10,
+  options: BuildQuizSetOptions = {},
 ): QuizQuestion[] {
   const pool = QUIZ_BANK[subject].filter((q) => q.grade === grade);
+  const recentSet = new Set(options.recentQuestionIds ?? []);
+  const dueWrongSet = new Set(options.dueWrongIds ?? []);
+  const focusedSet = new Set(options.focusedWeakAreas ?? []);
   const usedIds = new Set<string>();
+  const picked: QuizQuestion[] = [];
 
-  const t1Count = Math.round(count * 0.7); // 7
-  const t2Count = Math.round(count * 0.2); // 2
-  const t3Count = Math.max(0, count - t1Count - t2Count); // 1
+  // 1) 복습/오답 슬롯 (최대 20% = 2문제)
+  const reviewTarget = Math.round(count * 0.2);
+  const reviewCandidates = shuffleArray(
+    pool.filter((q) => dueWrongSet.has(q.id) && !recentSet.has(q.id)),
+  );
+  for (const q of reviewCandidates.slice(0, reviewTarget)) {
+    usedIds.add(q.id);
+    picked.push(q);
+  }
 
-  const picked: QuizQuestion[] = [
-    ...pickByTierPrioritizingUnsolved(pool, 1, t1Count, solvedIds, usedIds),
-    ...pickByTierPrioritizingUnsolved(pool, 2, t2Count, solvedIds, usedIds),
-    ...pickByTierPrioritizingUnsolved(pool, 3, t3Count, solvedIds, usedIds),
-  ];
+  // 2) 오래전 맞힌 문제 복습 슬롯 (최대 10% = 1문제)
+  const oldSolvedTarget = Math.max(0, Math.round(count * 0.1));
+  const oldSolvedPool = shuffleArray(
+    pool.filter((q) => Boolean(solvedIds[q.id]) && !recentSet.has(q.id) && !usedIds.has(q.id)),
+  );
+  for (const q of oldSolvedPool.slice(0, oldSolvedTarget)) {
+    usedIds.add(q.id);
+    picked.push(q);
+  }
 
-  // 혹시 특정 tier가 부족하면 남은 풀에서 미풀이 우선 보충
+  // 3) 학부모 집중 연습 영역 우선 가중 (해당 과목 집중 영역이 켜진 경우)
+  if (focusedSet.size > 0) {
+    const focusedPool = shuffleArray(
+      pool.filter(
+        (q) =>
+          !usedIds.has(q.id) &&
+          !recentSet.has(q.id) &&
+          focusedSet.has(inferAreaKeyFromQuestion(q.id, q.subject, q.areaKey)),
+      ),
+    );
+    for (const q of focusedPool.slice(0, Math.min(3, count - picked.length))) {
+      usedIds.add(q.id);
+      picked.push(q);
+    }
+  }
+
+  // 4) 미출제 신규 문제 중심 7:2:1 세부 난이도 채우기
+  const remain = Math.max(0, count - picked.length);
+  const t1Count = Math.round(remain * 0.7);
+  const t2Count = Math.round(remain * 0.2);
+  const t3Count = Math.max(0, remain - t1Count - t2Count);
+
+  picked.push(
+    ...pickByTierPrioritizingUnsolved(pool, 1, t1Count, solvedIds, usedIds, recentSet),
+    ...pickByTierPrioritizingUnsolved(pool, 2, t2Count, solvedIds, usedIds, recentSet),
+    ...pickByTierPrioritizingUnsolved(pool, 3, t3Count, solvedIds, usedIds, recentSet),
+  );
+
+  // 5) 부족분 보충
   if (picked.length < count) {
     const rest = pool.filter((q) => !usedIds.has(q.id));
-    const unsolvedRest = shuffleArray(rest.filter((q) => !solvedIds[q.id]));
-    const solvedRest = shuffleArray(rest.filter((q) => Boolean(solvedIds[q.id])));
-    picked.push(...[...unsolvedRest, ...solvedRest].slice(0, count - picked.length));
+    const freshRest = shuffleArray(rest.filter((q) => !recentSet.has(q.id)));
+    const fallbackRest = shuffleArray(rest.filter((q) => recentSet.has(q.id)));
+    picked.push(...[...freshRest, ...fallbackRest].slice(0, count - picked.length));
   }
 
   return shuffleArray(picked).map((q) => ({

@@ -53,6 +53,26 @@ export interface QuizQuestion {
   visualCount?: QuizVisualCount;
   /** 수학 3단계 아날로그 시계 */
   clockTime?: QuizClockTime;
+  /** 확장 영역 키 (부모 주간 리포트 취약 영역 집계 및 집중 연습용) */
+  areaKey?: string;
+  /** 확장 SVG 시각 자료 (도형·분수·소수·비교 저울·문장제) */
+  mathVisual?:
+    | { kind: 'shape'; shape: 'triangle' | 'square' | 'rectangle' | 'circle' | 'pentagon' | 'cube' | 'cylinder' | 'cone' }
+    | { kind: 'fraction'; numerator: number; denominator: number; shape?: 'pizza' | 'bar' }
+    | { kind: 'decimal'; tenths: number; label?: string }
+    | { kind: 'compare'; leftLabel: string; rightLabel: string; leftValue: number; rightValue: number }
+    | { kind: 'pet_story'; petName: string; emoji: string; countA: number; countB: number; op: '+' | '-' };
+  /** 영어 파닉스/스펠링 확장 메타 */
+  englishMeta?: {
+    mode: 'definition' | 'blank' | 'meaning' | 'spelling';
+    word: string;
+    phonicsChunks?: string[];
+    emoji?: string;
+    meaningKo: string;
+    definitionEn: string;
+    exampleEn: string;
+    exampleKo: string;
+  };
   /** 오답 시 즉시 표시되는 짧은 해설 */
   explanation: string;
 }

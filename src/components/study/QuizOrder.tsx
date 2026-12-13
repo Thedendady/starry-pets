@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, Lightbulb, RotateCcw } from 'lucide-react';
 import type { QuizQuestion } from '../../types/quiz';
 import { playClickSound } from '../../utils/sound';
 
@@ -14,13 +14,19 @@ interface WordToken {
   text: string;
 }
 
-/** 초등 4~6학년 단어 순서 조합형 전용 UI */
+/** 단어 순서 조합 & 영어 스펠링 알파벳 조립 공용 UI (큰 글씨 · 48px+ 터치) */
 export function QuizOrder({ question, isLocked, onSubmit }: QuizOrderProps) {
   const words = question.orderWords ?? [];
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [showMeaningHint, setShowMeaningHint] = useState(false);
+
+  const isSpelling = question.englishMeta?.mode === 'spelling';
 
   useEffect(() => {
     setSelectedIndices([]);
+    setHintLevel(0);
+    setShowMeaningHint(false);
   }, [question.id]);
 
   const tokens: WordToken[] = words.map((text, idx) => ({ idx, text }));
@@ -54,13 +60,52 @@ export function QuizOrder({ question, isLocked, onSubmit }: QuizOrderProps) {
     onSubmit(sentence, isCorrect);
   };
 
+  const answerLetters = question.englishMeta?.word.split('') ?? [];
+
   return (
     <div className="space-y-3">
-      {/* 위쪽 문장 조합 슬롯 */}
-      <div className="cartoon-card-sm bg-[#FFF8E7] p-3 min-h-[76px] flex flex-wrap items-center gap-1.5">
+      {/* 스펠링 맞추기 전용 힌트 버튼 ([글자 힌트] · [뜻 보기]) */}
+      {isSpelling && question.englishMeta && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            disabled={isLocked}
+            onClick={() => {
+              playClickSound();
+              setHintLevel((v) => Math.min(answerLetters.length, v + 1));
+            }}
+            className="game-btn game-btn-secondary px-3 text-[16px] gap-1"
+          >
+            <Lightbulb className="w-4 h-4 text-[#D97706]" />
+            글자 힌트
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playClickSound();
+              setShowMeaningHint((v) => !v);
+            }}
+            className="game-btn game-btn-secondary px-3 text-[16px]"
+          >
+            {showMeaningHint ? `뜻: ${question.englishMeta.meaningKo}` : '뜻 보기'}
+          </button>
+          {hintLevel > 0 && (
+            <span className="px-3 py-1 rounded-xl bg-[#FEF3C7] border border-[#3D2314] text-[18px] font-extrabold font-num text-[#92400E]">
+              {answerLetters
+                .map((ch, idx) => (idx < hintLevel ? ch : '_'))
+                .join(' ')}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* 조합 슬롯 */}
+      <div className="kid-panel bg-[#FFF8E7] p-3.5 min-h-[82px] flex flex-wrap items-center justify-center gap-2">
         {selectedTokens.length === 0 ? (
-          <span className="text-xs font-bold text-[#8E83A3] mx-auto">
-            아래 단어 카드를 순서대로 터치해서 문장을 완성하세요!
+          <span className="text-[17px] font-bold text-[#6B4630] text-center">
+            {isSpelling
+              ? '아래 알파벳을 순서대로 눌러 단어를 완성하세요'
+              : '아래 낱말 카드를 순서대로 눌러 문장을 완성하세요'}
           </span>
         ) : (
           selectedTokens.map((token) => (
@@ -69,7 +114,7 @@ export function QuizOrder({ question, isLocked, onSubmit }: QuizOrderProps) {
               type="button"
               disabled={isLocked}
               onClick={() => handleRemoveWord(token.idx)}
-              className="cartoon-btn bg-[#FFCF33] text-[#3D2314] px-3 py-1.5 text-sm font-extrabold"
+              className="game-btn game-btn-gold px-4 text-[22px] font-num"
             >
               {token.text}
             </button>
@@ -77,7 +122,7 @@ export function QuizOrder({ question, isLocked, onSubmit }: QuizOrderProps) {
         )}
       </div>
 
-      {/* 아래쪽 흩어진 단어 카드 풀 */}
+      {/* 카드 풀 */}
       <div className="flex flex-wrap justify-center gap-2 py-1">
         {tokens.map((token) => {
           const isUsed = selectedIndices.includes(token.idx);
@@ -87,10 +132,10 @@ export function QuizOrder({ question, isLocked, onSubmit }: QuizOrderProps) {
               type="button"
               disabled={isLocked || isUsed}
               onClick={() => handlePickWord(token.idx)}
-              className={`cartoon-btn px-3.5 py-2 text-sm font-extrabold transition-opacity ${
+              className={`game-btn px-4 text-[22px] font-num ${
                 isUsed
-                  ? 'bg-[#E5DFD0] text-transparent border-dashed shadow-none opacity-40 cursor-default'
-                  : 'bg-[#FFFDF7] text-[#3D2314] hover:bg-[#E0F7FA]'
+                  ? 'bg-[#E5DFD0] text-transparent border-dashed opacity-35'
+                  : 'game-btn-secondary'
               }`}
             >
               {token.text}
@@ -99,29 +144,29 @@ export function QuizOrder({ question, isLocked, onSubmit }: QuizOrderProps) {
         })}
       </div>
 
-      {/* 다시 담기 & 정답 확인 버튼 */}
+      {/* 다시 담기 & 확인 버튼 */}
       <div className="flex gap-2">
         <button
           type="button"
           disabled={isLocked || selectedTokens.length === 0}
           onClick={handleReset}
-          className="cartoon-btn px-3.5 py-2.5 bg-[#FFFDF7] text-[#6B4630] text-xs font-extrabold flex items-center gap-1 disabled:opacity-50"
+          className="game-btn game-btn-secondary px-4 text-[18px] gap-1"
         >
-          <RotateCcw className="w-4 h-4 stroke-[2.5]" />
+          <RotateCcw className="w-5 h-5" />
           다시
         </button>
         <button
           type="button"
           disabled={isLocked || selectedTokens.length !== words.length}
           onClick={handleConfirm}
-          className={`cartoon-btn flex-1 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 ${
+          className={`game-btn flex-1 text-[19px] gap-1.5 ${
             !isLocked && selectedTokens.length === words.length
-              ? 'bg-[#52E082] text-[#3D2314]'
-              : 'bg-[#E5DFD0] text-[#9A7E6A] cursor-not-allowed'
+              ? 'game-btn-mint'
+              : 'bg-[#E5DFD0] text-[#5C4F73]'
           }`}
         >
-          <Check className="w-4 h-4 stroke-[3]" />
-          문장 확인하기
+          <Check className="w-5 h-5 stroke-[3]" />
+          정답 확인
         </button>
       </div>
     </div>

@@ -242,16 +242,49 @@ export interface DailyRecord {
   nextDayReviewStarsEarned?: number;
 }
 
-/** 프로필별 다음 날 오답 복습 이력 항목 */
+/** 프로필별 오답 복습 이력 항목 (망각 곡선 1일 -> 3일 -> 7일 자동 복습 지원) */
 export interface WrongHistoryItem {
   questionId: string;
   subject: StudySubject;
   /** 틀린 날짜 (KST YYYY-MM-DD) */
   wrongDate: string;
-  /** 다음 날 오답 복습 완료 여부 */
+  /** 다음 날 오답 복습 완료(마스터) 여부 */
   reviewed: boolean;
   /** 복습 성공 날짜 (KST YYYY-MM-DD) */
   reviewedDate?: string;
+  /** 다음 복습 예정일 (KST YYYY-MM-DD, 1일 -> 3일 -> 7일) */
+  nextReviewDate?: string;
+  /** 망각 곡선 복습 단계 (0: +1일, 1: +3일, 2: +7일) */
+  reviewStage?: number;
+  /** 연속 복습 정답 횟수 (3회 연속 정답 시 마스터 처리) */
+  consecutiveCorrect?: number;
+  /** 취약 영역 집계용 세부 영역 키 */
+  areaKey?: string;
+}
+
+/** 오늘의 3분 퀘스트(영어 3 · 수학 3 · 한글 3) 진행 상태 */
+export interface DailyQuestState {
+  date: string;
+  english: number;
+  math: number;
+  korean: number;
+  claimed: boolean;
+}
+
+/** 세부 영역별 풀이·오답 통계 */
+export interface StudyAreaStat {
+  solved: number;
+  wrong: number;
+}
+
+/** 주간 리포트 취약 영역 요약 항목 */
+export interface WeakAreaSummary {
+  areaKey: string;
+  label: string;
+  subject: StudySubject;
+  solved: number;
+  wrong: number;
+  wrongRatePct: number;
 }
 
 /** 진행 중인 학습 퀴즈 세션 스냅샷 (새로고침·종료 후 이어하기 및 중복 보상 차단용) */
@@ -292,6 +325,8 @@ export interface WeeklyStudyReport {
   firstTryAccuracyPct: number;
   nextDayReviewCorrectCount: number;
   adventuresPlayed: number;
+  /** 최근 7일 오답률 상위 취약 영역 (최대 2개) */
+  weakAreas?: WeakAreaSummary[];
 }
 
 /** 학부모 설정 */
@@ -446,6 +481,14 @@ export interface GameState {
   towerBossKillCounts: Record<string, number>;
   towerPetHighestFloors: Record<string, number>;
   towerPetDefeatedBossIds: Record<string, string[]>;
+  /** V14 중복 출제 방지용 최근 풀이 문제 고유 키 큐 (자녀별 최대 60개) */
+  recentQuestionIds?: string[];
+  /** V14 오늘의 3분 퀘스트 진행 상태 (영 3 · 수 3 · 한 3, 일일 1회 보상) */
+  dailyQuest?: DailyQuestState;
+  /** V14 날짜별 세부 영역 풀이·오답 통계 (부모 주간 리포트 취약 영역 집계용) */
+  areaStatsByDate?: Record<string, Record<string, StudyAreaStat>>;
+  /** V14 학부모가 [집중 연습 켜기]를 활성화한 취약 영역 키 목록 */
+  focusedWeakAreas?: string[];
   /** 등록된 자녀 프로필 목록 (기본 Theo, Eden + 학부모 추가/수정) */
   profiles: ChildProfileMeta[];
   /** 자녀 프로필별 격리 저장 스냅샷 맵 (profileId -> 프로필 전용 상태) */

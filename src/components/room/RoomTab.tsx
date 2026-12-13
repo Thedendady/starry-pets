@@ -2,11 +2,20 @@ import { useFloatingToast } from '../layout/FloatingToast';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Crown,
+  Check,
+  ChevronRight,
+  Eye,
+  Heart,
+  KeyRound,
+  Lock,
+  Move,
   Palette,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Trophy,
   Utensils,
+  X,
 } from 'lucide-react';
 import {
   DECOR_THEME_SETS,
@@ -22,6 +31,7 @@ import {
   getPetTotalAdultBonusPct,
 } from '../../data/pets';
 import {
+  FOOD_CATALOG,
   PET_LEVELUP_BONUS_STARS,
   getPetGrowthProgress,
   getPetStageLabel,
@@ -30,15 +40,17 @@ import {
 import type { DecorItem, FeedResult, FoodType } from '../../types/game';
 import {
   playClickSound,
+  playCorrectSound,
   playEvolutionFanfare,
   playFeedSound,
+  playPurchaseSound,
+  playWrongSound,
 } from '../../utils/sound';
 import { DecoDrawer } from './DecoDrawer';
 import { PetIllustration } from './PetIllustration';
 import { RoomStage } from './RoomStage';
 import { ThemeRoomPreviewModal } from './ThemeRoomPreviewModal';
 
-// 진열장·뱃지 도감 모달은 열릴 때만 지연 로딩
 const ShowcaseModal = lazy(() =>
   import('./ShowcaseModal').then((m) => ({ default: m.ShowcaseModal })),
 );
@@ -46,15 +58,81 @@ const BadgeCollectionModal = lazy(() =>
   import('./BadgeCollectionModal').then((m) => ({ default: m.BadgeCollectionModal })),
 );
 
-/** 홈(내 방) 탭: 4:3 방 스테이지 + 방 꾸미기 메인 CTA + 방 구경 모드 + 퀵 먹이 + 테마 앨범 현황 */
+interface SpecialShowcaseItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  benefit: string;
+  imageUrl: string;
+  badgeLabel: string;
+  isPremiumUpcoming: boolean;
+  previewSetName?: string;
+}
+
+const SPECIAL_SHOWCASE_ITEMS: SpecialShowcaseItem[] = [
+  {
+    id: 'showcase-moonlight',
+    title: '달빛 천문대 풀세트',
+    subtitle: '밤하늘 별빛이 반짝이는 인기 테마 방',
+    description: '천문대 돔 침대, 별자리 방위판 러그, 꼬마 망원경과 전용 배경까지 4종을 모으면 반짝이는 별빛 효과가 펼쳐져요!',
+    benefit: '학습 별(★)로 100% 무료 획득 · 4/4 완성 축하 카드',
+    imageUrl: '/assets/rooms/bg_theme_moonlight.webp',
+    badgeLabel: '인기 테마 방',
+    isPremiumUpcoming: false,
+    previewSetName: '달빛 천문대',
+  },
+  {
+    id: 'showcase-strawberry',
+    title: '딸기 빵집 스위트 룸',
+    subtitle: '달콤한 브리오슈 침대와 디저트 진열대',
+    description: '포근한 딸기 브리오슈 침대와 체크 러그로 꾸미면 사랑스러운 하트와 크림빛 반짝임이 방 안에 퍼져요!',
+    benefit: '학습 별(★)로 100% 무료 획득 · 3/3 · 4/4 컬렉션',
+    imageUrl: '/assets/rooms/bg_theme_strawberry.webp',
+    badgeLabel: '스페셜 테마',
+    isPremiumUpcoming: false,
+    previewSetName: '딸기 빵집',
+  },
+  {
+    id: 'showcase-premium-pack',
+    title: '별빛 반딧불 프리미엄 팩',
+    subtitle: '반딧불 서재 테마 + 특별 꾸미기 확장 예정',
+    description: '따뜻한 반딧불 서재 테마 방과 스페셜 펫 육성 혜택이 담긴 프리미엄 컬렉션이에요. 방 미리보기로 먼저 구경해 보세요!',
+    benefit: 'v1.0에서는 기본 테마를 별(★)로 무료 체험 가능',
+    imageUrl: '/assets/rooms/bg_theme_firefly_library.webp',
+    badgeLabel: '출시 예정 프리미엄',
+    isPremiumUpcoming: true,
+    previewSetName: '반딧불 서재',
+  },
+];
+
+function createRoomParentGateQuiz() {
+  const a = 3 + Math.floor(Math.random() * 7);
+  const b = 3 + Math.floor(Math.random() * 7);
+  return { a, b, answer: a * b };
+}
+
+/**
+ * 내 방 탭 (6~7세 단순화 개편)
+ * - 대표 펫과 꾸민 방을 가장 크게 노출
+ * - 펫 이름/성장 단계 터치 시 경험치·진화·대표 펫 교체 모달
+ * - 방 아래 주요 버튼 2개: [먹이 주기] · [방 꾸미기]
+ * - 보조 진입점 1개: [🏆 진열장] (피규어 · 뱃지 211종 · 성장 가이드 통합)
+ */
 export function RoomTab() {
   const currentPet = useGameStore((s) => s.getCurrentPet());
+  const pets = useGameStore((s) => s.pets);
+  const stars = useGameStore((s) => s.stars);
+  const parentSettings = useGameStore((s) => s.parentSettings);
   const foodInventory = useGameStore((s) => s.foodInventory);
   const ownedDecorIds = useGameStore((s) => s.ownedDecorIds);
-  const roomPlacement = useGameStore((s) => s.roomPlacement);
   const celebratedThemeRoomSets = useGameStore((s) => s.celebratedThemeRoomSets ?? []);
   const activeProfileKey = useGameStore((s) => s.activeProfileKey);
+  const tutorialActive = useGameStore((s) => s.tutorialActive);
+  const tutorialStep = useGameStore((s) => s.tutorialStep);
   const feedCurrentPet = useGameStore((s) => s.feedCurrentPet);
+  const buyFood = useGameStore((s) => s.buyFood);
+  const setCurrentPet = useGameStore((s) => s.setCurrentPet);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
   const equipDecorItem = useGameStore((s) => s.equipDecorItem);
   const markThemeRoomCelebrated = useGameStore((s) => s.markThemeRoomCelebrated);
@@ -62,6 +140,15 @@ export function RoomTab() {
   const [isDecoOpen, setIsDecoOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isViewMode, setIsViewMode] = useState(false);
+  const [isFeedModalOpen, setIsFeedModalOpen] = useState(false);
+  const [isPetGrowthModalOpen, setIsPetGrowthModalOpen] = useState(false);
+  const [isSpecialShowcaseOpen, setIsSpecialShowcaseOpen] = useState(false);
+  const [selectedSpecialId, setSelectedSpecialId] = useState<string>(SPECIAL_SHOWCASE_ITEMS[0].id);
+  const [premiumGateOpen, setPremiumGateOpen] = useState(false);
+  const [premiumGatePassed, setPremiumGatePassed] = useState(false);
+  const [premiumGateQuiz, setPremiumGateQuiz] = useState(createRoomParentGateQuiz);
+  const [premiumGateInput, setPremiumGateInput] = useState('');
+  const [premiumGateError, setPremiumGateError] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<DecorItem | null>(null);
   const [collectionPreviewSet, setCollectionPreviewSet] = useState<string | null>(null);
   const [celebratingSetName, setCelebratingSetName] = useState<string | null>(null);
@@ -82,14 +169,13 @@ export function RoomTab() {
   } | null>(null);
   const { toast: feedToast, show: setFeedToast } = useFloatingToast();
 
-  // 성체 레벨업 축하 배너 자동 닫기 (3.8초)
   useEffect(() => {
     if (!levelUpBanner) return;
     const timer = window.setTimeout(() => setLevelUpBanner(null), 3800);
     return () => window.clearTimeout(timer);
   }, [levelUpBanner]);
 
-  // 최초 4/4 테마 방 완성 감지 (프로필별 1회만 축하 카드 표시, 별·능력치 보너스 없음)
+  // 최초 4/4 테마 방 완성 감지 (프로필별 1회만 축하 카드 표시)
   useEffect(() => {
     const newlyCompleted = DECOR_THEME_SETS.find((s) => {
       if (celebratedThemeRoomSets.includes(s.name)) return false;
@@ -117,24 +203,24 @@ export function RoomTab() {
   );
   const adultBaseBonusPct = Math.round(ADULT_COMBAT_STAT_BONUS * 100);
   const totalAdultCombatBonusPct = getPetTotalAdultBonusPct(growth.level);
-  const placedCount =
-    (roomPlacement.bed ? 1 : 0) +
-    (roomPlacement.window ? 1 : 0) +
-    (roomPlacement.rug ? 1 : 0) +
-    roomPlacement.toys.length +
-    roomPlacement.wallDecos.length;
+  const totalFoodCount = foodInventory.normalSnack + foodInventory.specialMeal;
 
   const handleFeed = (foodType: FoodType) => {
     if (growth.isMax) {
       playClickSound();
-      setFeedToast('이미 최대 레벨(Lv.9,999)에 도달했어요!');
+      setFeedToast('이미 최대 레벨(Lv.9,999)이에요!');
       return;
     }
 
     if (foodInventory[foodType] <= 0) {
-      playClickSound();
-      setActiveTab('shop');
-      return;
+      const ok = buyFood(foodType);
+      if (!ok) {
+        playClickSound();
+        const need = FOOD_CATALOG[foodType].price - stars;
+        setFeedToast(`${need.toLocaleString()}별이 더 필요해요!`);
+        return;
+      }
+      playPurchaseSound();
     }
 
     const prevBonusPct = getPetTotalAdultBonusPct(growth.level);
@@ -145,6 +231,7 @@ export function RoomTab() {
 
     if (result.evolved) {
       playEvolutionFanfare();
+      setIsFeedModalOpen(false);
       setEvolutionInfo(result);
     } else if (result.levelsGained > 0) {
       playEvolutionFanfare();
@@ -158,14 +245,12 @@ export function RoomTab() {
         bonusStars,
       });
       setFeedToast(
-        `🎉 성체 Lv.${result.newLevel} 달성! 전 능력치 +${newBonusPct}% · 보너스 +${bonusStars}별!`,
+        `성체 Lv.${result.newLevel} 달성! 능력치 +${newBonusPct}% · +${bonusStars}별!`,
       );
     } else if (result.nextStage === 'adult') {
       playFeedSound();
       const nextDelta = getPetNextLevelDeltaPct(result.newLevel);
-      setFeedToast(
-        `냠냠! +${result.expGained} EXP · 성체 Lv.${result.newLevel} 성장 중 (다음 레벨 시 전 능력치 +${nextDelta}%)`,
-      );
+      setFeedToast(`냠냠! +${result.expGained} EXP (다음 Lv +${nextDelta}%)`);
     } else {
       playFeedSound();
       setFeedToast(`냠냠! 경험치 +${result.expGained} 획득!`);
@@ -191,209 +276,322 @@ export function RoomTab() {
     setIsViewMode(true);
   };
 
-  return (
-    <section className="p-2 space-y-2">
-      {/* 1. 상단 4:3 고정 비율 미니어처 디오라마 방 스테이지 (내 방이 화면의 주인공) */}
-      <RoomStage
-        isEditMode={isEditMode}
-        isViewMode={isViewMode}
-        isModalOpen={
-          isShowcaseOpen ||
-          isBadgeModalOpen ||
-          Boolean(evolutionInfo) ||
-          Boolean(collectionPreviewSet) ||
-          Boolean(celebratingSetName)
-        }
-        onToggleEditMode={() => {
-          setIsViewMode(false);
-          setIsEditMode((v) => !v);
-        }}
-        onEnterViewMode={enterViewMode}
-        onExitViewMode={() => setIsViewMode(false)}
-        onOpenShowcase={() => setIsShowcaseOpen(true)}
-        onOpenBadges={() => setIsBadgeModalOpen(true)}
-        previewItem={previewItem}
-        lastFedEvent={lastFedEvent}
-      />
+  const isPinLockActive =
+    Boolean(parentSettings.pinEnabled) &&
+    typeof parentSettings.pinCode === 'string' &&
+    /^\d{4}$/.test(parentSettings.pinCode);
 
-      {/* 먹이 피드백 토스트 (고정 플로팅으로 방 화면 흔들림 차단) */}
+  const openPremiumParentGate = () => {
+    playClickSound();
+    setPremiumGateOpen(true);
+    setPremiumGatePassed(false);
+    setPremiumGateQuiz(createRoomParentGateQuiz());
+    setPremiumGateInput('');
+    setPremiumGateError(null);
+  };
+
+  const handleSubmitPremiumGate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = premiumGateInput.trim();
+    if (isPinLockActive) {
+      if (trimmed === parentSettings.pinCode) {
+        playCorrectSound();
+        setPremiumGatePassed(true);
+        setPremiumGateError(null);
+      } else {
+        playWrongSound();
+        setPremiumGateInput('');
+        setPremiumGateError('4자리 PIN 번호가 달라요.');
+      }
+      return;
+    }
+    if (Number(trimmed) === premiumGateQuiz.answer) {
+      playCorrectSound();
+      setPremiumGatePassed(true);
+      setPremiumGateError(null);
+    } else {
+      playWrongSound();
+      setPremiumGateInput('');
+      setPremiumGateQuiz(createRoomParentGateQuiz());
+      setPremiumGateError('정답이 달라요! 새 문제를 확인해 주세요.');
+    }
+  };
+
+  const anyModalOpen =
+    isShowcaseOpen ||
+    isBadgeModalOpen ||
+    isFeedModalOpen ||
+    isPetGrowthModalOpen ||
+    isSpecialShowcaseOpen ||
+    premiumGateOpen ||
+    Boolean(evolutionInfo) ||
+    Boolean(collectionPreviewSet) ||
+    Boolean(celebratingSetName);
+
+  return (
+    <section className="p-3 space-y-3">
+      {/* 1. 대표 펫과 꾸민 방 (4:3 디오라마, .no-kid-scale로 그림·좌표 비율 100% 보존) */}
+      <div className="no-kid-scale">
+        <RoomStage
+          isEditMode={isEditMode}
+          isViewMode={isViewMode}
+          isModalOpen={anyModalOpen}
+          onToggleEditMode={() => {
+            setIsViewMode(false);
+            setIsEditMode((v) => !v);
+          }}
+          onEnterViewMode={enterViewMode}
+          onExitViewMode={() => setIsViewMode(false)}
+          onOpenShowcase={() => setIsShowcaseOpen(true)}
+          onOpenBadges={() => setIsBadgeModalOpen(true)}
+          previewItem={previewItem}
+          lastFedEvent={lastFedEvent}
+        />
+      </div>
+
       {feedToast}
 
-      {/* 성체 레벨업 즉시 축하 피드백 배너 */}
+      {/* 성체 레벨업 축하 배너 */}
       {levelUpBanner && (
         <div
           role="status"
-          className="cartoon-card bg-gradient-to-r from-[#FFF3B0] via-[#FFE066] to-[#FFD166] px-3 py-2 flex items-center justify-between gap-2 animate-pop-in"
+          className="kid-panel bg-[#FFF3B0] px-4 py-3 flex items-center justify-between gap-2 animate-pop-in"
         >
           <div className="min-w-0">
-            <div className="text-xs font-extrabold text-[#2B180E] flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
-              <span>
-                {levelUpBanner.petName} 성체 Lv.{levelUpBanner.newLevel} 달성! (+{levelUpBanner.bonusStars}★)
-              </span>
+            <div className="text-[18px] font-extrabold text-[#2B180E]">
+              🎉 {levelUpBanner.petName} Lv.{levelUpBanner.newLevel} 달성! (+{levelUpBanner.bonusStars}★)
             </div>
-            <p className="text-[10.5px] font-extrabold text-[#6B4630] mt-0.5">
-              모험 전투 능력치 +{levelUpBanner.prevBonusPct}% → +{levelUpBanner.newBonusPct}% 상승!
+            <p className="text-[16px] font-bold text-[#6B4630]">
+              전투 능력치 +{levelUpBanner.prevBonusPct}% → +{levelUpBanner.newBonusPct}%
             </p>
           </div>
           <button
             type="button"
             onClick={() => setLevelUpBanner(null)}
-            className="game-btn game-btn-secondary min-h-[32px] px-2 py-0.5 text-[10px] shrink-0"
+            className="game-btn game-btn-secondary px-3 text-[16px] shrink-0"
           >
             확인
           </button>
         </div>
       )}
 
-      {/* 방 구경 모드일 때는 하단 컨트롤을 숨기고 깔끔한 감상 안내만 표시 */}
+      {/* 방 구경 모드 안내 */}
       {isViewMode ? (
-        <div className="cartoon-card-sm bg-[#FFFDF7] p-3 text-center space-y-1.5 animate-pop-in">
-          <div className="text-xs font-extrabold text-[#3D2314] flex items-center justify-center gap-1.5 font-display">
-            <Sparkles className="w-4 h-4 text-[#E5A300]" />
-            <span>우리 펫의 포근한 방 구경 중이에요!</span>
-          </div>
-          <p className="text-[11px] font-bold text-[#7D5A44]">
-            펫을 톡톡 눌러 인사하거나, 방 우측 하단 ‘구경 끝’으로 돌아올 수 있어요.
+        <div className="kid-panel p-4 text-center space-y-2 animate-pop-in">
+          <p className="text-[20px] font-extrabold font-display text-[#2B180E]">
+            우리 펫의 방을 구경하고 있어요!
           </p>
+          <p className="kid-sub">
+            펫을 톡톡 눌러 쓰다듬거나 아래 버튼으로 돌아갈 수 있어요.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              playClickSound();
+              setIsViewMode(false);
+            }}
+            className="game-btn game-btn-gold w-full text-[18px]"
+          >
+            구경 끝내기
+          </button>
         </div>
       ) : (
         <>
-          {/* 2. 방 꾸미기 메인 입체 게임 CTA (구경 모드는 디오라마 우측 하단 플로팅 아이콘으로 이동) */}
-          <button
-            type="button"
-            data-tutorial="room-deco-btn"
-            onClick={toggleRoomDeco}
-            className={`game-btn w-full py-2 px-3 justify-between gap-2 text-xs sm:text-sm ${
-              isDecoOpen ? 'game-btn-mint' : 'game-btn-gold'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-xl bg-white/70 border-[1.5px] border-[#3D2314] flex items-center justify-center shrink-0">
-                <Palette className="w-3.5 h-3.5 stroke-[2.6]" />
-              </span>
-              <span className="font-display">
-                {isDecoOpen ? '방 꾸미기 닫기' : '내 방 꾸미기'}
-              </span>
-            </span>
-            <span className="game-hud-pill px-2.5 py-0.5 text-[10px] font-extrabold text-[#6B4630] font-num">
-              배치 {placedCount} · 보유 {ownedDecorIds.length}
-            </span>
-          </button>
-
-          {/* 3. 하단 서랍형 방 꾸미기 OR 퀵 먹이 주기 & 테마 방 컬렉션 (첫 화면 즉시 노출) */}
-          {isDecoOpen ? (
-            <DecoDrawer
-              previewItem={previewItem}
-              onPreviewItem={setPreviewItem}
-              onClose={() => {
-                setIsDecoOpen(false);
-                setIsEditMode(false);
-                setPreviewItem(null);
+          {/* 2. 펫 이름·성장 단계 표시(누르면 성장 정보) + 보조 진입점 [🏆 진열장] 1개 */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="room-pet-growth-btn"
+              onClick={() => {
+                playClickSound();
+                setIsPetGrowthModalOpen(true);
               }}
-            />
-          ) : (
-            <div className="space-y-2">
-              {/* 퀵 먹이 주기 바 */}
-              <div className="cartoon-card p-2 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="game-section-ribbon game-ribbon-gold">
-                    <Utensils className="w-3 h-3 text-[#B45309] stroke-[2.8]" />
-                    <span>{currentPet.nickname} 간식 챙겨주기</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold text-[#7D5A44] font-num">
-                    {growth.isMax
-                      ? '최대 Lv.9,999!'
-                      : growth.isAdult
-                        ? `Lv.${growth.level} (+${totalAdultCombatBonusPct}%) · 다음 Lv ${growth.nextThreshold - growth.currentInStage} EXP`
-                        : `다음 진화까지 ${growth.nextThreshold - currentPet.exp} EXP`}
-                  </span>
-                </div>
+              className="game-btn game-btn-secondary flex-1 min-w-0 justify-start px-3.5 py-2 gap-2 text-left"
+            >
+              <span className="font-display text-[20px] font-extrabold text-[#2B180E] truncate">
+                {currentPet.nickname}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFE0EC] border border-[#3D2314] text-[16px] font-extrabold text-[#9D174D] shrink-0">
+                {growth.stageLabel}
+              </span>
+            </button>
 
-                <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  <button
-                    type="button"
-                    data-tutorial="room-feed-snack"
-                    onClick={() => handleFeed('normalSnack')}
-                    className={`cartoon-btn px-1.5 py-1.5 sm:p-2 flex items-center justify-between gap-1 sm:gap-1.5 ${
-                      foodInventory.normalSnack > 0 && !growth.isMax
-                        ? 'bg-gradient-to-b from-[#FFEDD5] to-[#FFE0B2] text-[#3D2314]'
-                        : 'bg-[#FBF6EC] text-[#7D5A44]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
-                      <img
-                        src="/assets/items/food_snack.webp"
-                        alt="일반 간식"
-                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
-                      />
-                      <div className="text-left min-w-0">
-                        <div className="text-[11px] sm:text-xs font-extrabold truncate text-[#3D2314] leading-tight">
-                          일반 간식
-                        </div>
-                        <div className="text-[9.5px] font-bold font-num text-[#8B6B53] leading-tight">
-                          +15 EXP
-                        </div>
-                      </div>
-                    </div>
-                    <span className="cartoon-badge bg-[#FFFDF7] px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold text-[#3D2314] shrink-0">
-                      {foodInventory.normalSnack > 0 ? `${foodInventory.normalSnack}개` : '구매'}
-                    </span>
-                  </button>
+            <button
+              type="button"
+              data-testid="room-showcase-btn"
+              onClick={() => {
+                playClickSound();
+                setIsShowcaseOpen(true);
+              }}
+              className="game-btn game-btn-gold px-3.5 py-2 gap-1.5 text-[18px] shrink-0"
+            >
+              <Trophy className="w-5 h-5 stroke-[2.6] text-[#B45309] shrink-0" />
+              <span className="font-display">진열장</span>
+            </button>
+          </div>
 
-                  <button
-                    type="button"
-                    data-tutorial="room-feed-meal"
-                    onClick={() => handleFeed('specialMeal')}
-                    className={`cartoon-btn px-1.5 py-1.5 sm:p-2 flex items-center justify-between gap-1 sm:gap-1.5 ${
-                      foodInventory.specialMeal > 0 && !growth.isMax
-                        ? 'bg-gradient-to-b from-[#DCFCE7] to-[#BBF7D0] text-[#3D2314]'
-                        : 'bg-[#FBF6EC] text-[#7D5A44]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
-                      <img
-                        src="/assets/items/food_feast.webp"
-                        alt="특제 영양식"
-                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
-                      />
-                      <div className="text-left min-w-0">
-                        <div className="text-[11px] sm:text-xs font-extrabold truncate text-[#3D2314] leading-tight">
-                          특제 영양식
-                        </div>
-                        <div className="text-[9.5px] font-bold font-num text-[#8B6B53] leading-tight">
-                          +40 EXP
-                        </div>
-                      </div>
-                    </div>
-                    <span className="cartoon-badge bg-[#FFFDF7] px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold text-[#3D2314] shrink-0">
-                      {foodInventory.specialMeal > 0 ? `${foodInventory.specialMeal}개` : '구매'}
-                    </span>
-                  </button>
-                </div>
+          {/* 3. 방 아래 핵심 주요 버튼 딱 2개: [먹이 주기] · [방 꾸미기] */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              data-testid="room-feed-btn"
+              data-tutorial={
+                tutorialActive && tutorialStep === 3
+                  ? foodInventory.normalSnack > 0
+                    ? 'room-feed-snack'
+                    : 'room-feed-meal'
+                  : undefined
+              }
+              onClick={() => {
+                playClickSound();
+                // 튜토리얼 3단계에서 먹이를 보유 중이면 즉시 급여해 튜토리얼 진행 보장
+                if (tutorialActive && tutorialStep === 3 && totalFoodCount > 0) {
+                  handleFeed(foodInventory.normalSnack > 0 ? 'normalSnack' : 'specialMeal');
+                  return;
+                }
+                setIsFeedModalOpen(true);
+              }}
+              className="game-btn game-btn-mint py-3.5 px-3 text-[20px] font-display gap-2"
+            >
+              <Utensils className="w-6 h-6 stroke-[2.6] shrink-0" />
+              <span>먹이 주기</span>
+            </button>
+
+            <button
+              type="button"
+              data-tutorial="room-deco-btn"
+              onClick={toggleRoomDeco}
+              className={`game-btn py-3.5 px-3 text-[20px] font-display gap-2 ${
+                isDecoOpen ? 'game-btn-sky' : 'game-btn-gold'
+              }`}
+            >
+              <Palette className="w-6 h-6 stroke-[2.6] shrink-0" />
+              <span>{isDecoOpen ? '꾸미기 닫기' : '방 꾸미기'}</span>
+            </button>
+          </div>
+
+          {/* 3-1. 하단 빈 영역을 채우는 [✨ 스페셜 아이템 쇼케이스] 홍보 배너 */}
+          {!isDecoOpen && (
+            <div className="kid-panel bg-gradient-to-br from-[#FFF6CC] via-[#FFFDF7] to-[#FCE7F3] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[19px] font-extrabold font-display text-[#2B180E] flex items-center gap-1.5">
+                  <Sparkles className="w-5 h-5 text-[#D97706] shrink-0" />
+                  <span>스페셜 아이템 쇼케이스</span>
+                </h3>
+                <button
+                  type="button"
+                  data-testid="room-special-all-btn"
+                  onClick={() => {
+                    playClickSound();
+                    setIsSpecialShowcaseOpen(true);
+                  }}
+                  className="text-[16px] font-extrabold text-[#7C3AED] flex items-center gap-0.5 cursor-pointer shrink-0"
+                >
+                  <span>전체 보기</span>
+                  <ChevronRight className="w-4 h-4 stroke-[2.8]" />
+                </button>
               </div>
 
-              {/* 테마 방 컬렉션 한눈에 보기 (모바일 첫 화면에서 스크롤 없이 즉시 노출) */}
-              <div className="cartoon-card-sm p-2 space-y-1.5">
+              <div className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1">
+                {SPECIAL_SHOWCASE_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      playClickSound();
+                      setSelectedSpecialId(item.id);
+                      setIsSpecialShowcaseOpen(true);
+                    }}
+                    className="shrink-0 w-[235px] rounded-2xl border-2 border-[#3D2314] border-b-[4px] bg-[#FFFDF7] overflow-hidden text-left cursor-pointer active:translate-y-[1px] transition-transform"
+                  >
+                    <div className="relative h-24 w-full border-b-2 border-[#3D2314] overflow-hidden">
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                      <span
+                        className={`absolute top-1.5 left-1.5 px-2.5 py-0.5 rounded-full border border-[#3D2314] text-[14px] font-extrabold ${
+                          item.isPremiumUpcoming
+                            ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                            : 'bg-[#FFE066] text-[#2B180E]'
+                        }`}
+                      >
+                        {item.badgeLabel}
+                      </span>
+                    </div>
+                    <div className="p-2.5 space-y-0.5">
+                      <div className="text-[18px] font-extrabold text-[#2B180E] truncate font-display">
+                        {item.title}
+                      </div>
+                      <div className="text-[15px] font-bold text-[#5C3D28] truncate">
+                        {item.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 4. [방 꾸미기] 통합 패널: 배치 편집 · 구경 모드 · 보유 가구/배경 · 테마 컬렉션 */}
+          {isDecoOpen && (
+            <div className="space-y-3 animate-pop-in">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setIsEditMode((v) => !v);
+                  }}
+                  className={`game-btn text-[18px] gap-1.5 ${
+                    isEditMode ? 'game-btn-gold' : 'game-btn-secondary'
+                  }`}
+                >
+                  <Move className="w-5 h-5 stroke-[2.5]" />
+                  <span>{isEditMode ? '배치 완료' : '가구 위치 옮기기'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={enterViewMode}
+                  className="game-btn game-btn-secondary text-[18px] gap-1.5"
+                >
+                  <Eye className="w-5 h-5 stroke-[2.5] text-[#7C3AED]" />
+                  <span>방 구경 모드</span>
+                </button>
+              </div>
+
+              <DecoDrawer
+                previewItem={previewItem}
+                onPreviewItem={setPreviewItem}
+                onClose={() => {
+                  setIsDecoOpen(false);
+                  setIsEditMode(false);
+                  setPreviewItem(null);
+                }}
+              />
+
+              {/* 테마 방 컬렉션 (가구 3/3 · 테마 방 4/4 수집 및 완성 미리보기) */}
+              <div className="kid-panel p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="game-section-ribbon game-ribbon-pink">
-                    <Sparkles className="w-3.5 h-3.5 text-[#BE123C]" />
-                    <span>테마 방 컬렉션</span>
-                  </div>
+                  <h3 className="text-[20px] font-extrabold font-display text-[#2B180E]">
+                    테마 방 컬렉션
+                  </h3>
                   <button
                     type="button"
                     onClick={() => {
                       playClickSound();
                       setActiveTab('shop');
                     }}
-                    className="text-[10px] font-extrabold text-[#D97706] flex items-center gap-0.5 cursor-pointer"
+                    className="text-[16px] font-extrabold text-[#B45309] flex items-center gap-1 cursor-pointer"
                   >
-                    <ShoppingBag className="w-3 h-3" />
-                    <span>상점에서 구경하기</span>
+                    <ShoppingBag className="w-4 h-4" />
+                    상점 가기
                   </button>
                 </div>
 
-                <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+                <div className="space-y-2">
                   {DECOR_THEME_SETS.map((setMeta) => {
                     const prog = getThemeSetProgress(setMeta.name, ownedDecorIds);
                     const totalOwned = prog?.totalOwned ?? 0;
@@ -401,8 +599,8 @@ export function RoomTab() {
                     const furnOwned = prog?.furnitureOwned ?? 0;
                     const furnTotal = prog?.furnitureTotal ?? 3;
                     const fullComplete = Boolean(prog?.fullRoomComplete);
-                    const furnComplete = Boolean(prog?.furnitureComplete);
-                    const coverUrl = prog?.themeItem?.imageUrl ?? prog?.furnitureItems[0]?.imageUrl;
+                    const coverUrl =
+                      prog?.themeItem?.imageUrl ?? prog?.furnitureItems[0]?.imageUrl;
                     return (
                       <button
                         key={setMeta.name}
@@ -411,16 +609,12 @@ export function RoomTab() {
                           playClickSound();
                           setCollectionPreviewSet(setMeta.name);
                         }}
-                        className="shrink-0 w-[96px] rounded-2xl border-2 border-[#3D2314] border-b-[3.5px] p-1 flex flex-col items-center text-center cursor-pointer active:translate-y-[1px] transition-transform"
+                        className="w-full rounded-2xl border-2 border-[#3D2314] p-2.5 flex items-center gap-3 text-left cursor-pointer"
                         style={{
-                          backgroundColor: fullComplete
-                            ? setMeta.accentBg
-                            : furnComplete
-                              ? '#FFF4D6'
-                              : '#FFF9EB',
+                          backgroundColor: fullComplete ? setMeta.accentBg : '#FFF8E7',
                         }}
                       >
-                        <div className="w-full h-9 rounded-lg border border-[#3D2314]/35 overflow-hidden bg-[#FFFDF7] flex items-center justify-center">
+                        <div className="w-16 h-12 rounded-xl border border-[#3D2314]/40 overflow-hidden bg-[#FFFDF7] shrink-0">
                           {coverUrl && (
                             <img
                               src={coverUrl}
@@ -430,56 +624,506 @@ export function RoomTab() {
                             />
                           )}
                         </div>
-                        <span className="text-[9.5px] font-extrabold text-[#3D2314] truncate w-full mt-0.5 leading-tight">
-                          {setMeta.shortLabel}
-                        </span>
-                        <span
-                          className="text-[8.5px] font-extrabold font-num leading-tight"
-                          style={{ color: setMeta.accentText }}
-                        >
-                          {fullComplete
-                            ? '테마 방 4/4 ✨'
-                            : furnComplete
-                              ? `가구 3/3 · ${totalOwned}/${totalCount}`
-                              : `가구 ${furnOwned}/${furnTotal} · ${totalOwned}/${totalCount}`}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[18px] font-extrabold text-[#2B180E] truncate">
+                            {setMeta.name}
+                          </div>
+                          <div className="text-[16px] font-bold text-[#5C3D28]">
+                            가구 {furnOwned}/{furnTotal} · 테마 방 {totalOwned}/{totalCount}
+                          </div>
+                        </div>
+                        <span className="text-[16px] font-extrabold text-[#7C3AED] shrink-0">
+                          미리보기
                         </span>
                       </button>
                     );
                   })}
                 </div>
               </div>
+            </div>
+          )}
+        </>
+      )}
 
-              {/* 성체 달성 시 새 알 입양 및 무한 레벨 안내 카드 */}
-              {growth.isAdult && (
-                <div className="cartoon-card-sm bg-[#F3E8FF] p-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Crown className="w-5 h-5 text-[#7C3AED] shrink-0 stroke-[2.5]" />
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-[#3D2314]">
-                        {currentPet.nickname} 성체 Lv.{growth.level} (+{totalAdultCombatBonusPct}% 전투력)
+      {/* 먹이 주기 모달 (먹이 종류 · 가격 · 경험치 확인 후 구매·급여) */}
+      {isFeedModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B180E]/65 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="먹이 주기"
+            onClick={() => {
+              playClickSound();
+              setIsFeedModalOpen(false);
+            }}
+          >
+            <div
+              className="game-modal-frame w-full max-w-[380px] max-h-[85dvh] flex flex-col overflow-hidden animate-pop-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="game-modal-header flex items-center justify-between bg-[#FFE066] px-4 py-3">
+                <h2 className="text-[22px] font-extrabold font-display text-[#2B180E]">
+                  {currentPet.nickname} 먹이 주기
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setIsFeedModalOpen(false);
+                  }}
+                  aria-label="닫기"
+                  className="game-btn game-btn-secondary w-11 h-11 rounded-xl p-0"
+                >
+                  <X className="w-6 h-6 stroke-[3]" />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-3 overflow-y-auto">
+                <div className="rounded-2xl bg-[#FFF8E7] border-2 border-[#3D2314]/30 p-3 flex items-center justify-between gap-2">
+                  <span className="text-[18px] font-extrabold text-[#2B180E]">
+                    {growth.stageLabel}
+                  </span>
+                  <span className="text-[16px] font-extrabold font-num text-[#5C3D28]">
+                    {growth.isMax
+                      ? '최대 레벨!'
+                      : growth.isAdult
+                        ? `다음 Lv까지 ${growth.nextThreshold - growth.currentInStage} EXP`
+                        : `진화까지 ${growth.nextThreshold - currentPet.exp} EXP`}
+                  </span>
+                </div>
+
+                {(['normalSnack', 'specialMeal'] as FoodType[]).map((foodType) => {
+                  const info = FOOD_CATALOG[foodType];
+                  const ownedCnt = foodInventory[foodType];
+                  const canAfford = stars >= info.price;
+                  const diff = Math.max(0, info.price - stars);
+
+                  return (
+                    <div key={foodType} className="kid-panel p-3.5 space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={
+                            foodType === 'normalSnack'
+                              ? '/assets/items/food_snack.webp'
+                              : '/assets/items/food_feast.webp'
+                          }
+                          alt={info.name}
+                          className="w-16 h-16 object-contain shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[20px] font-extrabold text-[#2B180E]">
+                            {info.name}
+                          </div>
+                          <div className="text-[16px] font-bold text-[#5C3D28]">
+                            경험치 +{info.exp} EXP · 가격 {info.price}별
+                          </div>
+                          <div className="text-[16px] font-extrabold text-[#15803D]">
+                            지금 보유: {ownedCnt}개
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-[11px] font-bold text-[#6B21A8] truncate">
-                        각성 [{speciesMeta.awakenedSkillName}] · 새 알 입양 가능!
-                      </div>
+
+                      <button
+                        type="button"
+                        data-tutorial={
+                          foodType === 'normalSnack' ? 'room-feed-snack' : 'room-feed-meal'
+                        }
+                        onClick={() => handleFeed(foodType)}
+                        className={`game-btn w-full text-[18px] ${
+                          ownedCnt > 0
+                            ? 'game-btn-mint'
+                            : canAfford
+                              ? 'game-btn-gold'
+                              : 'bg-[#E5DFD0] text-[#5C4F73]'
+                        }`}
+                      >
+                        {ownedCnt > 0
+                          ? `먹이 주기 (+${info.exp} EXP)`
+                          : canAfford
+                            ? `${info.price}별로 사서 바로 주기`
+                            : `${diff}별 더 필요`}
+                      </button>
                     </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* 펫 경험치 · 성장 정보 & 대표 펫 교체 모달 */}
+      {isPetGrowthModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B180E]/65 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="펫 성장 정보"
+            onClick={() => {
+              playClickSound();
+              setIsPetGrowthModalOpen(false);
+            }}
+          >
+            <div
+              className="game-modal-frame w-full max-w-[380px] max-h-[85dvh] flex flex-col overflow-hidden animate-pop-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="game-modal-header flex items-center justify-between bg-[#FFE066] px-4 py-3">
+                <div className="flex items-center gap-2 text-[#2B180E]">
+                  <Heart className="w-5 h-5 fill-[#FF6B9D] text-[#3D2314]" />
+                  <h2 className="text-[22px] font-extrabold font-display">
+                    {currentPet.nickname} 성장 정보
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setIsPetGrowthModalOpen(false);
+                  }}
+                  aria-label="닫기"
+                  className="game-btn game-btn-secondary w-11 h-11 rounded-xl p-0"
+                >
+                  <X className="w-6 h-6 stroke-[3]" />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-4 overflow-y-auto">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-24 h-24 rounded-2xl border-2 border-[#3D2314] p-2 shrink-0 flex items-center justify-center"
+                    style={{ backgroundColor: `${speciesMeta.accentColor}55` }}
+                  >
+                    <PetIllustration
+                      speciesId={currentPet.speciesId}
+                      stage={currentPet.stage}
+                      showShadow={false}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-[22px] font-extrabold font-display text-[#2B180E]">
+                      {currentPet.nickname}
+                    </div>
+                    <div className="text-[16px] font-extrabold text-[#9D174D]">
+                      {growth.stageLabel}
+                      {growth.isAdult ? ` · 전투력 +${totalAdultCombatBonusPct}%` : ''}
+                    </div>
+                    <div className="text-[16px] font-bold text-[#5C3D28]">
+                      스킬: {growth.isAdult ? speciesMeta.awakenedSkillName : speciesMeta.skillName}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 경험치 막대 */}
+                <div className="space-y-1.5">
+                  <div className="h-4 w-full bg-[#EFE3CC] border-2 border-[#3D2314] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#52E082] to-[#22C55E]"
+                      style={{ width: `${Math.max(growth.percent, 8)}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[16px] font-extrabold text-[#5C3D28] font-num">
+                    <span>
+                      {growth.isMax
+                        ? '최대 레벨 달성!'
+                        : growth.isAdult
+                          ? `다음 Lv까지 ${growth.nextThreshold - growth.currentInStage} EXP`
+                          : `다음 진화까지 ${growth.nextThreshold - currentPet.exp} EXP`}
+                    </span>
+                    <span>{growth.percent}%</span>
+                  </div>
+                </div>
+
+                {/* 보유 펫 대표 교체 */}
+                {pets.length > 1 && (
+                  <div className="space-y-2">
+                    <div className="text-[18px] font-extrabold text-[#2B180E]">
+                      대표 펫 바꾸기
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {pets.map((p) => {
+                        const active = p.id === currentPet.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              playClickSound();
+                              setCurrentPet(p.id);
+                            }}
+                            className={`game-btn px-3 py-2 justify-between text-[16px] ${
+                              active ? 'game-btn-gold' : 'game-btn-secondary'
+                            }`}
+                          >
+                            <span className="truncate">{p.nickname}</span>
+                            {active && <Check className="w-5 h-5 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setIsPetGrowthModalOpen(false);
+                    setIsShowcaseOpen(true);
+                  }}
+                  className="game-btn game-btn-secondary w-full text-[18px] gap-2"
+                >
+                  <Trophy className="w-5 h-5 text-[#B45309]" />
+                  진열장에서 성장 가이드 보기
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* 스페셜 아이템 쇼케이스 홍보 모달 (v1.0 무료 정책 및 학부모 게이트 준수) */}
+      {isSpecialShowcaseOpen &&
+        (() => {
+          const activeItem =
+            SPECIAL_SHOWCASE_ITEMS.find((i) => i.id === selectedSpecialId) ??
+            SPECIAL_SHOWCASE_ITEMS[0];
+          return createPortal(
+            <div
+              className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B180E]/65 p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="스페셜 아이템 쇼케이스"
+              onClick={() => {
+                playClickSound();
+                setIsSpecialShowcaseOpen(false);
+              }}
+            >
+              <div
+                className="game-modal-frame w-full max-w-[390px] max-h-[86dvh] flex flex-col overflow-hidden animate-pop-in"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="game-modal-header flex items-center justify-between bg-gradient-to-r from-[#FFE066] to-[#FFB36B] px-4 py-3 shrink-0">
+                  <div className="flex items-center gap-1.5 text-[#2B180E]">
+                    <Sparkles className="w-5 h-5 stroke-[2.6]" />
+                    <h2 className="text-[21px] font-extrabold font-display">
+                      스페셜 아이템 쇼케이스
+                    </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       playClickSound();
-                      setActiveTab('shop');
+                      setIsSpecialShowcaseOpen(false);
                     }}
-                    className="cartoon-btn bg-[#FFE066] px-2.5 py-1.5 text-[11px] font-extrabold text-[#3D2314] flex items-center gap-1 shrink-0"
+                    aria-label="닫기"
+                    className="game-btn game-btn-secondary w-11 h-11 rounded-xl p-0 shrink-0"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5 stroke-[2.5]" />
-                    새 알 보기
+                    <X className="w-6 h-6 stroke-[3]" />
+                  </button>
+                </div>
+
+                <div className="p-4 space-y-3.5 overflow-y-auto">
+                  {/* 대표 아이템 선택 칩 */}
+                  <div className="flex gap-1.5 overflow-x-auto hide-scrollbar">
+                    {SPECIAL_SHOWCASE_ITEMS.map((it) => (
+                      <button
+                        key={it.id}
+                        type="button"
+                        onClick={() => {
+                          playClickSound();
+                          setSelectedSpecialId(it.id);
+                        }}
+                        className={`game-btn shrink-0 px-3 text-[16px] ${
+                          it.id === activeItem.id ? 'game-btn-gold' : 'game-btn-secondary'
+                        }`}
+                      >
+                        {it.title.split(' ')[0]}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* 큰 이미지 미리보기 */}
+                  <div className="relative w-full aspect-[4/3] rounded-2xl border-2 border-[#3D2314] overflow-hidden bg-[#FFF8E7]">
+                    <img
+                      src={activeItem.imageUrl}
+                      alt={activeItem.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <span
+                      className={`absolute top-2 left-2 px-3 py-1 rounded-full border-2 border-[#3D2314] text-[15px] font-extrabold ${
+                        activeItem.isPremiumUpcoming
+                          ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                          : 'bg-[#FFE066] text-[#2B180E]'
+                      }`}
+                    >
+                      {activeItem.badgeLabel}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <h3 className="text-[22px] font-extrabold font-display text-[#2B180E]">
+                      {activeItem.title}
+                    </h3>
+                    <p className="kid-body break-keep">{activeItem.description}</p>
+                    <div className="rounded-xl bg-[#DCFCE7] border border-[#16A34A]/50 px-3 py-2 text-[16px] font-extrabold text-[#14532D]">
+                      ✨ {activeItem.benefit}
+                    </div>
+                  </div>
+
+                  {/* 액션 버튼: 무료 항목은 상점 이동, 출시 예정 프리미엄은 방 미리보기 + 학부모 안내 */}
+                  <div className="space-y-2">
+                    {activeItem.previewSetName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playClickSound();
+                          setIsSpecialShowcaseOpen(false);
+                          setCollectionPreviewSet(activeItem.previewSetName!);
+                        }}
+                        className="game-btn game-btn-secondary w-full text-[18px] gap-1.5"
+                      >
+                        <Eye className="w-5 h-5 text-[#7C3AED]" />
+                        방 미리보기
+                      </button>
+                    )}
+
+                    {activeItem.isPremiumUpcoming ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSpecialShowcaseOpen(false);
+                          openPremiumParentGate();
+                        }}
+                        className="game-btn game-btn-violet w-full text-[18px] gap-1.5"
+                      >
+                        <ShieldCheck className="w-5 h-5" />
+                        학부모 안내 보기
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playClickSound();
+                          setIsSpecialShowcaseOpen(false);
+                          setActiveTab('shop');
+                        }}
+                        className="game-btn game-btn-gold w-full text-[19px] gap-1.5"
+                      >
+                        <ShoppingBag className="w-5 h-5" />
+                        상점에서 보기
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          );
+        })()}
+
+      {/* 출시 예정 프리미엄 학부모 안내 모달 (구구단/4자리 PIN 학부모 게이트 통과 필수) */}
+      {premiumGateOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#2B180E]/65 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="학부모 프리미엄 안내"
+            onClick={() => {
+              playClickSound();
+              setPremiumGateOpen(false);
+            }}
+          >
+            <div
+              className="game-modal-frame w-full max-w-[360px] overflow-hidden animate-pop-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="game-modal-header flex items-center justify-between bg-[#52E082] px-4 py-3">
+                <h2 className="text-[20px] font-extrabold font-display text-[#2B180E]">
+                  {premiumGatePassed ? '프리미엄 팩 안내 (v1.0)' : '보호자 확인'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setPremiumGateOpen(false);
+                  }}
+                  aria-label="닫기"
+                  className="game-btn game-btn-secondary w-11 h-11 rounded-xl p-0"
+                >
+                  <X className="w-6 h-6 stroke-[3]" />
+                </button>
+              </div>
+
+              {!premiumGatePassed ? (
+                <form onSubmit={handleSubmitPremiumGate} className="p-4 space-y-3 text-center">
+                  <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EDE9FE] border-2 border-[#3D2314] flex items-center justify-center">
+                    {isPinLockActive ? (
+                      <KeyRound className="w-6 h-6 text-[#6D28D9]" />
+                    ) : (
+                      <Lock className="w-6 h-6 text-[#6D28D9]" />
+                    )}
+                  </div>
+                  <p className="kid-body">
+                    {isPinLockActive
+                      ? '학부모 4자리 PIN 번호를 입력해 주세요.'
+                      : '아래 구구단 정답을 입력해 주세요.'}
+                  </p>
+                  {!isPinLockActive && (
+                    <div className="kid-panel py-3 text-[24px] font-extrabold font-num">
+                      {premiumGateQuiz.a} × {premiumGateQuiz.b} = ?
+                    </div>
+                  )}
+                  <input
+                    type={isPinLockActive ? 'password' : 'number'}
+                    inputMode="numeric"
+                    maxLength={isPinLockActive ? 4 : 3}
+                    value={premiumGateInput}
+                    onChange={(e) => setPremiumGateInput(e.target.value)}
+                    placeholder={isPinLockActive ? '4자리 PIN' : '정답 입력'}
+                    autoFocus
+                    className="w-full rounded-xl border-2 border-[#3D2314] bg-[#FFFDF7] px-3 py-3 text-center text-[20px] font-extrabold font-num"
+                  />
+                  {premiumGateError && (
+                    <p className="text-[16px] font-extrabold text-[#BE123C]">{premiumGateError}</p>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPremiumGateOpen(false)}
+                      className="game-btn game-btn-secondary text-[18px]"
+                    >
+                      취소
+                    </button>
+                    <button type="submit" className="game-btn game-btn-mint text-[18px]">
+                      확인
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="p-4 space-y-3 text-center">
+                  <p className="kid-body break-keep">
+                    Starry Pets v1.0은 광고와 인앱 결제가 없는 완전 무료 버전이에요! 향후 업데이트에서 선택형 프리미엄 테마 팩이 추가될 예정이며, 현재 모든 기본·테마 아이템은 상점에서 학습 별(★)로 무료 획득할 수 있습니다.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClickSound();
+                      setPremiumGateOpen(false);
+                    }}
+                    className="game-btn game-btn-mint w-full text-[18px]"
+                  >
+                    확인했어요
                   </button>
                 </div>
               )}
             </div>
-          )}
-        </>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* 테마 방 컬렉션 4종 완성 미리보기 모달 */}
       <ThemeRoomPreviewModal
@@ -490,90 +1134,81 @@ export function RoomTab() {
         onGoToShopSet={() => setActiveTab('shop')}
       />
 
-      {/* 최초 4/4 테마 방 완성 축하 카드 (프로필별 1회, 별·능력치 추가 없음) */}
-      {celebratingSetName && (() => {
-        const prog = getThemeSetProgress(celebratingSetName, ownedDecorIds);
-        if (!prog) return null;
-        return createPortal(
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#3D2314]/65 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="theme-room-complete-title"
-            onClick={() => {
-              playClickSound();
-              setCelebratingSetName(null);
-            }}
-          >
+      {/* 최초 4/4 테마 방 완성 축하 카드 */}
+      {celebratingSetName &&
+        (() => {
+          const prog = getThemeSetProgress(celebratingSetName, ownedDecorIds);
+          if (!prog) return null;
+          return createPortal(
             <div
-              className="cartoon-card w-full max-w-sm bg-[#FFFDF7] overflow-hidden text-center animate-pop-in"
-              style={{ borderColor: prog.meta.frameBorder }}
-              onClick={(e) => e.stopPropagation()}
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#3D2314]/65"
+              role="dialog"
+              aria-modal="true"
+              onClick={() => {
+                playClickSound();
+                setCelebratingSetName(null);
+              }}
             >
               <div
-                className="border-b-[3px] border-[#3D2314] px-4 py-3"
-                style={{ backgroundColor: prog.meta.accentBg }}
+                className="game-modal-frame w-full max-w-sm overflow-hidden text-center animate-pop-in"
+                onClick={(e) => e.stopPropagation()}
               >
                 <div
-                  className="text-xs font-extrabold inline-flex items-center gap-1"
-                  style={{ color: prog.meta.accentText }}
+                  className="border-b-[3px] border-[#3D2314] px-4 py-3"
+                  style={{ backgroundColor: prog.meta.accentBg }}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  테마 방 4/4 최초 완성!
-                </div>
-                <h3
-                  id="theme-room-complete-title"
-                  className="text-lg font-extrabold text-[#3D2314] font-display mt-0.5"
-                >
-                  {prog.meta.name} 방을 완성했어요!
-                </h3>
-              </div>
-              <div className="p-4 space-y-3">
-                {prog.themeItem?.imageUrl && (
-                  <div className="w-full aspect-[4/3] rounded-2xl border-[2.5px] border-[#3D2314] overflow-hidden">
-                    <img
-                      src={prog.themeItem.imageUrl}
-                      alt={prog.meta.name}
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="text-[16px] font-extrabold" style={{ color: prog.meta.accentText }}>
+                    <Sparkles className="w-4 h-4 inline mr-1" />
+                    테마 방 4/4 완성!
                   </div>
-                )}
-                <p className="text-xs font-bold text-[#6B4630] leading-relaxed">
-                  전용 배경과 가구 3종을 모두 모아 멋진 테마 방이 완성되었어요!
-                  <br />
-                  다른 테마 가구와도 언제든 자유롭게 섞어 꾸밀 수 있어요.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClickSound();
-                      setCelebratingSetName(null);
-                    }}
-                    className="cartoon-btn bg-[#FFF8E7] text-[#3D2314] py-2.5 text-xs font-extrabold"
-                  >
-                    확인
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClickSound();
-                      prog.allItems.forEach((it) => equipDecorItem(it.id));
-                      setCelebratingSetName(null);
-                    }}
-                    className="cartoon-btn bg-[#52E082] text-[#3D2314] py-2.5 text-xs font-extrabold"
-                  >
-                    지금 바로 꾸미기
-                  </button>
+                  <h3 className="text-[22px] font-extrabold text-[#2B180E] font-display mt-0.5">
+                    {prog.meta.name} 완성!
+                  </h3>
+                </div>
+                <div className="p-4 space-y-3">
+                  {prog.themeItem?.imageUrl && (
+                    <div className="w-full aspect-[4/3] rounded-2xl border-2 border-[#3D2314] overflow-hidden">
+                      <img
+                        src={prog.themeItem.imageUrl}
+                        alt={prog.meta.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <p className="kid-sub">
+                    전용 배경과 가구 3종을 모두 모았어요!
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClickSound();
+                        setCelebratingSetName(null);
+                      }}
+                      className="game-btn game-btn-secondary text-[18px]"
+                    >
+                      확인
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClickSound();
+                        prog.allItems.forEach((it) => equipDecorItem(it.id));
+                        setCelebratingSetName(null);
+                      }}
+                      className="game-btn game-btn-mint text-[18px]"
+                    >
+                      바로 꾸미기
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>,
-          document.body,
-        );
-      })()}
+            </div>,
+            document.body,
+          );
+        })()}
 
-      {/* 명예 진열장 모달 */}
+      {/* 명예 진열장 모달 (피규어 · 뱃지 211종 · 성장 가이드 통합) */}
       {isShowcaseOpen && (
         <Suspense fallback={null}>
           <ShowcaseModal
@@ -587,7 +1222,7 @@ export function RoomTab() {
         </Suspense>
       )}
 
-      {/* 전용 뱃지 도감 모달 (131종) */}
+      {/* 전용 뱃지 도감 모달 */}
       {isBadgeModalOpen && (
         <Suspense fallback={null}>
           <BadgeCollectionModal
@@ -597,56 +1232,25 @@ export function RoomTab() {
         </Suspense>
       )}
 
-      {/* 진화 축하 모달 (Portal 최상위 z-[9999] + 배경 블러로 방 펫/가구 비침·겹침 완전 차단) */}
+      {/* 진화 축하 모달 */}
       {evolutionInfo &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/55"
             role="dialog"
             aria-modal="true"
             aria-labelledby="evolution-modal-title"
           >
-            <div className="cartoon-card w-full max-w-[360px] max-h-[85dvh] flex flex-col bg-[#FFFDF5] overflow-hidden text-center animate-pop-in">
-              <div className="bg-[#FFCE31] border-b-[3px] border-[#2B2338] px-4 py-3 shrink-0">
-                <h2
-                  id="evolution-modal-title"
-                  className="text-lg font-extrabold text-[#2B2338]"
-                >
-                  {evolutionInfo.becameAdult
-                    ? '축하해요! 성체 진화 완성!'
-                    : '짜잔! 펫이 진화했어요!'}
+            <div className="game-modal-frame w-full max-w-[360px] max-h-[85dvh] flex flex-col overflow-hidden text-center animate-pop-in">
+              <div className="bg-[#FFCE31] border-b-[3px] border-[#3D2314] px-4 py-3 shrink-0">
+                <h2 id="evolution-modal-title" className="text-[22px] font-extrabold text-[#2B180E]">
+                  {evolutionInfo.becameAdult ? '성체 진화 완성!' : '짜잔! 펫이 진화했어요!'}
                 </h2>
               </div>
 
               <div className="p-5 flex-1 min-h-0 overflow-y-auto flex flex-col items-center space-y-3">
-                {/* 단일 진화 캐릭터 스테이지 (주변 반짝임/별 파티클만 배치) */}
-                <div className="relative w-40 h-40 rounded-3xl bg-gradient-to-b from-[#FFF8E7] to-[#FFFDF5] border-2 border-[#EFE3CC] flex items-center justify-center overflow-hidden shrink-0">
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 left-3 text-lg animate-star-twinkle pointer-events-none select-none"
-                  >
-                    ✨
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-3 right-3 text-base animate-bounce pointer-events-none select-none"
-                  >
-                    ⭐
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-3 left-4 text-sm animate-bounce pointer-events-none select-none"
-                  >
-                    🌟
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-2.5 right-3.5 text-lg animate-star-twinkle pointer-events-none select-none"
-                  >
-                    ✨
-                  </span>
-
-                  <div className="w-32 h-32 relative z-10">
+                <div className="w-36 h-36 rounded-3xl bg-[#FFF8E7] border-2 border-[#EFE3CC] flex items-center justify-center">
+                  <div className="w-28 h-28">
                     <PetIllustration
                       speciesId={currentPet.speciesId}
                       stage={evolutionInfo.nextStage}
@@ -655,47 +1259,17 @@ export function RoomTab() {
                   </div>
                 </div>
 
-                <div className="cartoon-badge bg-[#FFF3B0] px-4 py-1 text-sm font-extrabold text-[#2B2338]">
-                  {getPetStageLabel(evolutionInfo.prevStage)} →{' '}
-                  <span className="text-[#FF6B9D]">
-                    {getPetStageLabel(evolutionInfo.nextStage)}
-                  </span>
+                <div className="px-4 py-1 rounded-full bg-[#FFF3B0] border-2 border-[#3D2314] text-[18px] font-extrabold text-[#2B180E]">
+                  {getPetStageLabel(evolutionInfo.prevStage)} → {getPetStageLabel(evolutionInfo.nextStage)}
                 </div>
 
-                {evolutionInfo.becameAdult ? (
-                  <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
-                    <p className="font-extrabold text-[#2B2338]">
-                      👑 황금 오라 & 왕관 획득! 전 전투 능력치 +{adultBaseBonusPct}% · 이동속도 +{ADULT_MOVE_SPEED_BONUS_PCT}% 각성!
-                    </p>
-                    <p>
-                      각성 스킬 [{speciesMeta.awakenedSkillName}] (위력 ×{ADULT_SKILL_POWER_MULT})이 열렸어요!
-                    </p>
-                    <p className="text-[#0369A1]">
-                      이제 먹이로 성체 Lv.9,999(전 능력치 최대 +300%)까지 성장할 수 있어요!
-                    </p>
-                    <p className="text-[#7C3AED]">
-                      명예 진열장 피규어 전시 & 상점 새 펫 알 입양이 해금되었어요!
-                    </p>
-                  </div>
-                ) : evolutionInfo.prevStage === 'egg' ? (
-                  <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
-                    <p className="font-extrabold text-[#15803D]">
-                      🎉 알에서 부화했어요! 모험 · 도전의 탑 출전 해금!
-                    </p>
-                    <p>
-                      기본 공격 [{basicAttackLabel}] & 고유 스킬 [{speciesMeta.skillName}]이 활성화되었어요!
-                    </p>
-                  </div>
-                ) : (
-                  <div className="cartoon-card-sm bg-[#FFF8E7] p-3 text-xs font-bold text-[#4A3F5C] space-y-1 w-full">
-                    <p className="font-extrabold text-[#2B2338]">
-                      {currentPet.nickname}가 어린이 단계로 쑥쑥 자랐어요!
-                    </p>
-                    <p className="text-[#B45309]">
-                      다음 어른(성체) 진화 시 전 전투 능력치 +{adultBaseBonusPct}% 각성 & 스킬 위력 ×{ADULT_SKILL_POWER_MULT} 강화!
-                    </p>
-                  </div>
-                )}
+                <div className="rounded-2xl bg-[#FFF8E7] border-2 border-[#3D2314]/30 p-3 text-[16px] font-bold text-[#3D2314] w-full">
+                  {evolutionInfo.becameAdult
+                    ? `전투 능력치 +${adultBaseBonusPct}% · 이동속도 +${ADULT_MOVE_SPEED_BONUS_PCT}% · 각성 스킬 [${speciesMeta.awakenedSkillName}] (×${ADULT_SKILL_POWER_MULT}) 해금!`
+                    : evolutionInfo.prevStage === 'egg'
+                      ? `부화 완료! [${basicAttackLabel}] & [${speciesMeta.skillName}] 활성화!`
+                      : `${currentPet.nickname}가 어린이 단계로 쑥쑥 자랐어요!`}
+                </div>
 
                 <button
                   type="button"
@@ -703,7 +1277,7 @@ export function RoomTab() {
                     playClickSound();
                     setEvolutionInfo(null);
                   }}
-                  className="cartoon-btn w-full bg-[#4ADE80] py-2.5 text-sm font-extrabold text-[#2B2338]"
+                  className="game-btn game-btn-mint w-full text-[20px]"
                 >
                   멋져요! 확인
                 </button>

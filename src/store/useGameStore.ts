@@ -41,6 +41,7 @@ import {
   type ProfileRecordKey,
 } from '../lib/supabase';
 import { MAX_INTERNAL_STAGE } from '../data/stages';
+import { STUDY_AREA_META, getStudyAreaLabel } from '../data/studyAreas';
 import type {
   ActiveQuizSession,
   AttendanceBonusNotice,
@@ -48,6 +49,7 @@ import type {
   BadgeUnlockNotice,
   ChildProfileMeta,
   CombatEquipment,
+  DailyQuestState,
   DailyRecord,
   DecorCategory,
   EquipmentSlot,
@@ -58,6 +60,8 @@ import type {
   MainTab,
   OwnedPet,
   ParentSettings,
+  StudyAreaStat,
+  WeakAreaSummary,
   PetGrowthStage,
   PetSpeciesId,
   PetSpeciesMeta,
@@ -313,11 +317,22 @@ function sanitizeFixedGradeMap(
   return defaults;
 }
 
+/** KST YYYY-MM-DD 날짜 문자열을 offsetDays만큼 이동 */
+export function shiftKstDate(dateStr: string, offsetDays: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1) + offsetDays * 86400000);
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
 /** 최근 N일(기본 7일, KST 기준) 학부모용 주간 학습 리포트 순수 집계 함수 */
 export function computeWeeklyStudyReport(
   dailyRecords: Record<string, DailyRecord>,
   days = 7,
   todayKst = getTodayDateString(),
+  areaStatsByDate?: Record<string, Record<string, StudyAreaStat>>,
 ): WeeklyStudyReport {
   const safeDays = Math.max(1, Math.min(31, Math.floor(days)));
   const [y, m, d] = todayKst.split('-').map(Number);
@@ -381,6 +396,40 @@ export function computeWeeklyStudyReport(
   const firstTryAccuracyPct =
     totalSolved > 0 ? Math.round((totalFirstTryCorrect / totalSolved) * 100) : 0;
 
+  // 최근 7일 세부 영역별 오답률 집계 → 상위 취약 영역 최대 2개
+  const weakAreas: WeakAreaSummary[] = [];
+  if (areaStatsByDate && typeof areaStatsByDate === 'object') {
+    const agg: Record<string, { solved: number; wrong: number }> = {};
+    for (let i = 0; i < safeDays; i++) {
+      const dateStr = shiftKstDate(endDate, -i);
+      const dayMap = areaStatsByDate[dateStr];
+      if (!dayMap || typeof dayMap !== 'object') continue;
+      for (const [areaKey, stat] of Object.entries(dayMap)) {
+        if (!stat || typeof stat.solved !== 'number') continue;
+        if (!agg[areaKey]) agg[areaKey] = { solved: 0, wrong: 0 };
+        agg[areaKey].solved += Math.max(0, stat.solved);
+        agg[areaKey].wrong += Math.max(0, stat.wrong ?? 0);
+      }
+    }
+    const ranked = Object.entries(agg)
+      .filter(([, s]) => s.solved >= 1 && s.wrong > 0)
+      .map(([areaKey, s]) => {
+        const meta = STUDY_AREA_META[areaKey];
+        const wrongRatePct = Math.round((s.wrong / s.solved) * 100);
+        return {
+          areaKey,
+          label: getStudyAreaLabel(areaKey),
+          subject: meta?.subject ?? ('english' as StudySubject),
+          solved: s.solved,
+          wrong: s.wrong,
+          wrongRatePct,
+        };
+      })
+      .sort((a, b) => b.wrongRatePct - a.wrongRatePct || b.wrong - a.wrong)
+      .slice(0, 2);
+    weakAreas.push(...ranked);
+  }
+
   return {
     days: safeDays,
     startDate,
@@ -393,6 +442,7 @@ export function computeWeeklyStudyReport(
     firstTryAccuracyPct,
     nextDayReviewCorrectCount,
     adventuresPlayed,
+    weakAreas,
   };
 }
 
@@ -764,6 +814,49 @@ function sanitizePersistedState(state: Partial<GameState>) {
     }
   }
 
+  // V14 중복 출제 방지 큐(최대 60), 3분 퀘스트, 영역 통계, 집중 연습 영역 정리
+  const recentQuestionIds = Array.isArray(state.recentQuestionIds)
+    ? state.recentQuestionIds
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+        .slice(-60)
+    : [];
+  const rawQuest = state.dailyQuest;
+  const dailyQuest: DailyQuestState =
+    rawQuest && typeof rawQuest === 'object' && typeof rawQuest.date === 'string'
+      ? {
+          date: rawQuest.date,
+          english: Math.max(0, Math.floor(Number(rawQuest.english) || 0)),
+          math: Math.max(0, Math.floor(Number(rawQuest.math) || 0)),
+          korean: Math.max(0, Math.floor(Number(rawQuest.korean) || 0)),
+          claimed: Boolean(rawQuest.claimed),
+        }
+      : { date: '', english: 0, math: 0, korean: 0, claimed: false };
+  const areaStatsByDate: Record<string, Record<string, StudyAreaStat>> = {};
+  if (state.areaStatsByDate && typeof state.areaStatsByDate === 'object') {
+    for (const [dKey, dayObj] of Object.entries(state.areaStatsByDate)) {
+      if (!dKey || !dayObj || typeof dayObj !== 'object') continue;
+      const cleanDay: Record<string, StudyAreaStat> = {};
+      for (const [aKey, stat] of Object.entries(dayObj)) {
+        if (stat && typeof stat === 'object') {
+          cleanDay[aKey] = {
+            solved: Math.max(0, Math.floor(Number((stat as StudyAreaStat).solved) || 0)),
+            wrong: Math.max(0, Math.floor(Number((stat as StudyAreaStat).wrong) || 0)),
+          };
+        }
+      }
+      areaStatsByDate[dKey] = cleanDay;
+    }
+  }
+  const focusedWeakAreas = Array.isArray(state.focusedWeakAreas)
+    ? Array.from(
+        new Set(
+          state.focusedWeakAreas.filter(
+            (id): id is string => typeof id === 'string' && id.length > 0,
+          ),
+        ),
+      )
+    : [];
+
   return {
     ownedDecorIds: [...validOwned],
     roomPlacement,
@@ -789,6 +882,10 @@ function sanitizePersistedState(state: Partial<GameState>) {
     towerBossKillCounts,
     towerPetHighestFloors,
     towerPetDefeatedBossIds,
+    recentQuestionIds,
+    dailyQuest,
+    areaStatsByDate,
+    focusedWeakAreas,
   };
 }
 
@@ -878,6 +975,10 @@ function createInitialGameState(): GameState {
     towerBossKillCounts: {},
     towerPetHighestFloors: {},
     towerPetDefeatedBossIds: {},
+    recentQuestionIds: [],
+    dailyQuest: { date: '', english: 0, math: 0, korean: 0, claimed: false },
+    areaStatsByDate: {},
+    focusedWeakAreas: [],
   };
 }
 
@@ -985,6 +1086,10 @@ function extractProfileState(s: GameState) {
     towerBossKillCounts: s.towerBossKillCounts ?? {},
     towerPetHighestFloors: s.towerPetHighestFloors ?? {},
     towerPetDefeatedBossIds: s.towerPetDefeatedBossIds ?? {},
+    recentQuestionIds: s.recentQuestionIds ?? [],
+    dailyQuest: s.dailyQuest ?? { date: '', english: 0, math: 0, korean: 0, claimed: false },
+    areaStatsByDate: s.areaStatsByDate ?? {},
+    focusedWeakAreas: s.focusedWeakAreas ?? [],
   };
 }
 
@@ -1126,21 +1231,36 @@ export interface GameStore extends GameState {
   recordQuizAnswer: (isCorrect: boolean, isReview: boolean) => void;
   /** 진행 중 퀴즈 세션 저장/초기화 (이어하기용) */
   saveActiveQuizSession: (session: ActiveQuizSession | null) => void;
-  /** 1차 시도 오답을 다음 날 오답 복습 큐에 기록 */
+  /** 1차 시도 오답을 망각 곡선 복습 큐에 기록 (1일 -> 3일 -> 7일) */
   recordWrongQuestion: (
     questionId: string,
     subject: StudySubject,
     dateOverride?: string,
+    areaKey?: string,
   ) => void;
-  /** 오늘 복습 가능한 '어제 이전 틀린 문제' 최대 3건 조회 */
+  /** 오늘 복습 시점이 된 오답 문제 목록 조회 */
   getDueNextDayReviewItems: (todayKst?: string) => WrongHistoryItem[];
   /** 오늘 남은 다음 날 오답 복습 보너스 별 상한 조회 */
   getRemainingNextDayReviewStars: (todayKst?: string) => number;
-  /** 다음 날 오답 복습 1문제 정답 처리 (일일 보너스 상한 적용) */
+  /** 망각 곡선 오답 복습 1문제 정답 처리 (별 1.5배 보상, 3회 연속 마스터) */
   completeNextDayReviewAnswer: (
     questionId: string,
     todayKst?: string,
-  ) => { starsGranted: number; cappedOut: boolean; remainingCap: number };
+  ) => { starsGranted: number; cappedOut: boolean; remainingCap: number; mastered?: boolean };
+  /** V14 최근 푼 문제 고유 키 큐 갱신 (최대 60개) */
+  recordRecentQuestionIds: (ids: string[]) => void;
+  /** V14 세부 영역별 풀이·오답 기록 (부모 주간 리포트 취약 영역 집계용) */
+  recordAreaAttempt: (areaKey: string, isCorrect: boolean, dateOverride?: string) => void;
+  /** V14 학부모 취약 영역 집중 연습 토글 */
+  toggleFocusedWeakArea: (areaKey: string) => void;
+  /** V14 오늘의 3분 퀘스트(영 3 · 수 3 · 한 3) 진행 증가 */
+  incrementDailyQuest: (subject: StudySubject) => void;
+  /** V14 오늘의 3분 퀘스트 완주 보상 수령 (+30별 + 일반 간식 1개, 일일 1회) */
+  claimDailyQuestReward: () => boolean;
+  /** V14 당일 학습 1세트 이상 완료 시 모험 공부 파워 +10% 버프 활성 여부 */
+  getTodayStudyBuffActive: () => boolean;
+  /** V14 해금된 모험 단계 선택 (준비 화면 복귀 후에도 유지) */
+  selectAdventureStage: (stage: number) => void;
   /** 다음 날 오답 복습 세션 완료 기록 (중복 보상 차단) */
   finishNextDayReviewSession: (sessionId?: string) => boolean;
   recordStudySession: (
@@ -1444,7 +1564,8 @@ export const useGameStore = create<GameStore>()(
       },
 
       getWeeklyReport: (days = 7, todayKst) => {
-        return computeWeeklyStudyReport(get().dailyRecords, days, todayKst);
+        const s = get();
+        return computeWeeklyStudyReport(s.dailyRecords, days, todayKst, s.areaStatsByDate);
       },
 
       applyRestoredBackup: (key, stateJson) => {
@@ -2527,21 +2648,33 @@ export const useGameStore = create<GameStore>()(
         set({ activeQuizSession: session });
       },
 
-      recordWrongQuestion: (questionId, subject, dateOverride) => {
+      recordWrongQuestion: (questionId, subject, dateOverride, areaKey) => {
         const wrongDate = dateOverride ?? getTodayDateString();
+        const nextReviewDate = shiftKstDate(wrongDate, 1);
         set((state) => {
           const existingIdx = state.wrongHistory.findIndex(
             (item) => item.questionId === questionId && !item.reviewed,
           );
-          // 이미 미복습 상태로 저장된 문항이면 기존 틀린 날짜를 유지해 다음 날 복습 자격을 보존
           if (existingIdx >= 0) {
-            return state;
+            // 이미 미복습 상태라면 연속 정답 횟수만 초기화하고 기존 일정 유지
+            const next = [...state.wrongHistory];
+            next[existingIdx] = {
+              ...next[existingIdx],
+              consecutiveCorrect: 0,
+              reviewStage: 0,
+              areaKey: areaKey ?? next[existingIdx].areaKey,
+            };
+            return { wrongHistory: next };
           }
           const nextItem: WrongHistoryItem = {
             questionId,
             subject,
             wrongDate,
             reviewed: false,
+            nextReviewDate,
+            reviewStage: 0,
+            consecutiveCorrect: 0,
+            areaKey,
           };
           return {
             wrongHistory: [...state.wrongHistory, nextItem].slice(-300),
@@ -2551,13 +2684,17 @@ export const useGameStore = create<GameStore>()(
 
       getDueNextDayReviewItems: (todayKst) => {
         const today = todayKst ?? getTodayDateString();
-        const due = get().wrongHistory.filter(
-          (item) => !item.reviewed && item.wrongDate < today,
-        );
-        // 가장 최근(어제) 틀린 문제 우선 정렬, 최대 3문제
+        const due = get().wrongHistory.filter((item) => {
+          if (item.reviewed) return false;
+          if (item.nextReviewDate) return item.nextReviewDate <= today;
+          return item.wrongDate < today;
+        });
+        // 복습 예정일이 오래된 문제 우선, 최대 5문제(기존 3문제 이상 지원)
         return [...due]
-          .sort((a, b) => b.wrongDate.localeCompare(a.wrongDate))
-          .slice(0, NEXT_DAY_REVIEW_MAX_QUESTIONS);
+          .sort((a, b) =>
+            (a.nextReviewDate ?? a.wrongDate).localeCompare(b.nextReviewDate ?? b.wrongDate),
+          )
+          .slice(0, Math.max(NEXT_DAY_REVIEW_MAX_QUESTIONS, 5));
       },
 
       getRemainingNextDayReviewStars: (todayKst) => {
@@ -2569,26 +2706,49 @@ export const useGameStore = create<GameStore>()(
       completeNextDayReviewAnswer: (questionId, todayKst) => {
         const today = todayKst ?? getTodayDateString();
         const state = get();
-        const hasPendingItem = state.wrongHistory.some(
-          (item) => item.questionId === questionId && !item.reviewed && item.wrongDate < today,
-        );
+        const targetItem = state.wrongHistory.find((item) => {
+          if (item.questionId !== questionId || item.reviewed) return false;
+          return item.nextReviewDate ? item.nextReviewDate <= today : item.wrongDate < today;
+        });
         const prevDay = state.dailyRecords[today] ?? createEmptyDailyRecord(today);
         const prevEarned = prevDay.nextDayReviewStarsEarned ?? 0;
         const remainingBefore = Math.max(0, DAILY_NEXT_DAY_REVIEW_STAR_CAP - prevEarned);
 
-        if (!hasPendingItem) {
+        if (!targetItem) {
           return {
             starsGranted: 0,
             cappedOut: remainingBefore <= 0,
             remainingCap: remainingBefore,
+            mastered: false,
           };
         }
 
-        const starsGranted = Math.min(NEXT_DAY_REVIEW_BONUS_PER_CORRECT, remainingBefore);
+        // 복습 문제 정답 시 별 보상 1.5배 (기본 5별 × 1.5 = 8별, 일일 상한 내 지급)
+        const reviewReward = Math.max(
+          NEXT_DAY_REVIEW_BONUS_PER_CORRECT,
+          Math.round(STUDY_STARS_PER_CORRECT * 1.5),
+        );
+        const starsGranted = Math.min(reviewReward, remainingBefore);
         const remainingCap = Math.max(0, remainingBefore - starsGranted);
+
+        // 망각 곡선 단계 전진: 1일 -> 3일 -> 7일, 3회 연속 정답 시 마스터(reviewed=true)
+        const prevConsec = targetItem.consecutiveCorrect ?? 0;
+        const nextConsec = prevConsec + 1;
+        const mastered = nextConsec >= 3;
+        const nextStage = Math.min(2, (targetItem.reviewStage ?? 0) + 1);
+        const intervalDays = nextConsec === 1 ? 3 : 7;
+        const nextReviewDate = shiftKstDate(today, intervalDays);
+
         const nextHistory = state.wrongHistory.map((item) =>
           item.questionId === questionId && !item.reviewed
-            ? { ...item, reviewed: true, reviewedDate: today }
+            ? {
+                ...item,
+                reviewed: mastered,
+                reviewedDate: today,
+                consecutiveCorrect: nextConsec,
+                reviewStage: nextStage,
+                nextReviewDate: mastered ? undefined : nextReviewDate,
+              }
             : item,
         );
         const nextReviewCount = state.reviewCorrectCount + 1;
@@ -2626,7 +2786,109 @@ export const useGameStore = create<GameStore>()(
           starsGranted,
           cappedOut: remainingBefore <= 0,
           remainingCap,
+          mastered,
         };
+      },
+
+      recordRecentQuestionIds: (ids) => {
+        if (!ids || ids.length === 0) return;
+        set((state) => {
+          const prev = state.recentQuestionIds ?? [];
+          const merged = [...prev.filter((id) => !ids.includes(id)), ...ids];
+          return { recentQuestionIds: merged.slice(-60) };
+        });
+      },
+
+      recordAreaAttempt: (areaKey, isCorrect, dateOverride) => {
+        if (!areaKey) return;
+        const today = dateOverride ?? getTodayDateString();
+        set((state) => {
+          const prevAll = state.areaStatsByDate ?? {};
+          const prevDay = prevAll[today] ?? {};
+          const cur = prevDay[areaKey] ?? { solved: 0, wrong: 0 };
+          const nextAll: Record<string, Record<string, StudyAreaStat>> = {
+            ...prevAll,
+            [today]: {
+              ...prevDay,
+              [areaKey]: {
+                solved: cur.solved + 1,
+                wrong: cur.wrong + (isCorrect ? 0 : 1),
+              },
+            },
+          };
+          // 최근 14일치만 보관해 로컬 저장 용량 경량 유지
+          const sortedDates = Object.keys(nextAll).sort();
+          if (sortedDates.length > 14) {
+            for (const oldDate of sortedDates.slice(0, sortedDates.length - 14)) {
+              delete nextAll[oldDate];
+            }
+          }
+          return { areaStatsByDate: nextAll };
+        });
+      },
+
+      toggleFocusedWeakArea: (areaKey) => {
+        set((state) => {
+          const prev = state.focusedWeakAreas ?? [];
+          const exists = prev.includes(areaKey);
+          return {
+            focusedWeakAreas: exists
+              ? prev.filter((k) => k !== areaKey)
+              : [...prev, areaKey],
+          };
+        });
+      },
+
+      incrementDailyQuest: (subject) => {
+        const today = getTodayDateString();
+        set((state) => {
+          const prev = state.dailyQuest;
+          const base: DailyQuestState =
+            prev && prev.date === today
+              ? prev
+              : { date: today, english: 0, math: 0, korean: 0, claimed: false };
+          return {
+            dailyQuest: {
+              ...base,
+              [subject]: Math.min(99, base[subject] + 1),
+            },
+          };
+        });
+      },
+
+      claimDailyQuestReward: () => {
+        const today = getTodayDateString();
+        const state = get();
+        const q = state.dailyQuest;
+        if (!q || q.date !== today || q.claimed) return false;
+        if (q.english < 3 || q.math < 3 || q.korean < 3) return false;
+        set({
+          stars: state.stars + 30,
+          foodInventory: {
+            ...state.foodInventory,
+            normalSnack: state.foodInventory.normalSnack + 1,
+          },
+          dailyQuest: { ...q, claimed: true },
+        });
+        return true;
+      },
+
+      getTodayStudyBuffActive: () => {
+        const today = getTodayDateString();
+        const rec = get().dailyRecords[today];
+        if (!rec) return false;
+        const totalToday =
+          (rec.study?.english?.solved ?? 0) +
+          (rec.study?.math?.solved ?? 0) +
+          (rec.study?.korean?.solved ?? 0);
+        return totalToday >= 10;
+      },
+
+      selectAdventureStage: (stage) => {
+        const state = get();
+        const maxUnlocked = Math.max(1, state.currentStage, state.highestStageCleared + 1);
+        const clamped = Math.max(1, Math.min(maxUnlocked, Math.floor(stage) || 1));
+        set({ currentStage: clamped });
       },
 
       finishNextDayReviewSession: (sessionId) => {
@@ -3514,7 +3776,7 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'starry-pets-storage-v4',
-      version: 13,
+      version: 14,
       migrate: (persistedState) => {
         const state = persistedState as
           | (Partial<GameState> & { activeProfileKey?: string })

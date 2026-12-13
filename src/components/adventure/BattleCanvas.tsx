@@ -86,6 +86,7 @@ export function BattleCanvas({
 
   const adventurePet = useGameStore((s) => s.getAdventurePet());
   const isAdult = adventurePet.stage === 'adult';
+  const studyBuffActive = useGameStore((s) => s.getTodayStudyBuffActive());
   const statUpgrades = useGameStore((s) => s.statUpgrades);
   const petSkillLevel = useGameStore((s) => s.getPetSkillLevel(adventurePet.id));
   const equipmentInventory = useGameStore((s) => s.equipmentInventory);
@@ -168,6 +169,7 @@ export function BattleCanvas({
       equippedHat: hat,
       equippedCape: cape,
       equippedCharm: charm,
+      studyBuffActive,
       onHudUpdate: (nextHud) => setHud(nextHud),
       onRequestSynergy: (choices) => setSynergyChoices(choices),
       onBattleEnd: (res) => {

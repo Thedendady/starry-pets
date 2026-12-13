@@ -870,3 +870,69 @@
 }
 
 #root { isolation: isolate; }
+
+/* ===== 어린이 가독성 개편(6~7세 기준): 360px 휴대폰에서 작은 글씨 최소 16px 보장 ===== */
+.kid-readable
+  :is(
+    .text-\[8px\],
+    .text-\[8\.5px\],
+    .text-\[9px\],
+    .text-\[9\.5px\],
+    .text-\[10px\],
+    .text-\[10\.5px\],
+    .text-\[11px\],
+    .text-\[11\.5px\],
+    .text-\[12px\],
+    .text-xs
+  ):not(.no-kid-scale, .no-kid-scale *) {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.kid-readable :is(.text-sm, .text-\[13px\], .text-\[14px\]):not(.no-kid-scale, .no-kid-scale *) {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.kid-readable .text-base:not(.no-kid-scale, .no-kid-scale *) {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.kid-readable .game-btn:not(.no-kid-scale *) {
+  min-height: 48px;
+}
+
+.kid-title {
+  font-family: "Jua", "Fredoka", "Noto Sans KR", sans-serif;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 800;
+  color: #2b180e;
+}
+
+.kid-body {
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #3d2314;
+}
+
+.kid-sub {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #5c3d28;
+}
+
+.kid-cta {
+  min-height: 60px;
+  font-size: 22px;
+  font-family: "Jua", "Fredoka", "Noto Sans KR", sans-serif;
+}
+
+.kid-panel {
+  background: #fffdf7;
+  border: 2px solid #3d2314;
+  border-radius: 20px;
+}

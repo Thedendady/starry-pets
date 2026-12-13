@@ -259,9 +259,9 @@ try {
   console.log('\n[4] 스토어 통합 · persist v12->v13 마이그레이션 · 프로필 격리 · A안 꼼수 차단 검증');
   const useGameStore = storeMod.useGameStore;
 
-  check('persist 저장 키 starry-pets-storage-v4 및 version 13 확인', () => {
+  check('persist 저장 키 starry-pets-storage-v4 및 version 13+ (v14 호환) 확인', () => {
     assert.equal(useGameStore.persist.getOptions().name, 'starry-pets-storage-v4');
-    assert.equal(useGameStore.persist.getOptions().version, 13);
+    assert.ok(useGameStore.persist.getOptions().version >= 13);
   });
 
   check('v12 구세이브 migrate(v12->v13) 및 JSON 복원 시 stageProgress[1..10]·seenUnlockedBadgeIds 보존 & v13 타워 필드 초기화', () => {

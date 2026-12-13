@@ -120,6 +120,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const [editingProfileName, setEditingProfileName] = useState('');
   const [showRenameForm, setShowRenameForm] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [activeParentTab, setActiveParentTab] = useState<'settings' | 'report'>('settings');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const parentSettings = useGameStore((s) => s.parentSettings);
@@ -130,6 +131,8 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
   const addProfile = useGameStore((s) => s.addProfile);
   const renameProfile = useGameStore((s) => s.renameProfile);
   const getWeeklyReport = useGameStore((s) => s.getWeeklyReport);
+  const focusedWeakAreas = useGameStore((s) => s.focusedWeakAreas ?? []);
+  const toggleFocusedWeakArea = useGameStore((s) => s.toggleFocusedWeakArea);
   const todayRecord = useGameStore((s) => s.getTodayRecord());
   const pendingBackup = useGameStore((s) => s.pendingBackup);
   const isBackupSyncing = useGameStore((s) => s.isBackupSyncing);
@@ -172,6 +175,7 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
     setEditingProfileName('');
     setShowRenameForm(false);
     setShowPrivacyModal(false);
+    setActiveParentTab('settings');
 
     let active = true;
     void readServiceWorkerStatus().then((status) => {
@@ -522,8 +526,168 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
             )}
           </form>
         ) : (
-          /* 2. 인증 완료 후 학부모 설정 본문 */
+          /* 2. 인증 완료 후 학부모 설정 & 주간 학습 리포트 본문 */
           <div className="p-4 space-y-4 scroll-area">
+            {/* 상단 전환 탭: [학부모 설정] / [주간 학습 리포트] */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setActiveParentTab('settings');
+                }}
+                className={`cartoon-btn py-2 text-xs font-extrabold ${
+                  activeParentTab === 'settings'
+                    ? 'bg-[#FFCE31] text-[#2B2338]'
+                    : 'bg-[#FFF8E7] text-[#5C4F73]'
+                }`}
+              >
+                학부모 설정
+              </button>
+              <button
+                type="button"
+                data-testid="parent-weekly-report-tab"
+                onClick={() => {
+                  playClickSound();
+                  setActiveParentTab('report');
+                }}
+                className={`cartoon-btn py-2 text-xs font-extrabold flex items-center justify-center gap-1 ${
+                  activeParentTab === 'report'
+                    ? 'bg-[#4CC9F0] text-[#2B2338]'
+                    : 'bg-[#FFF8E7] text-[#5C4F73]'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5 stroke-[2.6]" />
+                주간 학습 리포트
+              </button>
+            </div>
+
+            {activeParentTab === 'report' ? (
+              <div className="space-y-3">
+                {/* 자녀 프로필 선택 바 */}
+                <div className="flex flex-wrap gap-1.5">
+                  {profiles.map((prof) => {
+                    const isActive = prof.id === activeProfileKey;
+                    return (
+                      <button
+                        key={prof.id}
+                        type="button"
+                        onClick={() => {
+                          playClickSound();
+                          switchProfile(prof.id);
+                        }}
+                        className={`cartoon-btn px-2.5 py-1 text-xs font-extrabold ${
+                          isActive
+                            ? 'bg-[#FFCE31] text-[#2B2338]'
+                            : 'bg-[#FFF8E7] text-[#5C4F73]'
+                        }`}
+                      >
+                        {prof.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 경량 HTML 숫자 표: 최근 7일 총 풀이 수 및 과목별 풀이 수·정답률(%) */}
+                <div className="cartoon-card-sm bg-white p-3 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-extrabold text-[#2B2338]">
+                    <span>{activeProfile.name} 최근 7일 요약</span>
+                    <span className="text-[#0369A1] font-num">
+                      총 {weeklyReport.totalSolved}문제 ({weeklyReport.firstTryAccuracyPct}%)
+                    </span>
+                  </div>
+
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b-2 border-[#3D2314]/25 text-[#6B4630]">
+                        <th className="py-1.5 text-left font-extrabold">과목</th>
+                        <th className="py-1.5 text-right font-extrabold">풀이 수</th>
+                        <th className="py-1.5 text-right font-extrabold">정답률</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EFE3CC] font-bold text-[#2B2338]">
+                      {SUBJECT_LIST.map((sub) => {
+                        const solved = weeklyReport.solvedBySubject[sub.id];
+                        const correct = weeklyReport.correctBySubject[sub.id];
+                        const pct = solved > 0 ? Math.round((correct / solved) * 100) : 0;
+                        return (
+                          <tr key={sub.id}>
+                            <td className="py-2 font-extrabold">{sub.label}</td>
+                            <td className="py-2 text-right font-num">{solved}문제</td>
+                            <td className="py-2 text-right font-num">{pct}%</td>
+                          </tr>
+                        );
+                      })}
+                      <tr className="bg-[#FFF8E7] font-extrabold">
+                        <td className="py-2">전체 합계</td>
+                        <td className="py-2 text-right font-num">{weeklyReport.totalSolved}문제</td>
+                        <td className="py-2 text-right font-num">
+                          {weeklyReport.firstTryAccuracyPct}%
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 오답률 상위 취약 영역 최대 2개 + [집중 연습 켜기] 토글 */}
+                <div className="cartoon-card-sm bg-white p-3 space-y-2">
+                  <h4 className="text-xs font-extrabold text-[#2B2338]">
+                    오답률 상위 취약 영역 (최대 2개)
+                  </h4>
+                  {!weeklyReport.weakAreas || weeklyReport.weakAreas.length === 0 ? (
+                    <p className="text-[11px] font-bold text-[#6B5E80]">
+                      최근 7일간 집계된 오답 영역이 아직 없어요. 문제를 풀면 자동으로 표시됩니다.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {weeklyReport.weakAreas.map((area) => {
+                        const enabled = focusedWeakAreas.includes(area.areaKey);
+                        return (
+                          <div
+                            key={area.areaKey}
+                            className="rounded-xl bg-[#FFF8E7] border border-[#3D2314]/25 p-2.5 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold text-[#2B2338] truncate">
+                                {area.label}
+                              </div>
+                              <div className="text-[11px] font-bold text-[#BE123C] font-num">
+                                오답률 {area.wrongRatePct}% ({area.wrong}/{area.solved})
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={enabled}
+                              onClick={() => {
+                                playClickSound();
+                                toggleFocusedWeakArea(area.areaKey);
+                                flashMsg(
+                                  enabled
+                                    ? `${area.label} 집중 연습을 껐어요.`
+                                    : `${area.label} 집중 연습을 켰어요! 다음 세트에 더 자주 출제됩니다.`,
+                                );
+                              }}
+                              className={`cartoon-btn px-2.5 py-1.5 text-[11px] font-extrabold shrink-0 ${
+                                enabled
+                                  ? 'bg-[#4ADE80] text-[#14532D]'
+                                  : 'bg-white text-[#5C4F73]'
+                              }`}
+                            >
+                              {enabled ? '집중 연습 켜짐' : '집중 연습 켜기'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="text-[10px] font-bold text-[#7A6F8E]">
+                    모든 학습 통계는 기기 내부에만 저장되며 외부 서버로 전송되지 않습니다.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
             {/* 자녀 프로필 관리 (전환 / 추가 / 이름 수정) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -1106,6 +1270,8 @@ export function ParentModal({ isOpen, onClose }: ParentModalProps) {
             >
               v{__APP_VERSION__} ({__BUILD_TIME__}) · SW: {swStatus}
             </button>
+              </>
+            )}
           </div>
         )}
       </div>

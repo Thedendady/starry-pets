@@ -160,6 +160,8 @@ export interface AdventureEngineConfig {
   equippedHat: CombatEquipment | null;
   equippedCape: CombatEquipment | null;
   equippedCharm: CombatEquipment | null;
+  /** V14 당일 학습 1세트 이상 완료 시 공격력·체력 +10% 공부 파워 버프 */
+  studyBuffActive?: boolean;
   onHudUpdate: (hud: BattleHudSnapshot) => void;
   onRequestSynergy: (choices: SynergyCardOffer[]) => void;
   onBattleEnd: (result: BattleEndResult) => void;
